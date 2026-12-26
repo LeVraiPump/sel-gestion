@@ -23,6 +23,14 @@ const VUES={
  finies:{n:'Remportées',C:[NOM,['paye','Payé',i=>gagne(i).p,i=>`<td class="mise">${f0(gagne(i).p)}</td>`,74,'Total payé, contrat compris',-1],['a','Équipe',i=>equipe(E,gagne(i).t),i=>`<td class="qui">${l(gagne(i))}</td>`,112,'',1],['fin','Contrat',i=>gagne(i).s||SAISON,i=>`<td>${gagne(i).s?`<span class="end s${gagne(i).s}">${fin(gagne(i).s)}</span>`:'en attente'}</td>`,76,'Fin de contrat',1],...NOTE],tri:[['quand',-1]],ids:()=>[...Object.keys(X?.l||{}).filter(i=>phase(X.l[i],now())!=='cours'),...Object.keys(X?.g||{}).filter(i=>!X.l[i])],vide:'Aucune enchère remportée pour l’instant.'}
 };
 const gagne=i=>{const x=X.l[i];return x?{t:x.t,s:x.s||(phase(x,now())==='fini'?SAISON:0),p:total(i,x),at:finEnchere(x)}:X.g[i]};
+// Manager lié à un coureur : en tête ou vainqueur, sinon dernier vainqueur connu sur PCM Multi pour un coureur disponible.
+const managerDe=i=>{const x=X?.l[i]||X?.g?.[i];return x?equipe(E,x.t):parId.get(i)[20]||''};
+const MANAGER={cours:'Manager en tête',miennes:'Manager en tête',libres:'Dernier vainqueur connu',finies:'Remporté par'},ANCIENS=COUREURS.map(r=>r[20]).filter(Boolean);
+function managers(){
+ const w=$('e-mg'),L=[...new Set([...Object.values(E.t).map(t=>t.n),...ANCIENS])].sort((a,b)=>a.localeCompare(b,'fr')),h='<option value="">Tous</option>'+L.map(n=>`<option>${esc(n)}</option>`).join('');
+ if(w.dataset.h!==h){const v=w.value;w.innerHTML=w.dataset.h=h;w.value=L.includes(v)?v:''}
+ $('e-mgt').textContent=MANAGER[vue];
+}
 const tri=()=>sorts[vue]??=VUES[vue].tri;
 
 // Après un tri, le haut de la liste s'affiche tout de suite et le reste juste après. Pour une simple mise, seule la ligne concernée bouge.
@@ -40,10 +48,11 @@ function draw(){
  // Tant que rien n'est en cours, l'onglet s'ouvre sur les coureurs disponibles.
  if(!choisie&&E&&recues){choisie=true;if(!VUES.cours.ids().length)vue='libres'}
  const pret=!!E,V=VUES[vue],C=V.C;$('e-corps').hidden=!pret;if(!pret)return;
- const S=tri(),q=plain($('e-q').value).split(/\s+/).filter(Boolean),pr=PROFILS[$('e-profil').value],K=NOTES.map(n=>n[0]),px=$('e-px').value,mins=MINS.filter(m=>$('e-m'+m[0]).value!=='').map(m=>[m[2],+$('e-m'+m[0]).value]),nf=mins.length+(px!==''?1:0);
+ const S=tri(),q=plain($('e-q').value).split(/\s+/).filter(Boolean),pr=PROFILS[$('e-profil').value],K=NOTES.map(n=>n[0]),px=$('e-px').value,mg=$('e-mg').value,mins=MINS.filter(m=>$('e-m'+m[0]).value!=='').map(m=>[m[2],+$('e-m'+m[0]).value]),nf=mins.length+(px!==''?1:0)+(mg?1:0);
+ managers();
  for(const e of $('e-mins').querySelectorAll('input,select'))e.classList.toggle('on',e.value!=='');$('e-dett').textContent=`Filtres${nf?` (${nf})`:''}`;
  const val=(i,k)=>k==='quand'?gagne(i).at:C.find(c=>c[0]===k)[2](i);
- const passe=i=>parId.has(i)&&q.every(w=>cles.get(i).includes(w))&&(px===''||salaire(i)<=+px)&&mins.every(([k,v])=>parId.get(i)[k]>=v)&&(!pr||Object.entries(pr).every(([k,v])=>parId.get(i)[K.indexOf(k)+4]>=v)),filtre=nf||pr||q.length,ids=V.ids().filter(passe)
+ const passe=i=>parId.has(i)&&q.every(w=>cles.get(i).includes(w))&&(!mg||managerDe(i)===mg)&&(px===''||salaire(i)<=+px)&&mins.every(([k,v])=>parId.get(i)[k]>=v)&&(!pr||Object.entries(pr).every(([k,v])=>parId.get(i)[K.indexOf(k)+4]>=v)),filtre=nf||pr||q.length,ids=V.ids().filter(passe)
   .sort((a,b)=>{for(const[k,d]of S){const x=val(a,k),y=val(b,k),z=typeof x==='string'?x.localeCompare(y,'fr'):x-y;if(z)return z*d}return parId.get(b)[2]-parId.get(a)[2]||nom(a).localeCompare(nom(b),'fr')});
  const h=C.map(([k,n,,,,l,])=>{const on=S[0][0]===k;return`<th class="${on?'on':''}" aria-sort="${on?(S[0][1]>0?'ascending':'descending'):'none'}"><button data-c="${k}" title="${l||n}">${n}${on?(S[0][1]>0?' ↑':' ↓'):''}</button></th>`}),H=vue+h.join('');
  if(tete!==H){tete=H;$('e-hn').innerHTML=h[0];$('e-hd').innerHTML=h.slice(1).join('');const w=C.slice(1).reduce((a,c)=>a+c[4],0);for(const g of $('v3').querySelectorAll('colgroup')){g.innerHTML=C.slice(1).map(c=>`<col style="width:${c[4]}px">`).join('');g.parentNode.style.minWidth=w+'px'}}
@@ -148,7 +157,7 @@ export const actuel=()=>r0;
 $('e-vues').innerHTML=Object.keys(VUES).map(v=>`<button data-v="${v}"></button>`).join('');
 $('e-profil').insertAdjacentHTML('beforeend',Object.keys(PROFILS).map(p=>`<option>${p}</option>`).join(''));
 for(const z of['e-vues','e-vide'])$(z).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const garder=z==='e-vide';vue=b.dataset.v;r0=null;if(!garder)$('e-q').value='';$('e-bs').scrollLeft=0;refaire()});
-$('e-mins').innerHTML='<label>Salaire maximum<input id="e-px" type="number" inputmode="numeric" min="0" step="500"></label>'+MINS.map(([k,n,c])=>c>17?`<label>${n}<select id="e-m${k}"><option value="">Toutes</option><option value="5">A</option>${[4,3,2,1].map(v=>`<option value="${v}">${lettre(v)} ou mieux</option>`).join('')}</select></label>`:`<label>${k} · ${n}<input id="e-m${k}" type="number" inputmode="numeric" min="50" max="90" placeholder="min."></label>`).join('');
+$('e-mins').innerHTML='<label><span id="e-mgt">Manager</span><select id="e-mg"><option value="">Tous</option></select></label><label>Salaire maximum<input id="e-px" type="number" inputmode="numeric" min="0" step="500"></label>'+MINS.map(([k,n,c])=>c>17?`<label>${n}<select id="e-m${k}"><option value="">Toutes</option><option value="5">A</option>${[4,3,2,1].map(v=>`<option value="${v}">${lettre(v)} ou mieux</option>`).join('')}</select></label>`:`<label>${k} · ${n}<input id="e-m${k}" type="number" inputmode="numeric" min="50" max="90" placeholder="min."></label>`).join('');
 $('e-mins').addEventListener('input',refaire);
 $('e-raz').addEventListener('click',()=>{for(const e of $('v3').querySelectorAll('.mins input,.mins select,#e-q,#e-profil'))e.value='';refaire()});
 for(const i of['e-q','e-profil'])$(i).addEventListener('input',refaire);
