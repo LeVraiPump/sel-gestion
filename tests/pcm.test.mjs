@@ -44,3 +44,31 @@ test('.cdb : effectifs, noms et maillots mis à jour, le reste intact',async()=>
  await assert.rejects(majCdb(cdb,f.slice(0,-3),plan(etat(),X,T0)),/pas une base/);
  const E=regler(etat(),'j09','id',55);await assert.rejects(majCdb(cdb,f,plan(E,X,T0)),/ID 55/);
 });
+// Colonnes d'autres types : [type, contenu de 0x22, contenu de 0x23].
+const brute=(nom,t,a,b)=>bloc(0x20,nom,bloc(0x24,'',u32(0)),bloc(0x21,nom,u32(t)),bloc(0x22,'',a),...(b?[bloc(0x23,'',b)]:[]));
+const grande=(nom,n,...C)=>bloc(0x10,nom,bloc(0x15,'',u32(1)),bloc(0x11,'',u32(n)),bloc(0x12,'',u32(0xDDDDDDDD,C.length),...C,u32(0xEEEEEEEE)));
+const bits=L=>{const o=Buffer.alloc(4*Math.ceil(L.length/32));L.forEach((x,i)=>{if(x)o[i>>3]|=1<<(i&7)});return o};
+const listes=L=>[u32(...L.map(l=>l.length)),u32(4*L.flat().length,...L.flat())];
+// 40 équipes : La Pulga est la 13, T-Mobile la 11. sans = les équipes déjà absentes.
+const monde=(sans=[],noms={})=>{
+ const I=[...Array(39).keys()].map(i=>i+1).concat(119).filter(i=>!sans.includes(i)),nom=i=>noms[i]||({11:'T-Mobile Team',13:'La Pulga Ciclismo',119:'-'}[i]||'Équipe '+i),k=I.filter(i=>i!==119);
+ return new Uint8Array(bloc(0,'cyanide database',bloc(1,'',u32(0xDDDDDDDD,6),
+  grande('DYN_team',I.length,col('IDteam',I),col('gene_sz_shortname',I.map(nom)),col('gene_sz_name',I.map(nom)),col('jersey_sz_abbreviation',I.map(()=>'abc')),brute('f',1,Buffer.from(new Float32Array(I.map(i=>i/2)).buffer)),brute('b',3,bits(I.map(i=>i%3===0))),brute('o',4,rembourrer(Buffer.from(I))),brute('c',5,rembourrer(Buffer.from(new Int16Array(I.map(i=>-300-i)).buffer))),brute('l',11,...listes(I.map(i=>Array(i%3).fill(i)))),brute('vide',11,u32(...I.map(()=>0)))),
+  table('DYN_cyclist',{IDcyclist:[1,2,...ids.map(Number)],fkIDteam:[7,sans.length?119:13,...ids.map(()=>7)]}),
+  table('DYN_coach',{IDcoach:[1,2],fkIDteam:[sans.length?119:11,7]}),
+  table('DYN_brand_contract',{IDbrand_contract:k,fkIDteam:k}),table('DYN_team_sponsor',{IDteam_sponsor:k,fkIDteam:k}),
+  grande('STA_race',2,col('IDrace',[1,2]),brute('gene_ilist_fkIDteam',11,...listes([k,[1,11,13].filter(i=>!sans.includes(i))]))))));
+};
+test('.cdb : La Pulga et T-Mobile supprimées sans référence cassée',async()=>{
+ const cdb=await import('../js/cdb.js'),{plan,majCdb,perdues,supprimer}=await import('../js/regles-pcm.js'),P=plan(etat(),X,T0);
+ // Comparée à la même base construite sans ces équipes : tous les types de colonnes, à l'octet près.
+ assert.deepEqual(supprimer(cdb,monde(),[11,13]),monde([11,13]));
+ const a=await majCdb(cdb,await cdb.fermer(monde()),P),b=await majCdb(cdb,await cdb.fermer(monde([11,13])),P),va=await cdb.ouvrir(a.sortie);
+ assert.deepEqual(a.retirees,['T-Mobile Team','La Pulga Ciclismo']);assert.deepEqual(b.retirees,[]);assert.deepEqual(va,await cdb.ouvrir(b.sortie));assert.deepEqual(perdues(cdb,va),[]);
+ // Une équipe reprise par un manager reste, même avec l'ancien ID.
+ const c=await majCdb(cdb,await cdb.fermer(monde()),plan(regler(etat(),'j09','id',13),X,T0));assert.deepEqual(c.retirees,['T-Mobile Team']);assert.ok(cdb.lire(await cdb.ouvrir(c.sortie),'DYN_team','IDteam').includes(13));
+ // Un autre jeu de noms : l'ID seul ne suffit pas à supprimer.
+ assert.deepEqual((await majCdb(cdb,await cdb.fermer(monde([],{11:'Nouvelle',13:'Autre'})),P)).retirees,[]);
+ // Référence dans une table imprévue : refus, rien n'est donné.
+ const d=new Uint8Array(bloc(0,'x',bloc(1,'',u32(0xDDDDDDDD,2),table('DYN_team',{IDteam:[11,119]}),table('GAM_user',{fkIDteam_duplicate:[11]}))));refuse(()=>supprimer(cdb,d,[11]),/GAM_user/);
+});

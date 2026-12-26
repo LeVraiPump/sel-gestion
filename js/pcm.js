@@ -36,8 +36,8 @@ $('p-fichier').addEventListener('change',async e=>{
  const f=e.target.files[0];if(!f)return;const p=E,x=X;
  await faire(async()=>{
   if(typeof CompressionStream==='undefined')throw new Refus('Ton navigateur est trop ancien : mets-le à jour, ou utilise le script SQL.');
-  const P=plan(p,x,base.horloge()),{sortie,bouges}=await majCdb(await import('./cdb.js'),new Uint8Array(await f.arrayBuffer()),P),nom=f.name.replace(/\.cdb$/i,'')+'-maj.cdb';
-  donner(sortie,nom);return`${nom} est téléchargé : ${bouges} coureur${bouges>1?'s':''} ${bouges>1?'ont':'a'} changé d’équipe. Ton fichier d’origine n’a pas bougé.`;
+  const P=plan(p,x,base.horloge()),{sortie,bouges,retirees}=await majCdb(await import('./cdb.js'),new Uint8Array(await f.arrayBuffer()),P),nom=f.name.replace(/\.cdb$/i,'')+'-maj.cdb';
+  donner(sortie,nom);return`${nom} est téléchargé : ${bouges} coureur${bouges>1?'s':''} ${bouges>1?'ont':'a'} changé d’équipe${retirees.length?`, ${retirees.join(' et ')} supprimée${retirees.length>1?'s':''}`:''}. Ton fichier d’origine n’a pas bougé.`;
  });
  e.target.value='';
 });

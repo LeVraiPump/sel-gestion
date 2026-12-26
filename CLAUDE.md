@@ -42,6 +42,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Chaque équipe du site a un réglage `pcm` (IDteam, nom exact, abréviation du maillot), visible des admins seulement. Les valeurs de départ sont dans `js/regles-pcm.js`.
 - Dans la base du jeu : `DYN_cyclist.fkIDteam` donne l'équipe d'un coureur, `DYN_team.jersey_sz_abbreviation` le maillot. Les IDcyclist sont ceux du site. Équipe 119 = sans équipe.
 - Le site rend une copie du .cdb choisi. Le fichier n'est jamais envoyé, et seules les colonnes voulues changent. Le script SQL est une solution de secours : les deux partent du même `plan`.
+- La Pulga Ciclismo et T-Mobile sont retirées de la base à chaque export (`SUPPRIMEES`), avec leurs lignes dans `DYN_brand_contract` et `DYN_team_sponsor`, et leur ID dans `STA_race.gene_ilist_fkIDteam`. L'export est refusé si une référence cassée apparaît. Le script SQL ne les retire pas.
 - Le sigle affiché (`abbreviation`), le pays et la couleur de l'équipe ne sont pas modifiés.
 
 ## Décisions
