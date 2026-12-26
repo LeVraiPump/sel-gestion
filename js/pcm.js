@@ -1,0 +1,44 @@
+// Export vers Pro Cycling Manager, dans l'onglet Suivi : réglages de chaque équipe, mise à jour d'un fichier .cdb et script SQL de secours.
+import {$,esc} from './commun.js';
+import {avecMaillot} from './maillots.js';
+import {Refus} from './regles.js';
+import {reglage,regler,manques,enCours,plan,majCdb,script} from './regles-pcm.js';
+import {faire} from './actions.js';
+import * as base from './base.js';
+let E=null,X=null;
+const CHAMPS=[['id','ID','numeric',6],['nom','Nom exact de l’équipe','text',60],['tag','Maillot','text',3]];
+export function etat(e,x){
+ E=e;X=x;const U=$('p-equipes');if(!E){U.textContent='';return}
+ for(const li of[...U.children])if(!E.t[li.dataset.id])li.remove();
+ let rang=0;
+ for(const [t,{n}] of Object.entries(E.t).sort((a,b)=>a[1].n.localeCompare(b[1].n,'fr'))){
+  let li=[...U.children].find(l=>l.dataset.id===t);
+  if(!li){li=document.createElement('li');li.dataset.id=t;li.innerHTML='<span></span>'+CHAMPS.map(([k,,mode,max])=>`<input data-k="${k}" inputmode="${mode}" maxlength="${max}" autocomplete="off" spellcheck="false">`).join('')}
+  // Déplacer une ligne ferait perdre le champ en cours de saisie : seulement si l'ordre a changé.
+  if(U.children[rang]!==li)U.insertBefore(li,U.children[rang]||null);rang++;
+  if(li.dataset.n!==n){li.dataset.n=n;li.firstChild.innerHTML=avecMaillot(t,n);for(const [k,l] of CHAMPS)li.querySelector(`[data-k=${k}]`).setAttribute('aria-label',`${l}, ${n}`)}
+  remplir(li);
+ }
+ const pb=manques(E),ec=enCours(X,base.horloge());$('p-go').disabled=$('p-sql').disabled=pb.length>0;
+ $('p-info').innerHTML=pb.length?pb.map(esc).join('<br>'):ec?`${ec} enchère${ec>1?'s':''} en cours : ${ec>1?'ces coureurs seront exportés':'ce coureur sera exporté'} sans équipe.`:'';
+ $('p-info').className=pb.length?'err':'';
+}
+const remplir=(li,force)=>{const r=reglage(E,li.dataset.id);for(const i of li.querySelectorAll('input'))if(force||document.activeElement!==i)i.value=r[i.dataset.k]};
+$('p-equipes').addEventListener('change',async e=>{
+ const li=e.target.closest('li'),t=li.dataset.id,k=e.target.dataset.k,v=e.target.value;
+ // Refusé : le champ reprend la valeur enregistrée.
+ if(!await faire(()=>base.agir(etat=>({E:regler(etat,t,k,v),texte:`Réglage PCM de ${li.dataset.n} enregistré.`})))&&E)remplir(li,true);
+});
+const donner=(contenu,nom)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([contenu],{type:'application/octet-stream'}));a.download=nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+// Le fichier est lu et modifié dans le navigateur ; l'original n'est jamais touché.
+$('p-go').addEventListener('click',()=>$('p-fichier').click());
+$('p-fichier').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;const p=E,x=X;
+ await faire(async()=>{
+  if(typeof CompressionStream==='undefined')throw new Refus('Ton navigateur est trop ancien : mets-le à jour, ou utilise le script SQL.');
+  const P=plan(p,x,base.horloge()),{sortie,bouges}=await majCdb(await import('./cdb.js'),new Uint8Array(await f.arrayBuffer()),P),nom=f.name.replace(/\.cdb$/i,'')+'-maj.cdb';
+  donner(sortie,nom);return`${nom} est téléchargé : ${bouges} coureur${bouges>1?'s':''} ${bouges>1?'ont':'a'} changé d’équipe. Ton fichier d’origine n’a pas bougé.`;
+ });
+ e.target.value='';
+});
+$('p-sql').addEventListener('click',()=>faire(async()=>{donner(script(E,X,base.horloge()),'sel-effectifs-pcm.sql');return'Script téléchargé : sel-effectifs-pcm.sql.'}));
