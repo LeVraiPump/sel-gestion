@@ -1,0 +1,90 @@
+// Export vers Pro Cycling Manager, sans affichage ni base de données : relie chaque manager à une équipe du jeu et écrit le script SQL.
+// Réglage d'une équipe, dans E.t[id].pcm : id = IDteam, nom = nom exact, tag = abréviation du maillot (jersey_sz_abbreviation).
+import {parId,nom as nomCoureur} from './commun.js';
+import {Refus} from './regles.js';
+import {phase} from './regles-encheres.js';
+const no=m=>{throw new Refus(m)};
+// Équipe « - » de la base du jeu, où sont rangés les coureurs sans équipe.
+export const SANS=119;
+// Réglages relevés dans OfficialRelease.cdb le 26 décembre 2026, utilisés tant qu'un admin n'a rien changé.
+const DEPART={
+ j01:[2,'XDS Astana','xat'],j02:[14,'Orgullo Paisa','org'],j03:[33,'US POSTAL','usp'],j04:[3,'Decathlon CMA CGM Team','dct'],j05:[15,'Team Bianchi','bia'],
+ j06:[12,'Caisse d\'Épargne','gce'],j07:[10,'NBC Network','nbc'],j08:[1,'Santander','std'],j09:[6,'FDJ - Suez','fdj'],j10:[16,'Mitchelton - Scott','mts'],
+ j11:[9,'Mercatone Uno - Bianchi','mer'],j12:[20,'Ben & Jerry\'s - Dan\'s Chocolates','bjd'],j13:[42,'Le Chocolat du Cyclisme','mil'],j14:[5,'SpaceX Cycling Team','spx']
+};
+export const reglage=(E,t)=>{const [id='',nom='',tag='']=DEPART[t]||[];return E.t[t]?.pcm||{id,nom,tag}};
+// Contrôle un champ saisi et renvoie sa valeur propre.
+export function champ(k,v){
+ v=String(v).trim().replace(/\s+/g,' ');if(!v)return'';
+ if(k==='id'){if(!/^\d{1,6}$/.test(v)||!+v)no('L’ID d’équipe est un nombre, celui de la colonne IDteam.');if(+v===SANS)no(`L’ID ${SANS} est celui des coureurs sans équipe.`);return+v}
+ if(k==='tag'){if(!/^[a-z0-9]{2,3}$/i.test(v))no('L’abréviation du maillot a 2 ou 3 lettres ou chiffres.');return v.toLowerCase()}
+ return v.slice(0,60);
+}
+export function regler(E,t,k,v){
+ if(!E.t[t])no('Ce joueur a été retiré.');const N=structuredClone(E);N.t[t].pcm={...reglage(E,t),[k]:champ(k,v)};return N;
+}
+// Ce qui empêche l'export : un champ vide, ou un ID ou un maillot donné à deux équipes.
+export function manques(E){
+ const L=[],vus={id:{},tag:{}};
+ for(const t of Object.keys(E.t)){
+  const r=reglage(E,t),n=E.t[t].n,vides=[['id','l’ID'],['nom','le nom'],['tag','le maillot']].filter(([k])=>!r[k]).map(x=>x[1]);
+  if(vides.length)L.push(`${n} : il manque ${vides.join(', ')}.`);
+  for(const k of['id','tag'])if(r[k]){if(vus[k][r[k]])L.push(`${vus[k][r[k]]} et ${n} ont ${k==='id'?'le même ID':'le même maillot'} (${r[k]}).`);else vus[k][r[k]]=n}
+ }
+ return L;
+}
+export const enCours=(X,now)=>Object.values(X?.l||{}).filter(l=>phase(l,now)==='cours').length;
+// Équipe de chaque coureur. Un coureur gagné aux enchères compte déjà, même si la durée de son contrat reste à choisir.
+export function affectations(E,X,now){
+ const r=Object.fromEntries(Object.entries(E.r).filter(([,c])=>E.t[c[0]]).map(([i,c])=>[i,c[0]]));
+ for(const [i,l] of Object.entries(X?.l||{}))if(!r[i]&&E.t[l.t]&&phase(l,now)!=='cours')r[i]=l.t;
+ return r;
+}
+const texte=s=>`'${String(s).replace(/'/g,"''")}'`,commentaire=s=>String(s).replace(/[\r\n]+/g,' ');
+// Ce que la base du jeu doit contenir : T = équipes et leurs coureurs, libres = coureurs sans équipe.
+export function plan(E,X,now){
+ const pb=manques(E);if(pb.length)no('Export impossible. '+pb.join(' '));
+ const r=affectations(E,X,now),T=Object.keys(E.t).map(t=>({t,n:E.t[t].n,...reglage(E,t),l:[]})).sort((a,b)=>a.id-b.id),par=new Map(T.map(x=>[x.t,x])),libres=[];
+ for(const i of parId.keys())(r[i]?par.get(r[i]).l:libres).push(+i);
+ for(const l of[libres,...T.map(x=>x.l)])l.sort((a,b)=>a-b);
+ return{T,libres};
+}
+// Applique le plan à une base .cdb. cdb = js/cdb.js, chargé seulement au moment de l'export. Renvoie le nouveau fichier et ce qui a changé.
+export async function majCdb(cdb,octets,{T,libres}){
+ let d=await cdb.ouvrir(octets);
+ const ids=cdb.lire(d,'DYN_team','IDteam'),absentes=[...T.map(x=>x.id),SANS].filter(i=>!ids.includes(i));
+ if(absentes.length)no(`Équipe absente de cette base : ID ${absentes.join(', ')}.`);
+ const coureurs=cdb.lire(d,'DYN_cyclist','IDcyclist'),connus=new Set(coureurs),equipes=cdb.lire(d,'DYN_cyclist','fkIDteam');
+ const vers=new Map([...libres.map(i=>[i,SANS]),...T.flatMap(x=>x.l.map(i=>[i,x.id]))]),perdus=[...vers.keys()].filter(i=>!connus.has(i));
+ if(perdus.length)no(`${perdus.length} coureur${perdus.length>1?'s':''} du site absent${perdus.length>1?'s':''} de cette base : ${perdus.slice(0,5).map(nomCoureur).join(', ')}${perdus.length>5?'…':''}.`);
+ const voulu=coureurs.map((i,k)=>vers.get(i)??equipes[k]),par=new Map(T.map(x=>[x.id,x])),changer=(L,f)=>L.map((a,k)=>{const x=par.get(ids[k]);return x?f(x,a,k):a});
+ const noms=cdb.lire(d,'DYN_team','gene_sz_name'),neuf={
+  // Le nom court du jeu n'est remplacé que si le nom change : il peut être volontairement plus court.
+  gene_sz_shortname:changer(cdb.lire(d,'DYN_team','gene_sz_shortname'),(x,a,k)=>noms[k]===x.nom?a:x.nom),
+  gene_sz_name:changer(noms,x=>x.nom),jersey_sz_abbreviation:changer(cdb.lire(d,'DYN_team','jersey_sz_abbreviation'),x=>x.tag)};
+ d=cdb.ecrire(d,'DYN_cyclist','fkIDteam',voulu);for(const c in neuf)d=cdb.ecrire(d,'DYN_team',c,neuf[c]);
+ // Relit le fichier produit avant de le donner.
+ const sortie=await cdb.fermer(d),v=await cdb.ouvrir(sortie),pareil=(t,c,L)=>cdb.lire(v,t,c).every((x,i)=>x===L[i]);
+ if(!pareil('DYN_cyclist','fkIDteam',voulu)||!Object.keys(neuf).every(c=>pareil('DYN_team',c,neuf[c])))no('Le fichier produit n’est pas bon : rien n’a été téléchargé.');
+ return{sortie,bouges:voulu.filter((x,i)=>x!==equipes[i]).length};
+}
+// Solution de secours : script pour n'importe quel logiciel SQLite. On peut le relancer sans risque.
+export function script(E,X,now){
+ const {T,libres}=plan(E,X,now);
+ const placer=(id,l)=>l.length?`UPDATE DYN_cyclist SET fkIDteam = ${id} WHERE IDcyclist IN (${l.join(', ')});`:'-- aucun coureur',ec=enCours(X,now);
+ const s=[`-- SEL : effectifs et équipes pour Pro Cycling Manager, ${new Date(now).toLocaleString('fr-FR',{dateStyle:'long',timeStyle:'short'})}`,
+  '-- À exécuter en entier sur une copie de la base, ouverte au format SQLite. Le dernier tableau affiché sert à vérifier.',
+  ...(ec?[`-- ATTENTION : ${ec} enchère${ec>1?'s':''} en cours. Ces coureurs sont exportés sans équipe.`]:[]),'',
+  '-- Coureurs sans équipe : '+libres.length,placer(SANS,libres)];
+ for(const x of T){
+  const n=texte(x.nom);
+  s.push('',`-- ${commentaire(x.n)} : ${commentaire(x.nom)}, ${x.l.length} coureurs`,
+   // Le nom court du jeu n'est remplacé que si le nom change : il peut être volontairement plus court.
+   `UPDATE DYN_team SET gene_sz_shortname = CASE WHEN gene_sz_name = ${n} THEN gene_sz_shortname ELSE ${n} END, gene_sz_name = ${n}, jersey_sz_abbreviation = ${texte(x.tag)} WHERE IDteam = ${x.id};`,
+   placer(x.id,x.l));
+ }
+ const attendu=T.map(x=>`(${x.id}, ${x.l.length})`).join(', ');
+ s.push('','-- Vérification : chaque ligne doit indiquer OK.',
+  `WITH attendu(id, n) AS (VALUES ${attendu}, (${SANS}, ${libres.length})) SELECT a.id AS IDteam, t.gene_sz_name AS equipe, t.jersey_sz_abbreviation AS maillot, (SELECT COUNT(*) FROM DYN_cyclist c WHERE c.fkIDteam = a.id) AS coureurs, a.n AS attendus, CASE WHEN t.IDteam IS NULL THEN 'ID ABSENT DE LA BASE' WHEN (SELECT COUNT(*) FROM DYN_cyclist c WHERE c.fkIDteam = a.id) = a.n THEN 'OK' ELSE 'A VERIFIER' END AS resultat FROM attendu a LEFT JOIN DYN_team t ON t.IDteam = a.id ORDER BY a.id;`,'');
+ return s.join('\n');
+}

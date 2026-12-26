@@ -38,6 +38,12 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Pas de serveur (offre Spark) : une enchère est gagnée par la seule heure de sa dernière mise. Les écrans la comptent aussitôt, et le premier admin connecté l'enregistre dans l'effectif.
 - « Manager titulaire » est un statut du compte (`comptes/{adresse}`), donné par un admin dans l'onglet Suivi. Il est indépendant des enchères, qui ne font que l'utiliser.
 
+## Export vers Pro Cycling Manager
+- Chaque équipe du site a un réglage `pcm` (IDteam, nom exact, abréviation du maillot), visible des admins seulement. Les valeurs de départ sont dans `js/regles-pcm.js`.
+- Dans la base du jeu : `DYN_cyclist.fkIDteam` donne l'équipe d'un coureur, `DYN_team.jersey_sz_abbreviation` le maillot. Les IDcyclist sont ceux du site. Équipe 119 = sans équipe.
+- Le site rend une copie du .cdb choisi. Le fichier n'est jamais envoyé, et seules les colonnes voulues changent. Le script SQL est une solution de secours : les deux partent du même `plan`.
+- Le sigle affiché (`abbreviation`), le pays et la couleur de l'équipe ne sont pas modifiés.
+
 ## Décisions
 - Public, sans compte : onglets Enchères (lecture seule, page d'accueil), Liste des coureurs (toute la SEL) et Effectifs (budgets totaux compris).
 - Admins seulement : saisie des transferts, modification des budgets, historique, budget transferts max.

@@ -5,7 +5,7 @@ Site de la ligue SEL (PCM Multi), saison 16 : https://levraipump.github.io/sel-g
 - **Liste des coureurs** : tous les coureurs de la SEL, sous contrat ou non, avec filtres (public).
 - **Effectifs** : l'effectif et le budget total de chaque joueur, mis à jour en direct (public).
 - **Enchères** : enchères en direct (lecture publique, mises réservées aux managers titulaires, panneau pour les admins).
-- **Suivi** : transferts, budgets et historique (admins connectés seulement).
+- **Suivi** : transferts, budgets, historique et export vers Pro Cycling Manager (admins connectés seulement).
 
 Le site est hébergé par GitHub Pages, sans étape de construction. Les données sont dans Firebase (Firestore et Authentication, offre gratuite Spark).
 
@@ -17,6 +17,8 @@ Le site est hébergé par GitHub Pages, sans étape de construction. Les donnée
 | `js/regles-encheres.js` | Règles des enchères : mises, délais, contrats, remise à zéro |
 | `js/base.js` | Accès à Firebase, écritures en transaction |
 | `js/coureurs.js`, `js/effectifs.js`, `js/encheres.js`, `js/encheres-admin.js`, `js/suivi.js`, `js/managers.js`, `js/acces.js` | Les onglets et la connexion |
+| `js/pcm.js`, `js/regles-pcm.js` | Export vers PCM : réglages des équipes, contenu de l’export |
+| `js/cdb.js` | Lecture et modification d’une base .cdb du jeu, dans le navigateur |
 | `js/maillots.js` | Un maillot dessiné par équipe, et ceux de l’en-tête |
 | `js/donnees.js` | Notes et salaires des coureurs |
 | `js/config.js` | Configuration web du projet Firebase (pas un secret) |
@@ -26,7 +28,7 @@ Le site est hébergé par GitHub Pages, sans étape de construction. Les donnée
 ## Données
 
 - `public/effectifs` : coureurs, équipes, contrats et budgets totaux, lisibles par tous.
-- `prive/etat` : l'état de référence, relu avant chaque écriture, pour les admins.
+- `prive/etat` : l'état de référence, relu avant chaque écriture, pour les admins. `t.{équipe}.pcm` relie l'équipe à la base du jeu.
 - `public/encheres` : enchères en cours et remportées, lisibles par tous.
 - `prive/salaires` : salaires déposés au lancement, lus par les règles de sécurité.
 - `comptes/{adresse en minuscules}` : créé à la première connexion. `titulaire` et `t` (équipe) sont donnés par un admin.

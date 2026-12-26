@@ -4,6 +4,7 @@ import {$,esc,plain,eur,parId,nom,say} from './commun.js';
 import {avecMaillot} from './maillots.js';
 import {Refus,S_MAX,bilan,contrat,equipe,fin,transferer,annuler,annulable,recit,depart} from './regles.js';
 import {avecGagnes,engages,gagneNonVerse} from './regles-encheres.js';
+import * as pcm from './pcm.js';
 import * as base from './base.js';
 const cles=COUREURS.map(r=>plain(r[1])),PAGE=30;
 let R=null,X=null,E=null,LOG=[],moi={},stops=[],stopLog=null,tout=false,pick=null,open=new Set,sort=['need',-1],busy=false,sel=0,hits=[],sure=null,st;
@@ -17,7 +18,7 @@ export function ouvrir(s){
 // E = effectifs affichés, enchères gagnées comprises ; R = état enregistré.
 const voir=()=>{E=R&&avecGagnes(R,X,base.horloge())},actifs=()=>engages(X,base.horloge());
 export function encheres(x){X=x;voir();draw()}
-export function fermer(){stops.forEach(f=>f());stopLog?.();stops=[];stopLog=null;R=E=null;LOG=[];for(const i of['bord','depart','attente','chef'])$(i).hidden=true;for(const i of['tb','log','teams','admins'])$(i).textContent=''}
+export function fermer(){stops.forEach(f=>f());stopLog?.();stops=[];stopLog=null;R=E=null;LOG=[];pcm.etat(null);for(const i of['bord','depart','attente','chef'])$(i).hidden=true;for(const i of['tb','log','teams','admins'])$(i).textContent=''}
 function journal(){stopLog?.();stopLog=base.suivreMouvements(tout?5000:PAGE+1,l=>{LOG=l;drawLog()},coupe)}
 async function save(fn,ok){
  if(busy)return false;busy=true;$('go').disabled=true;
@@ -41,7 +42,7 @@ function draw(){
  for(const k of['min','price'])if(document.activeElement!==$(k))$(k).value=E.g[k];
  const U=$('teams');for(const li of[...U.children])if(!E.t[li.dataset.id])li.remove();
  for(const [i,t] of L){let li=[...U.children].find(x=>x.dataset.id===i);if(!li){li=document.createElement('li');li.dataset.id=i;li.innerHTML='<input class="tn" maxlength="40" aria-label="Nom du joueur"><input class="tb" type="number" step="10" aria-label="Budget total en euros" placeholder="Budget €"><button>Retirer</button>'}U.append(li);const [n,b]=li.children;if(document.activeElement!==n)n.value=t.n;if(document.activeElement!==b)b.value=t.b??''}
- drawLog();libre();
+ pcm.etat(E,X);drawLog();libre();
 }
 const jour=a=>new Date(a).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 function drawLog(){
