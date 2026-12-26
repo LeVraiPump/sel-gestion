@@ -1,13 +1,14 @@
 // Onglet Liste des coureurs : tous les coureurs de la SEL, sous contrat ou non, avec leur équipe en direct.
 import {COUREURS} from './donnees.js';
 import {contrat,equipe,fin} from './regles.js';
+import {avecMaillot} from './maillots.js';
 import {NOTES,PROFILS,esc,plain,lettre,teinte,pastille,grille} from './commun.js';
 const $=i=>document.getElementById('c-'+i),vue=document.getElementById('v0');
 const D=COUREURS,NOM=1,AVG=2,PRIX=3,FT=18,FC=19,VAINQ=20,ENCH=21,S2='s2',EQ='eq',CT='ct',SANS='Sans équipe',AUX='Aux enchères';
 const fmt=v=>v.toLocaleString('fr-FR'),KEY='coureurs-v3',F=['q','own','fin','price'],DEFAUT=()=>[[AVG,-1],[NOM,1]];
 const M=[['AVG','Moyenne générale',AVG],...NOTES.map((s,i)=>[...s,i+4]),['FT','Focus Tour',FT],['FC','Focus classique',FC]];
 const C=[['Coureur',NOM],['AVG',AVG,'Moyenne générale'],['Équipe',EQ],['Fin de contrat',CT],...NOTES.map((s,i)=>[s[0],i+4,s[1]]),['Focus Tour',FT],['Focus classique',FC],['Salaire',PRIX,'Salaire annuel, et mise minimum aux enchères'],['Salaire 2 saisons',S2],['Vainqueur enchère',VAINQ,'Dernière enchère connue sur PCM Multi'],['Enchère',ENCH,'Montant de cette enchère']];
-const W={[EQ]:112,[CT]:62,[AVG]:56,[PRIX]:70,[S2]:84,[VAINQ]:148,[ENCH]:72,[FT]:58,[FC]:72};
+const W={[EQ]:158,[CT]:62,[AVG]:56,[PRIX]:70,[S2]:84,[VAINQ]:148,[ENCH]:72,[FT]:58,[FC]:72};
 let sort=DEFAUT(),rows=[];const el=new Map;
 // Équipe et fin de contrat de chaque coureur, vides tant que les effectifs n'ont pas été reçus.
 let OU=new Map,recu=false,voulu='';
@@ -16,7 +17,7 @@ $('mins').innerHTML=M.map(([k,n,c])=>c===FT||c===FC?`<label>${n}<select id="c-m$
 $('pre').insertAdjacentHTML('beforeend',Object.keys(PROFILS).map(p=>`<button data-p="${p}">${p}</button>`).join(''));
 vue.querySelectorAll('colgroup').forEach(g=>g.innerHTML=C.slice(1).map(c=>`<col style="width:${W[c[1]]||44}px">`).join(''));
 const val=(r,c)=>c===S2?r[PRIX]*2:c===EQ?OU.get(r)?.[0]||'':c===CT?OU.get(r)?.[1]||0:r[c]??(c===VAINQ?'':0);
-const cell=(r,c)=>{const v=val(r,c);return c===NOM?`<td title="${esc(v)}">${esc(v)}</td>`:c===EQ?`<td class="${v===SANS||v===AUX?'libre':'qui'}">${esc(v)||'…'}</td>`:c===CT?`<td>${v?`<span class="end s${v}">${fin(v)}</span>`:'–'}</td>`:c===VAINQ?`<td>${v?esc(v):'–'}</td>`:c===ENCH?`<td>${v?fmt(v):'–'}</td>`:c===FT||c===FC?`<td>${pastille(v)}</td>`:c===PRIX||c===S2?`<td>${fmt(v)}</td>`:`<td class="${teinte(v)}">${v}</td>`};
+const cell=(r,c)=>{const v=val(r,c);return c===NOM?`<td title="${esc(v)}">${esc(v)}</td>`:c===EQ?`<td class="${v===SANS||v===AUX?'libre':'qui'}">${OU.get(r)?.[2]?avecMaillot(OU.get(r)[2],v):esc(v)||'…'}</td>`:c===CT?`<td>${v?`<span class="end s${v}">${fin(v)}</span>`:'–'}</td>`:c===VAINQ?`<td>${v?esc(v):'–'}</td>`:c===ENCH?`<td>${v?fmt(v):'–'}</td>`:c===FT||c===FC?`<td>${pastille(v)}</td>`:c===PRIX||c===S2?`<td>${fmt(v)}</td>`:`<td class="${teinte(v)}">${v}</td>`};
 const ligne=r=>{if(!el.has(r)){const a=document.createElement('tr'),b=document.createElement('tr');a.innerHTML=cell(r,NOM);b.setAttribute('aria-label',r[NOM]);b.innerHTML=C.slice(1).map(c=>cell(r,c[1])).join('');el.set(r,[a,b])}return el.get(r)};
 const champs=()=>[...F,...M.map(m=>'m'+m[0])];
 function draw(){
@@ -47,7 +48,7 @@ draw();
 // Appelé à chaque changement d'effectif ou d'enchère. Seules les lignes concernées sont refaites.
 export function situer(E,X){
  if(!E)return;let change=!recu;
- for(const r of D){const c=contrat(E,r[0]),n=[c?equipe(E,c.t):X?.l?.[r[0]]?AUX:SANS,c?c.s:0],v=OU.get(r);if(v?.[0]!==n[0]||v?.[1]!==n[1]){OU.set(r,n);el.delete(r);change=true}}
+ for(const r of D){const c=contrat(E,r[0]),n=[c?equipe(E,c.t):X?.l?.[r[0]]?AUX:SANS,c?c.s:0,c?.t],v=OU.get(r);if(!v||n.some((x,k)=>x!==v[k])){OU.set(r,n);el.delete(r);change=true}}
  const T=Object.values(E.t).map(t=>t.n).sort((a,b)=>a.localeCompare(b,'fr')),h='<option value="">Toutes</option><option value="-">Sans équipe</option>'+T.map(n=>`<option>${esc(n)}</option>`).join(''),w=$('own');
  if(w.dataset.h!==h){const v=recu?w.value:w.value||voulu;w.innerHTML=w.dataset.h=h;w.value=v==='-'||T.includes(v)?v:'';change=true}
  recu=true;if(!change)return;
