@@ -6,6 +6,7 @@
 // Rien ne tourne sur un serveur : une enchère est gagnée dès que l'heure est passée, même si personne n'a le site ouvert.
 // Les écrans la comptent aussitôt (avecGagnes), et le premier admin connecté l'enregistre dans l'effectif (solder).
 import {parId,nom,eur} from './commun.js';
+import {T} from './langue.js';
 import {Refus,EFFECTIF_MAX,S_MAX,fin,equipe,annuler,annulable} from './regles.js';
 const no=m=>{throw new Refus(m)};
 export const JOUR=864e5,PAS=500,SAISON=2;
@@ -26,25 +27,25 @@ export function situation(E,X,t){
 export const miseMax=(E,X,t)=>Math.floor(situation(E,X,t).max/PAS)*PAS;
 function placer(E,X,t,m){
  const S=situation(E,X,t);
- if(S.places<1)no(`Effectif complet : ${S.c} coureurs sous contrat${S.n?` et ${S.n} aux enchères`:''}, le maximum est de ${EFFECTIF_MAX}.`);
- if(m>S.max)no(`Budget insuffisant : ta mise maximum est de ${eur(Math.max(0,miseMax(E,X,t)))}, en gardant ${eur(E.g.price)} par place à remplir jusqu’à ${E.g.min} coureurs.`);
+ if(S.places<1)no(T`Effectif complet : ${S.c} coureurs sous contrat${S.n?T` et ${S.n} aux enchères`:''}, le maximum est de ${EFFECTIF_MAX}.`);
+ if(m>S.max)no(T`Budget insuffisant : ta mise maximum est de ${eur(Math.max(0,miseMax(E,X,t)))}, en gardant ${eur(E.g.price)} par place à remplir jusqu’à ${E.g.min} coureurs.`);
 }
 export function verifierMise(E,X,t,i,m,now){
  const l=X?.l[i];
- if(!E.t[t])no('Ton équipe n’existe plus.');
- if(!X||!X.on&&!l)no('Les enchères sont closes : seules celles déjà ouvertes continuent.');
- if(E.r[i])no('Ce coureur est déjà sous contrat.');
- if(l&&phase(l,now)!=='cours')no('Cette enchère est terminée.');
- if(l?.t===t)no('Tu es déjà en tête sur ce coureur.');
- if(!Number.isInteger(m)||m%PAS)no(`Les mises vont de ${PAS} € en ${PAS} €.`);
- if(m<miseMin(X,i))no(`La mise minimum est de ${eur(miseMin(X,i))}.`);
+ if(!E.t[t])no(T`Ton équipe n’existe plus.`);
+ if(!X||!X.on&&!l)no(T`Les enchères sont closes : seules celles déjà ouvertes continuent.`);
+ if(E.r[i])no(T`Ce coureur est déjà sous contrat.`);
+ if(l&&phase(l,now)!=='cours')no(T`Cette enchère est terminée.`);
+ if(l?.t===t)no(T`Tu es déjà en tête sur ce coureur.`);
+ if(!Number.isInteger(m)||m%PAS)no(T`Les mises vont de ${eur(PAS)} en ${eur(PAS)}.`);
+ if(m<miseMin(X,i))no(T`La mise minimum est de ${eur(miseMin(X,i))}.`);
  placer(E,X,t,m);
 }
 export function verifierDuree(E,X,t,i,s,now){
  const l=X?.l[i];
- if(!l||l.t!==t||phase(l,now)!=='choix')no('Le délai est passé, ou la durée de ce contrat est déjà fixée.');
+ if(!l||l.t!==t||phase(l,now)!=='choix')no(T`Le délai est passé, ou la durée de ce contrat est déjà fixée.`);
  if(s===SAISON)return;const S=situation(E,X,t),max=S.b-S.s-Math.max(0,E.g.min-S.c-S.n)*E.g.price;
- if(salaire(i)>max)no(`Budget insuffisant pour 2 saisons : il te reste ${eur(Math.max(0,max))} une fois tes enchères et tes places vides comptées.`);
+ if(salaire(i)>max)no(T`Budget insuffisant pour 2 saisons : il te reste ${eur(Math.max(0,max))} une fois tes enchères et tes places vides comptées.`);
 }
 
 // Effectifs et budgets tels qu'ils sont à cette heure, avec les enchères gagnées pas encore versées.
@@ -81,34 +82,34 @@ function liberer(X,i){const l=X.l[i];engager(X,l.t,-1,-total(i,l));delete X.l[i]
 
 // Commandes des admins. Chacune renvoie {E, X, texte}.
 export function lancer(E,X,now){
- if(X?.on||Object.keys(X?.l||{}).length)no('Des enchères sont déjà en cours.');
- const sans=Object.values(E.t).find(t=>typeof t.b!=='number');if(sans)no(`Renseigne d’abord le budget de ${sans.n} dans l’onglet Suivi.`);
- return{E,X:{on:true,at:now,l:{},e:Object.fromEntries(Object.keys(E.t).map(t=>[t,{n:0,s:0}])),g:{},d:X?.d??null},texte:'Les enchères sont lancées.'};
+ if(X?.on||Object.keys(X?.l||{}).length)no(T`Des enchères sont déjà en cours.`);
+ const sans=Object.values(E.t).find(t=>typeof t.b!=='number');if(sans)no(T`Renseigne d’abord le budget de ${sans.n} dans l’onglet Suivi.`);
+ return{E,X:{on:true,at:now,l:{},e:Object.fromEntries(Object.keys(E.t).map(t=>[t,{n:0,s:0}])),g:{},d:X?.d??null},texte:T`Les enchères sont lancées.`};
 }
 export function ouvrir(E,X,on){
- if(!X)no('Aucune enchère n’a été lancée.');
- return{E,X:{...X,on},texte:on?'Les enchères sont rouvertes.':'Enchères clôturées : plus aucun coureur ne peut être mis aux enchères. Celles déjà ouvertes vont jusqu’au bout de leurs 24 heures.'};
+ if(!X)no(T`Aucune enchère n’a été lancée.`);
+ return{E,X:{...X,on},texte:on?T`Les enchères sont rouvertes.`:T`Enchères clôturées : plus aucun coureur ne peut être mis aux enchères. Celles déjà ouvertes vont jusqu’au bout de leurs 24 heures.`};
 }
 export function supprimer(E,X,i){
- if(!X?.l[i])no('Cette enchère n’existe plus.');const N=structuredClone(X);liberer(N,i);
- return{E,X:N,texte:`Enchère supprimée : ${nom(i)} est de nouveau disponible.`};
+ if(!X?.l[i])no(T`Cette enchère n’existe plus.`);const N=structuredClone(X);liberer(N,i);
+ return{E,X:N,texte:T`Enchère supprimée : ${nom(i)} est de nouveau disponible.`};
 }
 // Erreur de saisie : la mise en tête est retirée et la meilleure mise encore possible reprend, avec un nouveau délai de 24 heures.
 export function retirerMise(E,X,i,now){
- const l=X?.l[i];if(!l||phase(l,now)!=='cours')no('Cette enchère est terminée.');
+ const l=X?.l[i];if(!l||phase(l,now)!=='cours')no(T`Cette enchère est terminée.`);
  const N=structuredClone(X),p={...l.p};delete p[l.t];liberer(N,i);const de=equipe(E,l.t);
  for(const [t,m] of Object.entries(p).sort((a,b)=>b[1]-a[1])){
   try{placer(E,N,t,m)}catch{delete p[t];continue}
   N.l[i]={t,m,at:now,p};engager(N,t,1,m);
-  return{E,X:N,texte:`Mise de ${de} retirée : ${equipe(E,t)} reprend la tête sur ${nom(i)} à ${eur(m)}.`};
+  return{E,X:N,texte:T`Mise de ${de} retirée : ${equipe(E,t)} reprend la tête sur ${nom(i)} à ${eur(m)}.`};
  }
- return{E,X:N,texte:`Mise de ${de} retirée : ${nom(i)} est de nouveau disponible.`};
+ return{E,X:N,texte:T`Mise de ${de} retirée : ${nom(i)} est de nouveau disponible.`};
 }
 // Remise à zéro : annule les enchères remportées, et rien d'autre. Un transfert reste en place, sauf s'il porte sur un coureur
 // gagné aux enchères (ou sur un coureur échangé contre lui, puis rebougé) : il n'a plus d'objet et s'annule avec l'enchère.
 // L = mouvements non annulés depuis le lancement. Renvoie l'état et les identifiants des mouvements annulés.
 export function sansEncheres(E,X,L){
- const M=new Map(L.map(l=>[l.id,l])),S=new Set(L.filter(l=>l.k==='enchere').map(l=>l.id)),recommencer=()=>no('Un autre admin vient d’enregistrer un mouvement. Recommence.');
+ const M=new Map(L.map(l=>[l.id,l])),S=new Set(L.filter(l=>l.k==='enchere').map(l=>l.id)),recommencer=()=>no(T`Un autre admin vient d’enregistrer un mouvement. Recommence.`);
  for(const i of Object.keys(X?.g||{}))if(!L.some(l=>l.k==='enchere'&&l.r===i))recommencer();
  for(const id of S){const l=M.get(id);for(const i of[l.r,l.r2])if(i)for(let k=E.m[i];k!==id;){const x=M.get(k);if(!x)recommencer();S.add(k);k=x.r===i?x.a:x.a2}}
  const ids=[...S];

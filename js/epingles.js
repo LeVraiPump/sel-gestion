@@ -1,9 +1,10 @@
 // Coureurs épinglés : la même liste « Comparer les coureurs » dans chaque onglet, gardée dans le navigateur.
 import {esc,nom,parId} from './commun.js';
+import {T,DP} from './langue.js';
 const KEY='epingles-v1',vues=[];
 let ids=[];try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s))ids=[...new Set(s.map(String))].filter(i=>parId.has(i))}catch{}
 // Bouton placé avant le nom du coureur, dans toutes les listes.
-const etat=(b,i)=>{const on=ids.includes(i),t=on?'Retirer de la comparaison':'Épingler pour comparer';b.setAttribute('aria-pressed',on);b.title=t;b.setAttribute('aria-label',`${t} : ${nom(i)}`)};
+const etat=(b,i)=>{const on=ids.includes(i),t=on?T`Retirer de la comparaison`:T`Épingler pour comparer`;b.setAttribute('aria-pressed',on);b.title=t;b.setAttribute('aria-label',t+DP+nom(i))};
 export const epingle=i=>{const b=document.createElement('button');b.type='button';b.className='ep';b.dataset.e=i;etat(b,String(i));return b.outerHTML};
 function changer(L){
  const touches=[...new Set([...ids,...L])].filter(i=>ids.includes(i)!==L.includes(i));ids=L;
@@ -26,11 +27,11 @@ document.addEventListener('click',e=>{
 // ligne(i) : la ligne du coureur dans la grille ; suite() : appelé après chaque dessin.
 export function comparateur({avant,grille,colonnes,ligne,suite}){
  const D=document.createElement('section');D.className='cmp';D.hidden=true;
- D.innerHTML='<div class="row"><h2>Comparer les coureurs</h2><button type="button" class="vider">Tout retirer</button></div><div class="grid"><div class="head"><div class="nm"><table><thead><tr></tr></thead></table></div><div class="win"><table><colgroup></colgroup><thead><tr></tr></thead></table></div></div><div class="body"><div class="nm"><table><tbody></tbody></table></div><div class="scroll"><table><colgroup></colgroup><tbody></tbody></table></div></div></div>';
+ D.innerHTML=`<div class="row"><h2>${T`Comparer les coureurs`}</h2><button type="button" class="vider">${T`Tout retirer`}</button></div><div class="grid"><div class="head"><div class="nm"><table><thead><tr></tr></thead></table></div><div class="win"><table><colgroup></colgroup><thead><tr></tr></thead></table></div></div><div class="body"><div class="nm"><table><tbody></tbody></table></div><div class="scroll"><table><colgroup></colgroup><tbody></tbody></table></div></div></div>`;
  const aller=document.createElement('button');aller.type='button';aller.className='aller';aller.hidden=true;avant.before(D,aller);
  const q=s=>D.querySelector(s),hn=q('.head .nm tr'),hd=q('.win tr'),tn=q('.body .nm tbody'),tb=q('.scroll tbody'),corps=q('.scroll');
  let tri=[['AVG',-1]],tete='',vu='',C=[],haut=false;
- const bouton=()=>{aller.hidden=!ids.length||!haut;aller.textContent=`↑ Comparer (${ids.length})`};
+ const bouton=()=>{aller.hidden=!ids.length||!haut;aller.textContent=`↑ ${T`Comparer (${ids.length})`}`};
  function dessiner(){
   D.hidden=!ids.length;bouton();if(!ids.length)return;
   C=colonnes();const S=tri.filter(s=>C.some(c=>c.k===s[0]));if(!S.length)S.push(['AVG',-1]);

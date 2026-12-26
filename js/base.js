@@ -1,13 +1,14 @@
 // Accès à Firebase : connexion, lecture en direct et transactions.
 import * as fb from '../vendor/firebase.js';
 import {config,emulateurs} from './config.js';
+import {T,anglais} from './langue.js';
 import {Refus,S_MAX,vuePublique,effectifsParEquipe} from './regles.js';
 import {solder,aSolder,lancer,sansEncheres,verifierMise,verifierDuree,salaire} from './regles-encheres.js';
 import {COUREURS} from './donnees.js';
 export const pret=!!config;
 let db,auth,ETAT,PUBLIC,MVT,ENCH,SAL;
 if(pret){
- const app=fb.initializeApp(config);db=fb.getFirestore(app);auth=fb.getAuth(app);auth.languageCode='fr';
+ const app=fb.initializeApp(config);db=fb.getFirestore(app);auth=fb.getAuth(app);auth.languageCode=anglais?'en':'fr';
  if(emulateurs){fb.connectFirestoreEmulator(db,'127.0.0.1',emulateurs.firestore);fb.connectAuthEmulator(auth,'http://127.0.0.1:'+emulateurs.auth,{disableWarnings:true})}
  ETAT=fb.doc(db,'prive/etat');PUBLIC=fb.doc(db,'public/effectifs');MVT=fb.collection(db,'mouvements');
  ENCH=fb.doc(db,'public/encheres');SAL=fb.doc(db,'prive/salaires');
@@ -36,22 +37,23 @@ const ecrireE=(tx,E)=>{tx.set(ETAT,{...E,c:effectifsParEquipe(E)});tx.set(PUBLIC
 export function agir(fn,mvt){
  const ref=mvt?fb.doc(MVT,mvt):fb.doc(MVT);
  return fb.runTransaction(db,async tx=>{
-  const s=await tx.get(ETAT);if(!s.exists())throw new Refus('Les effectifs de départ ne sont pas encore chargés.');
-  let l=null;if(mvt){const m=await tx.get(ref);if(!m.exists())throw new Refus('Ce mouvement n’existe plus.');l={...m.data(),id:mvt}}
+  const s=await tx.get(ETAT);if(!s.exists())throw new Refus(T`Les effectifs de départ ne sont pas encore chargés.`);
+  let l=null;if(mvt){const m=await tx.get(ref);if(!m.exists())throw new Refus(T`Ce mouvement n’existe plus.`);l={...m.data(),id:mvt}}
   const X=await encheres(tx),v=X&&aSolder(X,horloge())?solder(s.data(),X,horloge(),()=>fb.doc(MVT).id):{E:s.data(),X,ls:[]};
   const o=fn(v.E,ref.id,l,v.X),q=qui();let Y=o.X||v.X;
   if(o.x&&l.k==='enchere'&&Y?.g[l.r]){Y={...Y,g:{...Y.g}};delete Y.g[l.r]}
   ecrireE(tx,o.E);if(Y&&Y!==X)tx.set(ENCH,ecrireX(Y));
+  // Ce qui est enregistré reste en français : chaque écran le traduit à l'affichage.
   for(const g of v.ls)tx.set(fb.doc(MVT,g.id),{...g.l,mail:q.mail,u:'fin de l’enchère'});
   if(o.l)tx.set(ref,{...o.l,...q});if(o.x)tx.update(ref,{x:q});
   return o.texte;
  });
 }
-export const charger=E=>fb.runTransaction(db,async tx=>{if((await tx.get(ETAT)).exists())throw new Refus('Les effectifs sont déjà chargés.');ecrireE(tx,E);return'Effectifs de départ chargés. Le site est en service.'});
+export const charger=E=>fb.runTransaction(db,async tx=>{if((await tx.get(ETAT)).exists())throw new Refus(T`Les effectifs sont déjà chargés.`);ecrireE(tx,E);return T`Effectifs de départ chargés. Le site est en service.`});
 
 // Lancement : dépose aussi les salaires, que les règles de sécurité lisent pour contrôler chaque mise.
 export const lancerEncheres=()=>fb.runTransaction(db,async tx=>{
- const s=await tx.get(ETAT);if(!s.exists())throw new Refus('Les effectifs de départ ne sont pas encore chargés.');
+ const s=await tx.get(ETAT);if(!s.exists())throw new Refus(T`Les effectifs de départ ne sont pas encore chargés.`);
  const X=lireX((await tx.get(ENCH)).data()??null),o=lancer(s.data(),X,horloge());
  ecrireE(tx,o.E);tx.set(SAL,{p:Object.fromEntries(COUREURS.map(r=>[r[0],r[3]]))});tx.set(ENCH,ecrireX(o.X));
  return o.texte;
@@ -63,17 +65,17 @@ export async function remettreAZero(){
   const s=await tx.get(ETAT),X=(await tx.get(ENCH)).data(),o=sansEncheres(s.data(),X,L),x=qui();
   ecrireE(tx,o.E);tx.set(ENCH,{on:false,at:0,l:{},e:{},g:{},d:X?.d??null});
   for(const id of o.ids)tx.update(fb.doc(MVT,id),{x});
-  return'Remise à zéro faite : toutes les enchères sont effacées et remboursées.';
+  return T`Remise à zéro faite : toutes les enchères sont effacées et remboursées.`;
  });
 }
 // Mise d'un manager : une seule écriture, sans relecture. Le serveur la contrôle avec firestore.rules et la refuse si une autre est passée avant.
 export async function miser(E,X,t,r,m){
- if(!navigator.onLine)throw new Refus('Pas de connexion à Internet : la mise n’est pas partie.');
+ if(!navigator.onLine)throw new Refus(T`Pas de connexion à Internet : la mise n’est pas partie.`);
  verifierMise(E,X,t,r,m,horloge());const u=X.l[r],plus=(q,n,s)=>({[`e.${q}.n`]:fb.increment(n),[`e.${q}.s`]:fb.increment(s)});
  await fb.updateDoc(ENCH,{d:{r,t,h:horloge()},[`l.${r}`]:{t,m,at:fb.serverTimestamp(),p:{...u?.p,[t]:m}},...plus(t,1,m),...(u?plus(u.t,-1,-u.m):{})});
 }
 export async function choisirDuree(E,X,t,r,s){
- if(!navigator.onLine)throw new Refus('Pas de connexion à Internet : ton choix n’est pas parti.');
+ if(!navigator.onLine)throw new Refus(T`Pas de connexion à Internet : ton choix n’est pas parti.`);
  verifierDuree(E,X,t,r,s,horloge());
  await fb.updateDoc(ENCH,{d:{r,t,h:horloge()},[`l.${r}.s`]:s,...(s===S_MAX?{[`e.${t}.s`]:fb.increment(salaire(r))}:{})});
 }
