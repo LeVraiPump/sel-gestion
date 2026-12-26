@@ -32,7 +32,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Mise minimum = salaire du coureur, puis au moins + 500 €. Gagnée après 24 h sans nouvelle mise.
 - Une enchère en tête compte comme un coureur et de l'argent dépensé : mêmes limites que les transferts (20, 30, 8 000 € par place vide).
 - Contrat de 1 saison (S16). Le gagnant a 24 h pour choisir 2 saisons (S17) contre un salaire de plus, sinon 1 saison.
-- Au lancement, l'admin choisit ce que paie le gagnant : sa mise seule (saison 16 comprise, par défaut) ou sa mise plus le salaire.
+- Le gagnant paie toujours sa mise seule, saison 16 comprise (contrairement à PCM Multi, où le salaire s'ajoute).
 - Clôturer bloque les nouvelles enchères ; celles en cours vont au bout de leurs 24 h. Remettre à zéro annule et rembourse toutes les enchères, mais garde les transferts, sauf ceux d'un coureur remporté aux enchères.
 - L'argent est déduit dès la fin de l'enchère. Le coureur n'entre dans l'effectif qu'une fois la durée de son contrat fixée (choix du manager, ou 24 h sans réponse).
 - Pas de serveur (offre Spark) : une enchère est gagnée par la seule heure de sa dernière mise. Les écrans la comptent aussitôt, et le premier admin connecté l'enregistre dans l'effectif.

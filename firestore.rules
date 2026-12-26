@@ -66,7 +66,6 @@ service cloud.firestore {
           ? (request.time < a.l[d.r].at + duration.value(24, 'h') ? surenchere(a, n, d.r, d.t) : duree(a, n, d.r, d.t))
           : ouverture(a, n, d.r, d.t));
     }
-    function cout(x, r, m) { return x.inc ? m : m + salaire(r); }
     function engage(x, t) { return x.e.get(t, {'n': 0, 's': 0}); }
     // L'équipe t passe de ses engagements actuels à nb coureurs et s euros de plus, et doit pouvoir les assumer.
     function assume(a, n, t, nb, s) {
@@ -86,7 +85,7 @@ service cloud.firestore {
       return a.on == true && !(r in etat().r)
         && mise(n.l[r], r, t) && n.l[r].m >= salaire(r) && n.l[r].p.keys().hasOnly([t])
         && n.e.diff(a.e).affectedKeys().hasOnly([t])
-        && assume(a, n, t, 1, cout(a, r, n.l[r].m));
+        && assume(a, n, t, 1, n.l[r].m);
     }
     function surenchere(a, n, r, t) {
       let u = a.l[r];
@@ -94,8 +93,8 @@ service cloud.firestore {
         && mise(n.l[r], r, t) && n.l[r].m >= u.m + 500 && n.l[r].p.diff(u.p).affectedKeys().hasOnly([t])
         && n.e.diff(a.e).affectedKeys().hasOnly([t, u.t])
         && n.e[u.t].keys().hasOnly(['n', 's'])
-        && n.e[u.t].n == a.e[u.t].n - 1 && n.e[u.t].s == a.e[u.t].s - cout(a, r, u.m)
-        && assume(a, n, t, 1, cout(a, r, n.l[r].m));
+        && n.e[u.t].n == a.e[u.t].n - 1 && n.e[u.t].s == a.e[u.t].s - u.m
+        && assume(a, n, t, 1, n.l[r].m);
     }
     function duree(a, n, r, t) {
       let u = a.l[r];

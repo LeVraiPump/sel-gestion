@@ -19,7 +19,7 @@ const H=36e5,il=h=>Timestamp.fromMillis(Date.now()-h*H),mails={a:'ma@x.fr',b:'mb
 const poser=async(x={},etat={})=>e.withSecurityRulesDisabled(async c=>{const d=c.firestore();
  await setDoc(doc(d,'prive/etat'),{r:{1:['a',2]},c:{a:18,b:29,c:20},t:{a:{n:'A',b:60000},b:{n:'B',b:500000},c:{n:'C',b:20000}},g:{min:20,price:8000},...etat});await setDoc(doc(d,'prive/salaires'),{p:{1:4000,2:4000,3:10000,4:4000}});
  for(const[k,m]of Object.entries(mails))await setDoc(doc(d,'comptes',m),{titulaire:true,t:k});
- await setDoc(doc(d,'public/encheres'),{on:true,inc:true,at:1,l:{},e:{a:{n:0,s:0},b:{n:0,s:0},c:{n:0,s:0}},g:{},d:null,...x})});
+ await setDoc(doc(d,'public/encheres'),{on:true,at:1,l:{},e:{a:{n:0,s:0},b:{n:0,s:0},c:{n:0,s:0}},g:{},d:null,...x})});
 // s = coût compté dans les engagements, up = enchère dépassée {t, s}.
 const mise=(k,r,m,{t=k,s=m,up,p={},h=Date.now(),n=1,qui=D[k],...plus}={})=>updateDoc(doc(qui,'public/encheres'),{d:{r,t,h},[`l.${r}`]:{t,m,at:serverTimestamp(),p:{...p,[t]:m}},[`e.${t}.n`]:increment(n),[`e.${t}.s`]:increment(s),...(up?{[`e.${up.t}.n`]:increment(-1),[`e.${up.t}.s`]:increment(-up.s)}:{}),...plus});
 const cas=async(l,x,ok,f,etat)=>{await poser(x,etat);await t(l,(ok?S:F)(f()))};
@@ -58,7 +58,6 @@ await cas('2 saisons non payées',gagne(25),0,()=>deux('a',3));await cas('3 sais
 await cas('durée choisie avant la fin',gagne(23),0,()=>deux('a',2));await cas('durée choisie trop tard',gagne(48.01),0,()=>deux('a',2));
 await cas('durée déjà choisie',gagne(25,{s:2}),0,()=>deux('a',3,{'e.a.s':increment(4000)}));await cas('durée choisie par un rival',gagne(25),0,()=>deux('b',2));await cas('… même en son nom',gagne(25),0,()=>deux('b',2,{},'a'));
 await cas('2 saisons sans budget',gagne(25),0,()=>deux('a',3,{'e.a.s':increment(4000)}),{c:{a:18,b:29,c:20},t:{a:{b:15500},b:{b:0},c:{b:0}}});
-await cas('mise + salaire',{inc:false},1,()=>mise('a','3',10000,{s:20000}));await cas('mise + salaire : salaire oublié',{inc:false},0,()=>mise('a','3',10000));
 await cas('admin clôture',{},1,()=>updateDoc(doc(adj,'public/encheres'),{on:false}));await cas('admin contourne les contrôles',{},0,()=>updateDoc(doc(adj,'public/encheres'),{d:{r:'2',t:'a',h:1},'l.2':{t:'a',m:4000}}));
 await cas('manager clôture',{},0,()=>updateDoc(doc(D.a,'public/encheres'),{on:false}));await cas('manager efface',{},0,()=>deleteDoc(doc(D.a,'public/encheres')));
 // Deux mises au même moment : sur le même coureur une seule passe, sur deux coureurs les deux passent.
