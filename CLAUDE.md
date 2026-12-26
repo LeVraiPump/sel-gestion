@@ -42,3 +42,9 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Public, sans compte : onglets Enchères (lecture seule, page d'accueil), Liste des coureurs (toute la SEL) et Effectifs (budgets totaux compris).
 - Admins seulement : saisie des transferts, modification des budgets, historique, budget transferts max.
 - Connexion admin par Google ou par e-mail et mot de passe. Le propriétaire gère la liste depuis l'onglet Suivi.
+
+## Style « Le vestiaire » (choisi par le propriétaire)
+- Aplats jaune, rose et bleu, angles droits, police Archivo. Les couleurs sont des variables au début de `style.css`, avec un mode sombre.
+- Chaque équipe est toujours affichée avec son maillot : utiliser `avecMaillot(id, nom)` de `js/maillots.js`.
+- Les maillots reproduisent ceux envoyés par les managers, en version minimaliste : couleurs et formes, sans texte ni logo. Ceux qui manquent sont provisoires.
+- L’en-tête suspend les maillots dans un ordre tiré au hasard à chaque chargement.

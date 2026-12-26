@@ -17,6 +17,7 @@ Le site est hébergé par GitHub Pages, sans étape de construction. Les donnée
 | `js/regles-encheres.js` | Règles des enchères : mises, délais, contrats, remise à zéro |
 | `js/base.js` | Accès à Firebase, écritures en transaction |
 | `js/coureurs.js`, `js/effectifs.js`, `js/encheres.js`, `js/encheres-admin.js`, `js/suivi.js`, `js/managers.js`, `js/acces.js` | Les onglets et la connexion |
+| `js/maillots.js` | Un maillot dessiné par équipe, et ceux de l’en-tête |
 | `js/donnees.js` | Notes et salaires des coureurs |
 | `js/config.js` | Configuration web du projet Firebase (pas un secret) |
 | `firestore.rules` | Qui peut lire et écrire quoi, à copier dans la console Firebase |
