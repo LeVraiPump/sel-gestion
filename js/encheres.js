@@ -2,6 +2,7 @@
 import {COUREURS} from './donnees.js';
 import {$,NOTES,PROFILS,esc,plain,eur,nom,parId,lettre,teinte,pastille,grille,say} from './commun.js';
 import {maillot,avecMaillot} from './maillots.js';
+import {epingle,comparateur} from './epingles.js';
 import {Refus,EFFECTIF_MAX,S_MAX,depuisPublic,equipe,fin} from './regles.js';
 import {JOUR,PAS,SAISON,salaire,phase,finEnchere,finChoix,total,miseMin,miseMax,situation,disponible,verifierMise,verifierDuree} from './regles-encheres.js';
 import * as base from './base.js';
@@ -56,23 +57,23 @@ function draw(){
  const passe=i=>parId.has(i)&&q.every(w=>cles.get(i).includes(w))&&(!mg||managerDe(i)===mg)&&(px===''||salaire(i)<=+px)&&mins.every(([k,v])=>parId.get(i)[k]>=v)&&(!pr||Object.entries(pr).every(([k,v])=>parId.get(i)[K.indexOf(k)+4]>=v)),filtre=nf||pr||q.length,ids=V.ids().filter(passe)
   .sort((a,b)=>{for(const[k,d]of S){const x=val(a,k),y=val(b,k),z=typeof x==='string'?x.localeCompare(y,'fr'):x-y;if(z)return z*d}return parId.get(b)[2]-parId.get(a)[2]||nom(a).localeCompare(nom(b),'fr')});
  const h=C.map(([k,n,,,,l,])=>{const on=S[0][0]===k;return`<th class="${on?'on':''}" aria-sort="${on?(S[0][1]>0?'ascending':'descending'):'none'}"><button data-c="${k}" title="${l||n}">${n}${on?(S[0][1]>0?' ↑':' ↓'):''}</button></th>`}),H=vue+h.join('');
- if(tete!==H){tete=H;$('e-hn').innerHTML=h[0];$('e-hd').innerHTML=h.slice(1).join('');const w=C.slice(1).reduce((a,c)=>a+c[4],0);for(const g of $('v3').querySelectorAll('colgroup')){g.innerHTML=C.slice(1).map(c=>`<col style="width:${c[4]}px">`).join('');g.parentNode.style.minWidth=w+'px'}}
+ if(tete!==H){tete=H;$('e-hn').innerHTML=h[0];$('e-hd').innerHTML=h.slice(1).join('');const w=C.slice(1).reduce((a,c)=>a+c[4],0);for(const g of $('e-g').querySelectorAll('colgroup')){g.innerHTML=C.slice(1).map(c=>`<col style="width:${c[4]}px">`).join('');g.parentNode.style.minWidth=w+'px'}}
  for(const i of ids){
   const html=C.slice(1).map(c=>c[3](i)).join('');let L=lignes.get(i);
-  if(!L){const a=document.createElement('tr'),b=document.createElement('tr'),n=esc(nom(i));a.dataset.r=b.dataset.r=i;a.innerHTML=`<td><button title="${n}">${n}</button></td>`;b.setAttribute('aria-label',nom(i));lignes.set(i,L={a,b,h:''})}
+  if(!L){const a=document.createElement('tr'),b=document.createElement('tr'),n=esc(nom(i));a.dataset.r=b.dataset.r=i;a.innerHTML=`<td>${epingle(i)}<button title="${n}">${n}</button></td>`;b.setAttribute('aria-label',nom(i));lignes.set(i,L={a,b,h:''})}
   if(L.h!==html){L.b.innerHTML=html;L.h=html}
   const x=X?.l[i],c=x&&vue!=='finies'?etatDe(x):'';if(L.c!==c){L.a.className=L.c=c}
  }
  // Le coureur ouvert a quitté la liste (enchère ouverte par un autre, par exemple) : sa ligne de mise se ferme.
  if(r0&&!ids.includes(r0))r0=null;if(!r0&&!D.hidden){D.hidden=true;GARAGE.append(D)}
  for(const[i,L]of lignes)if(L.a.classList.contains('choisi')!==(i===r0)){L.a.classList.toggle('choisi',i===r0);L.b.classList.toggle('choisi',i===r0)}
- const o=vue+r0+'|'+ids.join();if(ordre!==o){ordre=o;const f=document.activeElement?.closest?.('#e-tn tr')?.dataset.r;const champ=document.activeElement?.closest?.('#mise')&&document.activeElement;ranger(ids.flatMap(i=>i===r0?[lignes.get(i),LM]:[lignes.get(i)]));if(champ?.isConnected)champ.focus({preventScroll:true});if(f)$('e-tn').querySelector(`[data-r="${f}"] button`)?.focus({preventScroll:true})}
+ const o=vue+r0+'|'+ids.join();if(ordre!==o){ordre=o;const f=document.activeElement?.closest?.('#e-tn tr')?.dataset.r;const champ=document.activeElement?.closest?.('#mise')&&document.activeElement;ranger(ids.flatMap(i=>i===r0?[lignes.get(i),LM]:[lignes.get(i)]));if(champ?.isConnected)champ.focus({preventScroll:true});if(f)$('e-tn').querySelector(`[data-r="${f}"] button:not(.ep)`)?.focus({preventScroll:true})}
  if(filtre)$('e-dett').textContent+=` · ${ids.length} coureur${ids.length>1?'s':''}`;
  if(r0){if(D.hidden){LM.a.firstChild.append(D);D.hidden=false}panneau()}
  $('e-vide').hidden=ids.length>0;const ailleurs=!ids.length&&filtre?Object.keys(VUES).map(v=>[v,VUES[v].ids().filter(passe).length]).filter(x=>x[1]):[];
  const vide=!filtre?esc(V.vide):ailleurs.length?`Rien dans « ${V.n} » pour cette recherche, mais il y a des coureurs ailleurs : ${ailleurs.map(([v,n])=>`<button data-v="${v}">${VUES[v].n} (${n})</button>`).join(' ')}`:'Aucun coureur ne correspond à ta recherche.';if($('e-vide').dataset.h!==vide)$('e-vide').innerHTML=$('e-vide').dataset.h=vide;$('e-g').hidden=!ids.length;
  for(const b of $('e-vues').children){const v=b.dataset.v,n=VUES[v].ids().filter(passe).length;b.hidden=v==='miennes'&&!t();b.setAttribute('aria-pressed',v===vue);const s=`${VUES[v].n} <b>${n}</b>`;if(b.innerHTML!==s)b.innerHTML=s}
- entete();aChoisir();chronos();
+ comparaison.dessiner();entete();aChoisir();chronos();
 }
 let acces='';
 function entete(){
@@ -165,4 +166,7 @@ for(const i of['e-q','e-profil'])$(i).addEventListener('input',refaire);
 $('e-hs').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.c;if(!k)return;const S=tri(),d=S[0][0]===k?-S[0][1]:VUES[vue].C.find(c=>c[0]===k)[6]||-1;sorts[vue]=[[k,d],...S.filter(s=>s[0]!==k)].slice(0,4);try{localStorage.setItem(KEY,JSON.stringify(sorts))}catch{}refaire();$('e-hs').querySelector(`[data-c="${k}"]`).focus({preventScroll:true})});
 for(const b of['e-tn','e-tb'])$(b).addEventListener('click',e=>{const i=e.target.closest('tr')?.dataset.r;if(i&&(vue!=='finies'||admin&&X?.l[i]))basculer(i)});
 try{const s=JSON.parse(localStorage.getItem(KEY));for(const v in VUES)if(Array.isArray(s?.[v])&&s[v].length&&s[v].every(([k,d])=>(k==='quand'&&v==='finies'||VUES[v].C.some(c=>c[0]===k))&&(d===1||d===-1)))sorts[v]=s[v]}catch{}
-grille($('v3'),$('e-bs'),$('e-ht'),$('e-hd'));
+grille($('e-bs'),$('e-ht'),$('e-hd'));
+// Comparaison : colonnes de la liste affichée. Celles d'une enchère restent vides pour un coureur qui n'est pas dans cette liste.
+const PROPRES=['mise','temps','tete','paye','a','fin'];
+const comparaison=comparateur({avant:$('e-g'),grille,ligne:i=>lignes.get(i)?.a,suite:chronos,colonnes:()=>{const V=VUES[vue==='miennes'?'cours':vue],dedans=new Set(E?V.ids():[]),a=(k,i)=>!PROPRES.includes(k)||dedans.has(i);return V.C.map(([k,n,v,h,l,t,d])=>({k,n,t,l,d,v:i=>a(k,i)?v(i)||null:null,h:h&&(i=>a(k,i)?h(i):'<td>–</td>')}))}});
