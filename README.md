@@ -15,6 +15,7 @@ Le site est hébergé par GitHub Pages, sans étape de construction. Les donnée
 | --- | --- |
 | `js/regles.js` | Règles de la ligue : budgets, échanges, prolongations, annulation |
 | `js/regles-encheres.js` | Règles des enchères : mises, délais, contrats, remise à zéro |
+| `js/epingles.js` | Épingles et liste « Comparer les coureurs », communes aux trois onglets |
 | `js/base.js` | Accès à Firebase, écritures en transaction |
 | `js/coureurs.js`, `js/effectifs.js`, `js/encheres.js`, `js/encheres-admin.js`, `js/suivi.js`, `js/managers.js`, `js/acces.js` | Les onglets et la connexion |
 | `js/pcm.js`, `js/regles-pcm.js` | Export vers PCM : réglages des équipes, contenu de l’export |

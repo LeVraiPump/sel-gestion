@@ -48,6 +48,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 ## Décisions
 - Public, sans compte : onglets Enchères (lecture seule, page d'accueil), Liste des coureurs (toute la SEL) et Effectifs (budgets totaux compris).
 - Admins seulement : saisie des transferts, modification des budgets, historique, budget transferts max.
+- Épingles : la même liste « Comparer les coureurs » au-dessus des trois tableaux de coureurs, gardée dans le navigateur. Un coureur épinglé reste aussi dans la grande liste.
 - Connexion admin par Google ou par e-mail et mot de passe. Le propriétaire gère la liste depuis l'onglet Suivi.
 
 ## Style « Le vestiaire » (choisi par le propriétaire)

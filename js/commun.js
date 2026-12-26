@@ -18,10 +18,10 @@ export function say(m,e){
  if(!b.hidden){b.textContent=m;b.className=e?'err':'';tt=setTimeout(()=>b.hidden=true,7000)}
 }
 // Grille à en-tête collant : le corps défile nativement, l'en-tête suit en CSS (scroll-timeline) ou, à défaut, par script.
-export function grille(vue,corps,table,entete){
+export function grille(corps,table,entete){
  const css=CSS.supports('timeline-scope','--x'),suivre=()=>{table.style.transform=`translateX(${-corps.scrollLeft}px)`};
  if(!css)corps.addEventListener('scroll',suivre,{passive:true});
- new ResizeObserver(()=>{table.style.setProperty('--max',corps.scrollWidth-corps.clientWidth);if(!css)suivre()}).observe(corps);
+ const R=new ResizeObserver(()=>{table.style.setProperty('--max',corps.scrollWidth-corps.clientWidth);if(!css)suivre()});R.observe(corps);R.observe(corps.firstElementChild);
  entete.addEventListener('focusin',e=>{const b=e.target.getBoundingClientRect(),w=corps.getBoundingClientRect();if(b.left<w.left)corps.scrollLeft-=w.left-b.left;else if(b.right>w.right)corps.scrollLeft+=b.right-w.right});
- vue.querySelector('.head').addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();corps.scrollLeft+=e.deltaX}},{passive:false});
+ corps.closest('.grid').querySelector('.head').addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();corps.scrollLeft+=e.deltaX}},{passive:false});
 }
