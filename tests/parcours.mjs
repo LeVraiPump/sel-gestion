@@ -1,4 +1,4 @@
-// Parcours complet dans un navigateur, sur les émulateurs Firebase. DEPART = chemin du fichier effectifs-depart.json (hors dépôt).
+// Parcours complet dans un navigateur, sur les émulateurs Firebase. DEPART = chemin du fichier effectifs-depart.json (hors dépôt). CDB (facultatif) = une base .cdb du jeu.
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const ROOT=path.resolve(import.meta.dirname,'..'),SORTIE=process.env.CAPTURES||fs.mkdtempSync('/tmp/sel-'),DEPART=process.env.DEPART,PORT=5055,U=`http://127.0.0.1:${PORT}/`,P='demo-sel';
@@ -56,6 +56,17 @@ const fuite=await j.evaluate(async()=>{const m=await import('/vendor/firebase.js
 // clic effectifs -> suivi, échange
 await a.click('#n2');await a.locator('#rn button',{hasText:'Pogacar'}).click();ok('clic effectif → formulaire',await a.isVisible('#f')&&/Pogacar/.test(await a.inputValue('#q')));await a.screenshot({path:SORTIE+'/'+'a.png'});
 await a.selectOption('#to',{label:'Yanou'});await a.selectOption('#swap',{index:1});await a.fill('#amt','1000');await a.click('#go');ok('échange',await msg(a,/en échange de/),await txt(a,'#msg'));
+// export vers PCM : réglages préremplis, enregistrés pour tous les admins, jamais publics
+{const l=p=>p.locator('#p-equipes li',{hasText:'Pump'});ok('pcm : 14 équipes préremplies',await a.locator('#p-equipes li').count()===14&&await l(a).locator('[data-k=id]').inputValue()==='6'&&!await a.isDisabled('#p-go'),await txt(a,'#p-info'));
+await l(a).locator('[data-k=nom]').fill("L'équipe d'essai");await l(a).locator('[data-k=nom]').blur();ok('pcm : nom enregistré',await msg(a,/Réglage PCM de Pump enregistré/),await txt(a,'#msg'));
+await c.waitForFunction(()=>[...document.querySelectorAll('#p-equipes input')].some(i=>i.value==="L'équipe d'essai"));ok('pcm : autre admin à jour',true);
+await l(a).locator('[data-k=tag]').fill('x');await l(a).locator('[data-k=tag]').blur();ok('pcm : maillot refusé',await msg(a,/2 ou 3 lettres/)&&await l(a).locator('[data-k=tag]').inputValue()==='fdj',await txt(a,'#msg'));
+await l(a).locator('[data-k=id]').fill('1');await l(a).locator('[data-k=id]').blur();await a.waitForFunction(()=>document.getElementById('p-go').disabled);ok('pcm : ID en double signalé',/même ID/.test(await txt(a,'#p-info')));
+await l(a).locator('[data-k=id]').fill('6');await l(a).locator('[data-k=id]').blur();await a.waitForFunction(()=>!document.getElementById('p-go').disabled);
+const [d]=await Promise.all([a.waitForEvent('download'),a.evaluate(()=>document.getElementById('p-sql').click())]),s=fs.readFileSync(await d.path(),'utf8');ok('pcm : script téléchargé',/L''équipe d''essai/.test(s)&&s.match(/UPDATE DYN_team/g).length===14,s.slice(0,300));
+if(process.env.CDB){const [f]=await Promise.all([a.waitForEvent('download'),a.setInputFiles('#p-fichier',process.env.CDB)]);await f.saveAs(SORTIE+'/maj.cdb');ok('pcm : .cdb à jour',await msg(a,/changé d’équipe/)&&/-maj\.cdb$/.test(f.suggestedFilename()),await txt(a,'#msg'))}
+await a.setInputFiles('#p-fichier',{name:'x.cdb',mimeType:'application/octet-stream',buffer:Buffer.from('rien')});ok('pcm : mauvais fichier refusé',await msg(a,/pas une base .cdb/),await txt(a,'#msg'));
+const pub=await(await fetch(FS+'public/effectifs',own)).text();ok('pcm : réglages non publics',!/essai/.test(pub));await a.locator('#pcm').screenshot({path:SORTIE+'/pcm.png'})}
 // retrait admin en direct + déconnexion
 await a.locator('#admins li',{hasText:'adj@x.fr'}).locator('button').click();await c.waitForSelector('#a-refuse:visible');ok('retrait admin immédiat',!await c.isVisible('#bord')&&(await c.locator('#tb').innerText())==='');
 await a.locator('#compte .sortir').click();await a.waitForSelector('#a-dehors:visible');await a.waitForTimeout(500);ok('déconnexion propre',!await a.isVisible('#bord')&&!await a.isVisible('#chef')&&await txt(a,'#msg')==='',await txt(a,'#msg'));await a.screenshot({path:SORTIE+'/'+'login.png'});
