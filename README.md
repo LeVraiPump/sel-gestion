@@ -26,6 +26,10 @@ Le site est hébergé par GitHub Pages, sans étape de construction. Les donnée
 | `firestore.rules` | Qui peut lire et écrire quoi, à copier dans la console Firebase |
 | `vendor/firebase.js` | SDK Firebase regroupé en un fichier avec `npm run vendor` |
 
+## Langues
+
+Les textes sont écrits en français dans `index.html` et dans le code, avec ``T`…` ``. `js/en.js` contient leur traduction anglaise et `js/langue.js` fait l'échange. Le bouton de l'en-tête change de langue, et https://levraipump.github.io/sel-gestion/?lang=en ouvre le site en anglais.
+
 ## Données
 
 - `public/effectifs` : coureurs, équipes, contrats et budgets totaux, lisibles par tous.

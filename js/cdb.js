@@ -5,7 +5,8 @@
 //  Types : 0 entier, 1 décimal, 2 texte, 3 oui/non (un bit), 4 octet, 5 entier court, 10 liste de décimaux, 11 liste d'entiers. Pour un texte ou une liste, 22 donne la longueur (zéro final compris).
 // On ne réécrit que ce qui est demandé : tous les autres octets restent ceux du fichier d'origine.
 import {Refus} from './regles.js';
-const no=()=>{throw new Refus('Ce fichier n’est pas une base .cdb lisible.')};
+import {T as texte} from './langue.js';
+const no=()=>{throw new Refus(texte`Ce fichier n’est pas une base .cdb lisible.`)};
 const DEBUT=0xAAAAAAAA,CORPS=0xBBBBBBBB,FIN=0xCCCCCCCC,LISTE=0xDDDDDDDD;
 const passer=async(o,flux)=>new Uint8Array(await new Response(new Blob([o]).stream().pipeThrough(flux)).arrayBuffer());
 export async function ouvrir(octets){

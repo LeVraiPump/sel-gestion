@@ -1,4 +1,5 @@
 import {$,say} from './commun.js';
+import {T} from './langue.js';
 import {situer} from './coureurs.js';
 import {effectifs,auClic} from './effectifs.js';
 import {nommerCintres} from './maillots.js';
@@ -14,9 +15,9 @@ function vue(){
  for(const d of document.querySelectorAll('dialog[open]'))d.close();apres();
 }
 addEventListener('hashchange',vue);vue();
-if(!base.pret){$('v2msg').textContent='Les effectifs seront bientôt en ligne.';$('a-attente').textContent='L’espace admin sera bientôt en ligne.';$('e-etat').textContent='Les enchères seront bientôt en ligne.'}
+if(!base.pret){$('v2msg').textContent=T`Les effectifs seront bientôt en ligne.`;$('a-attente').textContent=T`L’espace admin sera bientôt en ligne.`;$('e-etat').textContent=T`Les enchères seront bientôt en ligne.`}
 else{
- const lent=setTimeout(()=>{$('v2msg').textContent=$('e-etat').textContent='Les données tardent à arriver. Vérifie ta connexion.'},10000);
+ const lent=setTimeout(()=>{$('v2msg').textContent=$('e-etat').textContent=T`Les données tardent à arriver. Vérifie ta connexion.`},10000);
  let P=null,X=null,recues=false,admin=false,minuteur,verse=0;
  // Document public enregistré avant l'ajout des budgets : le premier admin connecté le complète.
  const completer=()=>{if(admin&&P&&!P.b)base.agir(E=>({E})).catch(()=>{})};
@@ -30,7 +31,7 @@ else{
   clearTimeout(minuteur);const d=echeance(X,n)-base.horloge();minuteur=setTimeout(montrer,Math.min(Math.max(d+50,250),36e5));
  };
  base.regler().then(()=>{if(X)montrer()});
- base.suivrePublic(p=>{clearTimeout(lent);P=p;montrer();completer();if(!p)$('v2msg').textContent=$('e-etat').textContent='Les effectifs seront bientôt en ligne.'},()=>{clearTimeout(lent);$('v2msg').textContent='Les effectifs ne sont pas accessibles pour le moment. Recharge la page.'});
+ base.suivrePublic(p=>{clearTimeout(lent);P=p;montrer();completer();if(!p)$('v2msg').textContent=$('e-etat').textContent=T`Les effectifs seront bientôt en ligne.`},()=>{clearTimeout(lent);$('v2msg').textContent=T`Les effectifs ne sont pas accessibles pour le moment. Recharge la page.`});
  // Refusé tant que les nouvelles règles ne sont pas publiées dans Firebase : le site marche alors comme avant les enchères.
  base.suivreEncheres(x=>{X=x;recues=true;montrer()},()=>{recues=true;montrer()});
  const [{afficherAcces},suivi,ench,panneau,managers]=await accueil;
@@ -42,5 +43,5 @@ else{
   if(ok)suivi.ouvrir(s);else suivi.fermer();panneau.activer(ok);managers.activer(ok);
   const m=ok||s.etat==='refuse'?s.mail:'';if(m!==mail){mail=m;compte?.();compte=null;ench.compte(m?{}:null);if(m)compte=base.suivreCompte(m,c=>{ench.compte(c||{})})}
   auClic(ok?r=>{location.hash='suivi';vue();suivi.viser(r)}:null);
- },()=>say('La connexion aux données partagées est coupée. Recharge la page.',1));
+ },()=>say(T`La connexion aux données partagées est coupée. Recharge la page.`,1));
 }

@@ -1,9 +1,10 @@
 // Export vers Pro Cycling Manager, sans affichage ni base de données : relie chaque manager à une équipe du jeu et écrit le script SQL.
 // Réglage d'une équipe, dans E.t[id].pcm : id = IDteam, nom = nom exact, tag = abréviation du maillot (jersey_sz_abbreviation).
 import {parId,nom as nomCoureur} from './commun.js';
+import {T,pl} from './langue.js';
 import {Refus} from './regles.js';
 import {phase} from './regles-encheres.js';
-const no=m=>{throw new Refus(m)};
+const no=m=>{throw new Refus(m)},IMPOSSIBLE=T`Export impossible.`;
 // Équipe « - » de la base du jeu, où sont rangés les coureurs sans équipe.
 export const SANS=119;
 // Réglages relevés dans OfficialRelease.cdb le 26 décembre 2026, utilisés tant qu'un admin n'a rien changé.
@@ -16,20 +17,20 @@ export const reglage=(E,t)=>{const [id='',nom='',tag='']=DEPART[t]||[];return E.
 // Contrôle un champ saisi et renvoie sa valeur propre.
 export function champ(k,v){
  v=String(v).trim().replace(/\s+/g,' ');if(!v)return'';
- if(k==='id'){if(!/^\d{1,6}$/.test(v)||!+v)no('L’ID d’équipe est un nombre, celui de la colonne IDteam.');if(+v===SANS)no(`L’ID ${SANS} est celui des coureurs sans équipe.`);return+v}
- if(k==='tag'){if(!/^[a-z0-9]{2,3}$/i.test(v))no('L’abréviation du maillot a 2 ou 3 lettres ou chiffres.');return v.toLowerCase()}
+ if(k==='id'){if(!/^\d{1,6}$/.test(v)||!+v)no(T`L’ID d’équipe est un nombre, celui de la colonne IDteam.`);if(+v===SANS)no(T`L’ID ${SANS} est celui des coureurs sans équipe.`);return+v}
+ if(k==='tag'){if(!/^[a-z0-9]{2,3}$/i.test(v))no(T`L’abréviation du maillot a 2 ou 3 lettres ou chiffres.`);return v.toLowerCase()}
  return v.slice(0,60);
 }
 export function regler(E,t,k,v){
- if(!E.t[t])no('Ce joueur a été retiré.');const N=structuredClone(E);N.t[t].pcm={...reglage(E,t),[k]:champ(k,v)};return N;
+ if(!E.t[t])no(T`Ce joueur a été retiré.`);const N=structuredClone(E);N.t[t].pcm={...reglage(E,t),[k]:champ(k,v)};return N;
 }
 // Ce qui empêche l'export : un champ vide, ou un ID ou un maillot donné à deux équipes.
 export function manques(E){
  const L=[],vus={id:{},tag:{}};
  for(const t of Object.keys(E.t)){
-  const r=reglage(E,t),n=E.t[t].n,vides=[['id','l’ID'],['nom','le nom'],['tag','le maillot']].filter(([k])=>!r[k]).map(x=>x[1]);
-  if(vides.length)L.push(`${n} : il manque ${vides.join(', ')}.`);
-  for(const k of['id','tag'])if(r[k]){if(vus[k][r[k]])L.push(`${vus[k][r[k]]} et ${n} ont ${k==='id'?'le même ID':'le même maillot'} (${r[k]}).`);else vus[k][r[k]]=n}
+  const r=reglage(E,t),n=E.t[t].n,vides=[['id',T`l’ID`],['nom',T`le nom`],['tag',T`le maillot`]].filter(([k])=>!r[k]).map(x=>x[1]);
+  if(vides.length)L.push(T`${n} : il manque ${vides.join(', ')}.`);
+  for(const k of['id','tag'])if(r[k]){if(vus[k][r[k]])L.push(T`${vus[k][r[k]]} et ${n} ont ${k==='id'?T`le même ID`:T`le même maillot`} (${r[k]}).`);else vus[k][r[k]]=n}
  }
  return L;
 }
@@ -43,7 +44,7 @@ export function affectations(E,X,now){
 const texte=s=>`'${String(s).replace(/'/g,"''")}'`,commentaire=s=>String(s).replace(/[\r\n]+/g,' ');
 // Ce que la base du jeu doit contenir : T = équipes et leurs coureurs, libres = coureurs sans équipe.
 export function plan(E,X,now){
- const pb=manques(E);if(pb.length)no('Export impossible. '+pb.join(' '));
+ const pb=manques(E);if(pb.length)no(IMPOSSIBLE+' '+pb.join(' '));
  const r=affectations(E,X,now),T=Object.keys(E.t).map(t=>({t,n:E.t[t].n,...reglage(E,t),l:[]})).sort((a,b)=>a.id-b.id),par=new Map(T.map(x=>[x.t,x])),libres=[];
  for(const i of parId.keys())(r[i]?par.get(r[i]).l:libres).push(+i);
  for(const l of[libres,...T.map(x=>x.l)])l.sort((a,b)=>a-b);
@@ -68,19 +69,19 @@ export function supprimer(cdb,d,X){
   else if(!L.some(i=>F.has(i)))continue;
   else if(c==='fkIDteam'&&['DYN_cyclist','DYN_coach','DYN_physician','DYN_scout'].includes(t))d=cdb.ecrire(d,t,c,L.map(i=>F.has(i)?SANS:i));
   else if(c==='fkIDteam'&&['DYN_brand_contract','DYN_team_sponsor'].includes(t))d=cdb.retirer(d,t,k=>!F.has(L[k]));
-  else no(`Cette base utilise une équipe à supprimer dans une table imprévue (${t}). Rien n’a été téléchargé.`);
+  else no(T`Cette base utilise une équipe à supprimer dans une table imprévue (${t}). Rien n’a été téléchargé.`);
  }
  const ids=cdb.lire(d,'DYN_team','IDteam');return cdb.retirer(d,'DYN_team',k=>!F.has(ids[k]));
 }
 // Applique le plan à une base .cdb. cdb = js/cdb.js, chargé seulement au moment de l'export. Renvoie le nouveau fichier et ce qui a changé.
-export async function majCdb(cdb,octets,{T,libres}){
+export async function majCdb(cdb,octets,{T:liste,libres}){
  let d=await cdb.ouvrir(octets);
- const ids=cdb.lire(d,'DYN_team','IDteam'),absentes=[...T.map(x=>x.id),SANS].filter(i=>!ids.includes(i));
- if(absentes.length)no(`Équipe absente de cette base : ID ${absentes.join(', ')}.`);
+ const ids=cdb.lire(d,'DYN_team','IDteam'),absentes=[...liste.map(x=>x.id),SANS].filter(i=>!ids.includes(i));
+ if(absentes.length)no(T`Équipe absente de cette base : ID ${absentes.join(', ')}.`);
  const coureurs=cdb.lire(d,'DYN_cyclist','IDcyclist'),connus=new Set(coureurs),equipes=cdb.lire(d,'DYN_cyclist','fkIDteam');
- const vers=new Map([...libres.map(i=>[i,SANS]),...T.flatMap(x=>x.l.map(i=>[i,x.id]))]),perdus=[...vers.keys()].filter(i=>!connus.has(i));
- if(perdus.length)no(`${perdus.length} coureur${perdus.length>1?'s':''} du site absent${perdus.length>1?'s':''} de cette base : ${perdus.slice(0,5).map(nomCoureur).join(', ')}${perdus.length>5?'…':''}.`);
- const voulu=coureurs.map((i,k)=>vers.get(i)??equipes[k]),par=new Map(T.map(x=>[x.id,x])),changer=(L,f)=>L.map((a,k)=>{const x=par.get(ids[k]);return x?f(x,a,k):a});
+ const vers=new Map([...libres.map(i=>[i,SANS]),...liste.flatMap(x=>x.l.map(i=>[i,x.id]))]),perdus=[...vers.keys()].filter(i=>!connus.has(i));
+ if(perdus.length)no(T`${perdus.length} coureur${pl(perdus.length)} du site absent${pl(perdus.length)} de cette base : ${perdus.slice(0,5).map(nomCoureur).join(', ')}${perdus.length>5?'…':''}.`);
+ const voulu=coureurs.map((i,k)=>vers.get(i)??equipes[k]),par=new Map(liste.map(x=>[x.id,x])),changer=(L,f)=>L.map((a,k)=>{const x=par.get(ids[k]);return x?f(x,a,k):a});
  const noms=cdb.lire(d,'DYN_team','gene_sz_name'),neuf={
   // Le nom court du jeu n'est remplacé que si le nom change : il peut être volontairement plus court.
   gene_sz_shortname:changer(cdb.lire(d,'DYN_team','gene_sz_shortname'),(x,a,k)=>noms[k]===x.nom?a:x.nom),
@@ -88,11 +89,11 @@ export async function majCdb(cdb,octets,{T,libres}){
  d=cdb.ecrire(d,'DYN_cyclist','fkIDteam',voulu);for(const c in neuf)d=cdb.ecrire(d,'DYN_team',c,neuf[c]);
  // Une équipe reprise par un manager a déjà son nouveau nom, et n'est jamais supprimée.
  const deja=new Set(perdues(cdb,d)),retirees=ids.map((id,k)=>({id,nom:noms[k]})).filter(x=>!par.has(x.id)&&SUPPRIMEES.includes(x.nom));
- d=supprimer(cdb,d,retirees.map(x=>x.id));const casse=perdues(cdb,d).filter(x=>!deja.has(x));if(casse.length)no(`Références cassées : ${casse.slice(0,3).join(', ')}. Rien n’a été téléchargé.`);
+ d=supprimer(cdb,d,retirees.map(x=>x.id));const casse=perdues(cdb,d).filter(x=>!deja.has(x));if(casse.length)no(T`Références cassées : ${casse.slice(0,3).join(', ')}. Rien n’a été téléchargé.`);
  const F=new Set(retirees.map(x=>x.id)),places=voulu.map(i=>F.has(i)?SANS:i);for(const c in neuf)neuf[c]=neuf[c].filter((_,k)=>!F.has(ids[k]));
  // Relit le fichier produit avant de le donner.
  const sortie=await cdb.fermer(d),v=await cdb.ouvrir(sortie),pareil=(t,c,L)=>{const l=cdb.lire(v,t,c);return l.length===L.length&&l.every((x,i)=>x===L[i])};
- if(!pareil('DYN_cyclist','fkIDteam',places)||!Object.keys(neuf).every(c=>pareil('DYN_team',c,neuf[c])))no('Le fichier produit n’est pas bon : rien n’a été téléchargé.');
+ if(!pareil('DYN_cyclist','fkIDteam',places)||!Object.keys(neuf).every(c=>pareil('DYN_team',c,neuf[c])))no(T`Le fichier produit n’est pas bon : rien n’a été téléchargé.`);
  return{sortie,bouges:places.filter((x,i)=>x!==equipes[i]).length,retirees:retirees.map(x=>x.nom)};
 }
 // Solution de secours : script pour n'importe quel logiciel SQLite. On peut le relancer sans risque.

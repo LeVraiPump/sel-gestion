@@ -11,6 +11,11 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Changer `firestore.rules` ici ne suffit pas : le propriétaire doit recopier les règles dans la console Firebase. Le lui dire.
 - Des onglets ouverts gardent l'ancien code : ajouter des champs aux documents Firestore plutôt que changer le format de ceux qui existent.
 
+## Langues
+- Le site existe en français (par défaut) et en anglais. Tout nouveau texte s'écrit en français, avec ``T`…` `` dans le code, et reçoit sa traduction dans `js/en.js`. `npm test` signale les oublis.
+- Ce qui est enregistré dans Firebase reste en français (`fn`, `tn`, `u` des mouvements) : la traduction se fait à l'affichage.
+- Pluriel : `pl(n)`. Montants : `eur`, `nombre`, et `montant` pour lire une saisie. Les abréviations des notes (PLA, MON…) ne se traduisent pas : pcmmulti.com les garde aussi en anglais.
+
 ## Tests
 - `npm test` (règles de la ligue), `npm run test:securite`, `npm run test:encheres` (navigateur, ligue inventée), puis `DEPART=… npm run test:parcours` (navigateur, avec Playwright).
 - Ne pas lancer `test:securite`, `test:encheres` et `test:parcours` en même temps : chacun vide la base de l'émulateur.

@@ -1,10 +1,15 @@
 import {COUREURS} from './donnees.js';
-export const NOTES=[['PLA','Plaine'],['MON','Montagne'],['MM','Moy. montagne'],['VAL','Vallon'],['CLM','Chrono'],['PRL','Prologue'],['PAV','Pavés'],['SPR','Sprint'],['ACC','Accélération'],['DES','Descente'],['BAR','Baroudeur'],['END','Endurance'],['RES','Résistance'],['REC','Récupération']];
+import {T,LOC,anglais} from './langue.js';
+export const NOTES=[['PLA',T`Plaine`],['MON',T`Montagne`],['MM',T`Moy. montagne`],['VAL',T`Vallon`],['CLM',T`Chrono`],['PRL',T`Prologue`],['PAV',T`Pavés`],['SPR',T`Sprint`],['ACC',T`Accélération`],['DES',T`Descente`],['BAR',T`Baroudeur`],['END',T`Endurance`],['RES',T`Résistance`],['REC',T`Récupération`]];
+// Les clés servent aussi d'identifiants : à afficher avec T(clé).
 export const PROFILS={Grimpeur:{MON:75},Puncheur:{VAL:75,ACC:73,RES:73},Sprinteur:{SPR:76,ACC:75},Pavés:{PAV:75},CLM:{CLM:75},Rouleur:{PLA:75},'Courses par étapes':{MON:76,MM:76,CLM:69,REC:70}};
 export const $=i=>document.getElementById(i);
 export const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 export const plain=s=>s.toLowerCase().replace(/ø/g,'o').replace(/æ/g,'ae').replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-export const eur=v=>v.toLocaleString('fr-FR')+' €';
+export const nombre=v=>v.toLocaleString(LOC);
+export const eur=v=>anglais?(v<0?'-€':'€')+nombre(Math.abs(v)):nombre(v)+' €';
+// Montant tapé à la main : « 25 000 », « 25.000 » ou « 25,000 ». Refusé (chaîne vide) s'il a des centimes ou autre chose que des chiffres.
+export const montant=s=>{const x=s.replace(/[\s€]/g,'');return/^\d[\d.,]*$/.test(x)&&!/[.,]\d{0,2}$/.test(x)?x.replace(/[.,]/g,''):''};
 export const parId=new Map(COUREURS.map(r=>[String(r[0]),r]));
 export const nom=i=>parId.get(String(i))?.[1]||String(i);
 export const lettre=v=>'EDCBA'[v-1];
