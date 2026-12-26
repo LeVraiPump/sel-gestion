@@ -49,6 +49,29 @@ export function plan(E,X,now){
  for(const l of[libres,...T.map(x=>x.l)])l.sort((a,b)=>a-b);
  return{T,libres};
 }
+// Équipes supprimées de la ligue, retirées de la base du jeu à chaque export. Reconnues à leur nom : un ID peut resservir.
+const SUPPRIMEES=['La Pulga Ciclismo','T-Mobile Team','T-Mobile'];
+// Colonnes du jeu qui contiennent l'ID d'une équipe, quelle que soit la table.
+const REFERENCE=/^(fkID(old|new|prev|main_|u23|research_|dev_)?team|fkIDteam_duplicate|gene_ilist_fkIDteam)$/;
+const references=(cdb,d)=>cdb.sommaire(d).filter(t=>t.lignes).flatMap(t=>t.colonnes.filter(c=>REFERENCE.test(c)).map(c=>[t.table,c]));
+// Références qui ne mènent à aucune équipe : elles peuvent faire planter le jeu.
+export function perdues(cdb,d){
+ const ids=new Set([0,...cdb.lire(d,'DYN_team','IDteam')]);
+ return references(cdb,d).flatMap(([t,c])=>[...new Set(cdb.lire(d,t,c).flat())].filter(i=>!ids.has(i)).map(i=>`${t}.${c} = ${i}`));
+}
+// Supprime des équipes et tout ce qui en dépend : coureurs et personnel sans équipe, contrats effacés, courses sans elles.
+export function supprimer(cdb,d,X){
+ const F=new Set(X);if(!F.size)return d;
+ for(const [t,c] of references(cdb,d)){
+  const L=cdb.lire(d,t,c);
+  if(c==='gene_ilist_fkIDteam'){if(L.some(l=>l.some(i=>F.has(i))))d=cdb.ecrire(d,t,c,L.map(l=>l.filter(i=>!F.has(i))))}
+  else if(!L.some(i=>F.has(i)))continue;
+  else if(c==='fkIDteam'&&['DYN_cyclist','DYN_coach','DYN_physician','DYN_scout'].includes(t))d=cdb.ecrire(d,t,c,L.map(i=>F.has(i)?SANS:i));
+  else if(c==='fkIDteam'&&['DYN_brand_contract','DYN_team_sponsor'].includes(t))d=cdb.retirer(d,t,k=>!F.has(L[k]));
+  else no(`Cette base utilise une équipe à supprimer dans une table imprévue (${t}). Rien n’a été téléchargé.`);
+ }
+ const ids=cdb.lire(d,'DYN_team','IDteam');return cdb.retirer(d,'DYN_team',k=>!F.has(ids[k]));
+}
 // Applique le plan à une base .cdb. cdb = js/cdb.js, chargé seulement au moment de l'export. Renvoie le nouveau fichier et ce qui a changé.
 export async function majCdb(cdb,octets,{T,libres}){
  let d=await cdb.ouvrir(octets);
@@ -63,10 +86,14 @@ export async function majCdb(cdb,octets,{T,libres}){
   gene_sz_shortname:changer(cdb.lire(d,'DYN_team','gene_sz_shortname'),(x,a,k)=>noms[k]===x.nom?a:x.nom),
   gene_sz_name:changer(noms,x=>x.nom),jersey_sz_abbreviation:changer(cdb.lire(d,'DYN_team','jersey_sz_abbreviation'),x=>x.tag)};
  d=cdb.ecrire(d,'DYN_cyclist','fkIDteam',voulu);for(const c in neuf)d=cdb.ecrire(d,'DYN_team',c,neuf[c]);
+ // Une équipe reprise par un manager a déjà son nouveau nom, et n'est jamais supprimée.
+ const deja=new Set(perdues(cdb,d)),retirees=ids.map((id,k)=>({id,nom:noms[k]})).filter(x=>!par.has(x.id)&&SUPPRIMEES.includes(x.nom));
+ d=supprimer(cdb,d,retirees.map(x=>x.id));const casse=perdues(cdb,d).filter(x=>!deja.has(x));if(casse.length)no(`Références cassées : ${casse.slice(0,3).join(', ')}. Rien n’a été téléchargé.`);
+ const F=new Set(retirees.map(x=>x.id)),places=voulu.map(i=>F.has(i)?SANS:i);for(const c in neuf)neuf[c]=neuf[c].filter((_,k)=>!F.has(ids[k]));
  // Relit le fichier produit avant de le donner.
- const sortie=await cdb.fermer(d),v=await cdb.ouvrir(sortie),pareil=(t,c,L)=>cdb.lire(v,t,c).every((x,i)=>x===L[i]);
- if(!pareil('DYN_cyclist','fkIDteam',voulu)||!Object.keys(neuf).every(c=>pareil('DYN_team',c,neuf[c])))no('Le fichier produit n’est pas bon : rien n’a été téléchargé.');
- return{sortie,bouges:voulu.filter((x,i)=>x!==equipes[i]).length};
+ const sortie=await cdb.fermer(d),v=await cdb.ouvrir(sortie),pareil=(t,c,L)=>{const l=cdb.lire(v,t,c);return l.length===L.length&&l.every((x,i)=>x===L[i])};
+ if(!pareil('DYN_cyclist','fkIDteam',places)||!Object.keys(neuf).every(c=>pareil('DYN_team',c,neuf[c])))no('Le fichier produit n’est pas bon : rien n’a été téléchargé.');
+ return{sortie,bouges:places.filter((x,i)=>x!==equipes[i]).length,retirees:retirees.map(x=>x.nom)};
 }
 // Solution de secours : script pour n'importe quel logiciel SQLite. On peut le relancer sans risque.
 export function script(E,X,now){
