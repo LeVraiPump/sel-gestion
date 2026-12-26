@@ -5,6 +5,7 @@
   "scripts": {
     "test": "node --test tests/regles.test.mjs",
     "test:securite": "firebase emulators:exec --project demo-sel --only firestore \"node tests/securite.mjs\"",
+    "test:parcours": "firebase emulators:exec --project demo-sel --only firestore,auth \"node tests/parcours.mjs\"",
     "vendor": "esbuild vendor/entree.js --bundle --minify --format=esm --target=es2022 --legal-comments=eof --outfile=vendor/firebase.js"
   },
   "devDependencies": {
