@@ -1,4 +1,4 @@
-// Onglet Effectifs : lecture seule, visible par tous. Ne reçoit ni budgets ni historique.
+// Onglet Effectifs : lecture seule, visible par tous, budgets totaux compris. Ne reçoit pas l'historique.
 import {$,NOTES,esc,eur,parId,teinte,pastille,grille} from './commun.js';
 import {bilan,fin} from './regles.js';
 const FIN='fin',K=[['Coureur',1],['AVG',2,'Moyenne générale',56],...NOTES.map((s,i)=>[s[0],i+4,s[1],42]),['Focus Tour',18,'',58],['Focus classique',19,'',72],['Salaire',3,'',84],['Fin de contrat',FIN,'',76]];
@@ -11,7 +11,7 @@ export function effectifs(p){P=p;draw()}
 export function auClic(f){choisir=f;draw()}
 function draw(){
  $('rosters').hidden=!P;if(!P)return;$('v2msg').textContent='';
- const T=bilan({r:P.r,t:Object.fromEntries(Object.entries(P.t).map(([i,n])=>[i,{n}])),g:{min:P.min,price:0}}).sort((a,b)=>a.n.localeCompare(b.n,'fr'));
+ const T=bilan({r:P.r,t:Object.fromEntries(Object.entries(P.t).map(([i,n])=>[i,{n,b:P.b?.[i]}])),g:{min:P.min,price:0}}).sort((a,b)=>a.n.localeCompare(b.n,'fr'));
  const o='<option value="">Tous les joueurs</option>'+T.map(t=>`<option value="${esc(t.id)}">${esc(t.n)}</option>`).join('');
  if(opts!==o){const v=$('who').value;$('who').innerHTML=opts=o;$('who').value=P.t[v]?v:''}
  const h=K.map(([n,c,l])=>{const on=rs[0]===c;return`<th class="${on?'on':''}" aria-sort="${on?(rs[1]>0?'ascending':'descending'):'none'}"><button data-c="${c}" title="${l||n}">${n}${on?(rs[1]>0?' ↑':' ↓'):''}</button></th>`});
@@ -20,7 +20,7 @@ function draw(){
  for(const t of T.filter(t=>!w||t.id===w)){
   const l=t.l.map(i=>[parId.get(i),P.r[i][1],i]).filter(x=>x[0]).sort((a,b)=>cmp(get(a[0],a[1]),get(b[0],b[1]))*rs[1]||b[0][2]-a[0][2]||cmp(a[0][1],b[0][1]));
   A+=`<tr class="t"><td>${esc(t.n)}</td></tr>`;
-  B+=`<tr class="t"><td colspan="${K.length-1}">${t.c} coureur${t.c>1?'s':''} · salaires ${eur(l.reduce((a,x)=>a+x[0][3],0))} · ${l.filter(x=>x[1]===2).length} en S16, ${l.filter(x=>x[1]===3).length} en S17${t.need?` · ${t.need} à recruter`:''}</td></tr>`;
+  B+=`<tr class="t"><td colspan="${K.length-1}">${t.b===null?'':`<b>Budget total ${eur(t.b)}</b> · `}${t.c} coureur${t.c>1?'s':''} · salaires ${eur(l.reduce((a,x)=>a+x[0][3],0))} · ${l.filter(x=>x[1]===2).length} en S16, ${l.filter(x=>x[1]===3).length} en S17${t.need?` · ${t.need} à recruter`:''}</td></tr>`;
   for(const [x,s,i] of l){const n=esc(x[1]);A+=`<tr><td>${choisir?`<button data-r="${esc(i)}" title="${n}">${n}</button>`:`<span title="${n}">${n}</span>`}</td></tr>`;B+=`<tr aria-label="${n}">${K.slice(1).map(c=>cell(x,s,c[1])).join('')}</tr>`}
  }
  if(vu!==A+B){$('rn').innerHTML=A;$('rb').innerHTML=B;vu=A+B}

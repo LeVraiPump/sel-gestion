@@ -3,7 +3,7 @@
 Site de la ligue SEL (PCM Multi), saison 16 : https://levraipump.github.io/sel-gestion/
 
 - **Coureurs** : liste filtrable des coureurs passés par les enchères (public).
-- **Effectifs** : l'effectif de chaque joueur, mis à jour en direct (public).
+- **Effectifs** : l'effectif et le budget total de chaque joueur, mis à jour en direct (public).
 - **Suivi** : transferts, budgets et historique (admins connectés seulement).
 
 Le site est hébergé par GitHub Pages, sans étape de construction. Les données sont dans Firebase (Firestore et Authentication, offre gratuite Spark).
@@ -22,8 +22,8 @@ Le site est hébergé par GitHub Pages, sans étape de construction. Les donnée
 
 ## Données
 
-- `public/effectifs` : coureurs, équipes et contrats, lisibles par tous.
-- `prive/etat` : la même chose avec les budgets, pour les admins.
+- `public/effectifs` : coureurs, équipes, contrats et budgets totaux, lisibles par tous.
+- `prive/etat` : l'état de référence, relu avant chaque écriture, pour les admins.
 - `mouvements/*` : historique. Un mouvement s'annule mais ne s'efface pas.
 - `admins/{adresse en minuscules}` : `role` vaut `owner` ou `admin`. Le premier propriétaire se crée à la main dans la console, les autres admins s'ajoutent depuis le site.
 

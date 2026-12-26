@@ -7,13 +7,13 @@ service cloud.firestore {
     function admin() { return connecte() && exists(fiche()); }
     function chef() { return admin() && get(fiche()).data.role == 'owner'; }
 
-    // Effectifs visibles par tous, toujours identiques à ceux des admins.
+    // Effectifs et budgets totaux visibles par tous. Les effectifs sont toujours identiques à ceux des admins.
     match /public/effectifs {
       allow get: if true;
       allow write: if admin() && request.resource.data.r
         == getAfter(/databases/$(database)/documents/prive/etat).data.r;
     }
-    // Budgets et contrats : admins seulement.
+    // État de référence, relu avant chaque écriture : admins seulement.
     match /prive/etat {
       allow get: if admin();
       allow create, update: if admin() && request.resource.data.r

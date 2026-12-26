@@ -8,7 +8,8 @@ const no=m=>{throw new Refus(m)};
 export const fin=s=>'S'+(14+(+s||0));
 export const equipe=(E,i)=>E.t[i]?.n||'Sans équipe';
 export const contrat=(E,i)=>{const c=E.r[i];return c&&E.t[c[0]]?{t:c[0],s:c[1]}:null};
-export const vuePublique=E=>({r:E.r,t:Object.fromEntries(Object.entries(E.t).map(([i,t])=>[i,t.n])),min:E.g.min});
+// Ce que tous les joueurs reçoivent : contrats, noms et budgets totaux (b), sans l'historique.
+export const vuePublique=E=>({r:E.r,t:Object.fromEntries(Object.entries(E.t).map(([i,t])=>[i,t.n])),b:Object.fromEntries(Object.entries(E.t).map(([i,t])=>[i,t.b??null])),min:E.g.min});
 export function bilan(E){
  const c={};for(const [i,[t]] of Object.entries(E.r))(c[t]??=[]).push(i);
  return Object.entries(E.t).map(([id,t])=>{const l=c[id]||[],need=Math.max(0,E.g.min-l.length),cost=need*E.g.price,b=typeof t.b==='number'?t.b:null;return{id,n:t.n,l,c:l.length,need,cost,b,max:b===null?null:b-cost}});
