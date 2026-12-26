@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function moi() { return request.auth.token.email.lower(); }
+    function connecte() { return request.auth != null && request.auth.token.email_verified == true; }
+    function fiche() { return /databases/$(database)/documents/admins/$(moi()); }
+    function admin() { return connecte() && exists(fiche()); }
+    function chef() { return admin() && get(fiche()).data.role == 'owner'; }
+
+    // Effectifs visibles par tous, toujours identiques à ceux des admins.
+    match /public/effectifs {
+      allow get: if true;
+      allow write: if admin() && request.resource.data.r
+        == getAfter(/databases/$(database)/documents/prive/etat).data.r;
+    }
+    // Budgets et contrats : admins seulement.
+    match /prive/etat {
+      allow get: if admin();
+      allow create, update: if admin() && request.resource.data.r
+        == getAfter(/databases/$(database)/documents/public/effectifs).data.r;
+    }
+    // Historique : on ajoute ou on annule, on n'efface jamais.
+    match /mouvements/{id} {
+      allow read: if admin();
+      allow create: if admin() && request.resource.data.mail == moi();
+      allow update: if admin() && !('x' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['x'])
+        && request.resource.data.x.mail == moi();
+    }
+    // Liste des admins : gérée par le propriétaire.
+    match /admins/{mail} {
+      allow get: if connecte() && mail == moi();
+      allow read: if chef();
+      allow create, update, delete: if chef() && mail != moi();
+    }
+  }
+}
