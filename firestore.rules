@@ -8,16 +8,101 @@ service cloud.firestore {
     function chef() { return admin() && get(fiche()).data.role == 'owner'; }
 
     // Effectifs et budgets totaux visibles par tous. Les effectifs sont toujours identiques à ceux des admins.
+    // c = nombre de coureurs par équipe, lu par les règles des enchères. Un onglet resté sur une ancienne version du site ne l'envoie pas : il est refusé.
+    function memes(a, b) { return a.r == b.r && a.c == b.c; }
     match /public/effectifs {
       allow get: if true;
-      allow write: if admin() && request.resource.data.r
-        == getAfter(/databases/$(database)/documents/prive/etat).data.r;
+      allow write: if admin() && memes(request.resource.data,
+        getAfter(/databases/$(database)/documents/prive/etat).data);
     }
     // État de référence, relu avant chaque écriture : admins seulement.
     match /prive/etat {
       allow get: if admin();
-      allow create, update: if admin() && request.resource.data.r
-        == getAfter(/databases/$(database)/documents/public/effectifs).data.r;
+      allow create, update: if admin() && memes(request.resource.data,
+        getAfter(/databases/$(database)/documents/public/effectifs).data);
+    }
+    // Salaires déposés au lancement des enchères, lus par les règles ci-dessous.
+    match /prive/salaires { allow read, write: if admin(); }
+
+    // Comptes : chacun s'inscrit en se connectant, sans aucun droit. Un admin en fait un manager titulaire et le relie à une équipe.
+    match /comptes/{mail} {
+      allow get: if connecte() && mail == moi() || admin();
+      allow list: if admin();
+      allow create: if connecte() && mail == moi()
+        && request.resource.data.keys().hasOnly(['n', 'at'])
+        && request.resource.data.n is string && request.resource.data.n.size() <= 60
+        && request.resource.data.at is number;
+      allow update, delete: if admin();
+      allow create: if admin();
+    }
+
+    // Enchères. Un manager titulaire mise pour son équipe ou choisit la durée d'un contrat gagné, dans les limites
+    // de son budget et de son effectif. Mêmes règles que js/regles-encheres.js : modifier les deux ensemble.
+    // d = dernière action {r coureur, t équipe, h heure}. Les admins ne la changent jamais : chaque mise passe donc par ces contrôles.
+    match /public/encheres {
+      allow get: if true;
+      allow create: if admin();
+      allow update: if joueur()
+        || (admin() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['d']));
+    }
+    function etat() { return get(/databases/$(database)/documents/prive/etat).data; }
+    function salaire(r) { return get(/databases/$(database)/documents/prive/salaires).data.p[r]; }
+    function titulaire(t) {
+      let c = get(/databases/$(database)/documents/comptes/$(moi())).data;
+      return c.titulaire == true && c.t == t;
+    }
+    function joueur() {
+      let a = resource.data;
+      let n = request.resource.data;
+      let d = n.d;
+      return connecte()
+        && n.diff(a).affectedKeys().hasOnly(['d', 'l', 'e'])
+        && n.diff(a).affectedKeys().hasAny(['d'])
+        && n.l.diff(a.l).affectedKeys().hasOnly([d.r])
+        // Refuse une mise restée en attente sur un téléphone hors ligne.
+        && math.abs(request.time.toMillis() - d.h) < 120000
+        && titulaire(d.t)
+        && (d.r in a.l
+          ? (request.time < a.l[d.r].at + duration.value(24, 'h') ? surenchere(a, n, d.r, d.t) : duree(a, n, d.r, d.t))
+          : ouverture(a, n, d.r, d.t));
+    }
+    function engage(x, t) { return x.e.get(t, {'n': 0, 's': 0}); }
+    // L'équipe t passe de ses engagements actuels à nb coureurs et s euros de plus, et doit pouvoir les assumer.
+    function assume(a, n, t, nb, s) {
+      let x = engage(a, t);
+      let y = n.e[t];
+      let E = etat();
+      let c = E.c[t] + y.n;
+      let vides = c < E.g.min ? E.g.min - c : 0;
+      return y.keys().hasOnly(['n', 's']) && y.n == x.n + nb && y.s == x.s + s
+        && c <= 30 && y.s + vides * E.g.price <= E.t[t].b;
+    }
+    function mise(l, r, t) {
+      return l.keys().hasOnly(['t', 'm', 'at', 'p']) && l.t == t && l.m is int && l.m % 500 == 0
+        && l.at == request.time && l.p[t] == l.m;
+    }
+    function ouverture(a, n, r, t) {
+      return a.on == true && !(r in etat().r)
+        && mise(n.l[r], r, t) && n.l[r].m >= salaire(r) && n.l[r].p.keys().hasOnly([t])
+        && n.e.diff(a.e).affectedKeys().hasOnly([t])
+        && assume(a, n, t, 1, n.l[r].m);
+    }
+    function surenchere(a, n, r, t) {
+      let u = a.l[r];
+      return u.t != t
+        && mise(n.l[r], r, t) && n.l[r].m >= u.m + 500 && n.l[r].p.diff(u.p).affectedKeys().hasOnly([t])
+        && n.e.diff(a.e).affectedKeys().hasOnly([t, u.t])
+        && n.e[u.t].keys().hasOnly(['n', 's'])
+        && n.e[u.t].n == a.e[u.t].n - 1 && n.e[u.t].s == a.e[u.t].s - u.m
+        && assume(a, n, t, 1, n.l[r].m);
+    }
+    function duree(a, n, r, t) {
+      let u = a.l[r];
+      let v = n.l[r];
+      return u.t == t && !('s' in u) && request.time < u.at + duration.value(48, 'h')
+        && v.diff(u).affectedKeys().hasOnly(['s'])
+        && (v.s == 2 ? n.e == a.e
+          : v.s == 3 && n.e.diff(a.e).affectedKeys().hasOnly([t]) && assume(a, n, t, 0, salaire(r)));
     }
     // Historique : on ajoute ou on annule, on n'efface jamais.
     match /mouvements/{id} {

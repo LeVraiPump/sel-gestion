@@ -13,7 +13,7 @@ const txt=(p,s)=>p.locator(s).innerText(),msg=async(p,re)=>{try{await p.waitForF
 const oob=async m=>(await(await fetch(AU+`emulator/v1/projects/${P}/oobCodes`,own)).json()).oobCodes.filter(o=>o.email===m).at(-1);
 const creer=async(p,m)=>{await p.goto(U+'#suivi');await p.fill('#a-mail',m);await p.fill('#a-mdp','motdepasse1');await p.click('#a-creer');await p.waitForSelector('#a-verifier:visible');await p.click('#a-verifie');ok(m+' non confirmé bloqué',await msg(p,/pas encore confirmée/));await fetch((await oob(m)).oobLink);await p.click('#a-verifie')};
 try{
-const j=await page();await j.goto(U);ok('coureurs : 443',/^443 /.test(await txt(j,'#c-n')));await j.click('#c-pre button >> nth=0');ok('profil grimpeur',+(await txt(j,'#c-n')).split(' ')[0]<443);await j.click('#c-reset');
+const j=await page();await j.goto(U+'#coureurs');ok('coureurs : 590',/^590 /.test(await txt(j,'#c-n')));await j.click('#c-pre button >> nth=0');ok('profil grimpeur',+(await txt(j,'#c-n')).split(' ')[0]<590);await j.click('#c-reset');
 await j.click('#n2');await j.waitForFunction(()=>/bientôt/.test(document.getElementById('v2msg').textContent));ok('effectifs vides annoncés',true);
 const a=await page();await creer(a,'chef@x.fr');await a.waitForSelector('#depart:visible');
 await a.setInputFiles('#fichier',DEPART);ok('chargement départ',await msg(a,/en service/));
@@ -21,6 +21,9 @@ await a.waitForSelector('#bord:visible');ok('147 sous contrat',await txt(a,'#s1'
 await j.waitForSelector('#rn tr');ok('joueur voit en direct',await j.locator('#rn tr').count()===161,await j.locator('#rn tr').count());ok('noms non cliquables',await j.locator('#rn button').count()===0);
 const ligne=(p,n)=>p.evaluate(n=>{const i=[...document.querySelectorAll('#rn tr')].findIndex(r=>r.classList.contains('t')&&r.textContent===n);return document.querySelectorAll('#rb tr')[i].innerText.replace(/\s/g,' ')},n);
 const attend=async(l,n,re)=>{let t;for(let k=0;k<30;k++){t=await ligne(j,n);if(re.test(t))break;await j.waitForTimeout(100)}ok(l,re.test(t),t)};
+await j.click('#n0');ok('liste : contrats en direct',/147 sous contrat, 443 sans équipe/.test(await txt(j,'#c-intro')),await txt(j,'#c-intro'));await j.selectOption('#c-own',{label:'Pump'});ok('liste filtrée par équipe',/^12 /.test(await txt(j,'#c-n')),await txt(j,'#c-n'));await j.selectOption('#c-own','-');ok('sans équipe',/^443 /.test(await txt(j,'#c-n')));await j.click('#c-reset');
+{const fins=()=>j.evaluate(()=>[...document.querySelectorAll('#c-tb tr')].map(r=>r.children[2].textContent)),D0=Object.values(JSON.parse(fs.readFileSync(DEPART)).r),s16=D0.filter(c=>c[1]===2).length;await j.selectOption('#c-fin','2');let f=await fins();ok('filtre fin S16',f.length===s16&&f.every(x=>x==='S16'),f.length+'/'+s16);await j.selectOption('#c-fin','0');ok('filtre sans contrat',(await fins()).length===443);await j.click('#c-reset');for(const[sens,un,deux]of[['croissant','S16','S17'],['décroissant','S17','S16']]){await j.click('#c-hd [data-c=ct]');f=await fins();ok('tri fin de contrat '+sens,f[0]===un&&f[146]===deux&&f[147]==='–',f[0]+f[146]+f[147])}}
+await j.screenshot({path:SORTIE+'/liste.png'});await j.click('#n2');
 await attend('budget public au départ','Pump',/^Budget total 1 055 460 € · 12 coureurs/);await j.screenshot({path:SORTIE+'/'+'j.png'});
 // ancien document public, sans budgets : le site marche, puis un admin le complète tout seul
 {const u=FS+'public/effectifs',d=await(await fetch(u,own)).json();delete d.fields.b;await fetch(u,{method:'PATCH',...own,body:JSON.stringify({fields:d.fields})});const v=await page();await v.goto(U+'#effectifs');await v.waitForSelector('#rn tr');ok('ancien format lisible',/coureurs/.test(await v.innerText('#rb')));await attend('budgets complétés par un admin','max',/^Budget total 1 178 600 €/)}
@@ -60,7 +63,7 @@ await a.fill('#a-mail','chef@x.fr');await a.fill('#a-mdp','mauvaismdp');await a.
 // jeton Google (sans la fenêtre)
 await c.evaluate(async()=>{const m=await import('/vendor/firebase.js');await m.signOut(m.getAuth());await m.signInWithCredential(m.getAuth(),m.GoogleAuthProvider.credential(JSON.stringify({sub:'g1',email:'chef@x.fr',email_verified:true,name:'Chef G'})))});await c.waitForSelector('#bord:visible');ok('compte Google reconnu',true);
 // mobile
-const m=await page({viewport:{width:390,height:844}});for(const h of['coureurs','effectifs','suivi']){await m.goto(U+'#'+h);if(h==='effectifs')await m.waitForSelector('#rn tr');else await m.waitForTimeout(400);const w=await m.evaluate(()=>document.documentElement.scrollWidth);ok('mobile '+h,w<=390,w);await m.screenshot({path:SORTIE+'/'+`m-${h}.png`})}
+const m=await page({viewport:{width:390,height:844}});for(const h of['encheres','coureurs','effectifs','suivi']){await m.goto(U+'#'+h);if(h==='effectifs')await m.waitForSelector('#rn tr');else await m.waitForTimeout(400);const w=await m.evaluate(()=>document.documentElement.scrollWidth);ok('mobile '+h,w<=390,w);await m.screenshot({path:SORTIE+'/'+`m-${h}.png`})}
 await a.setViewportSize({width:390,height:844});await a.waitForTimeout(300);ok('mobile admin',await a.evaluate(()=>document.documentElement.scrollWidth)<=390);await a.screenshot({path:SORTIE+'/'+'m-admin.png',fullPage:true});
 }catch(e){console.log('ARRÊT',e.message.slice(0,600));bad++}
 console.log(bad?bad+' problème(s)':'TOUT PASSE');await b.close();process.exit(bad?1:0);

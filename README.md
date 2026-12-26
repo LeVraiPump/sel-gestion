@@ -2,8 +2,9 @@
 
 Site de la ligue SEL (PCM Multi), saison 16 : https://levraipump.github.io/sel-gestion/
 
-- **Coureurs** : liste filtrable des coureurs passés par les enchères (public).
+- **Liste des coureurs** : tous les coureurs de la SEL, sous contrat ou non, avec filtres (public).
 - **Effectifs** : l'effectif et le budget total de chaque joueur, mis à jour en direct (public).
+- **Enchères** : enchères en direct (lecture publique, mises réservées aux managers titulaires, panneau pour les admins).
 - **Suivi** : transferts, budgets et historique (admins connectés seulement).
 
 Le site est hébergé par GitHub Pages, sans étape de construction. Les données sont dans Firebase (Firestore et Authentication, offre gratuite Spark).
@@ -13,8 +14,9 @@ Le site est hébergé par GitHub Pages, sans étape de construction. Les donnée
 | Fichier | Rôle |
 | --- | --- |
 | `js/regles.js` | Règles de la ligue : budgets, échanges, prolongations, annulation |
+| `js/regles-encheres.js` | Règles des enchères : mises, délais, contrats, remise à zéro |
 | `js/base.js` | Accès à Firebase, écritures en transaction |
-| `js/coureurs.js`, `js/effectifs.js`, `js/suivi.js`, `js/acces.js` | Les trois onglets et la connexion |
+| `js/coureurs.js`, `js/effectifs.js`, `js/encheres.js`, `js/encheres-admin.js`, `js/suivi.js`, `js/managers.js`, `js/acces.js` | Les onglets et la connexion |
 | `js/donnees.js` | Notes et salaires des coureurs |
 | `js/config.js` | Configuration web du projet Firebase (pas un secret) |
 | `firestore.rules` | Qui peut lire et écrire quoi, à copier dans la console Firebase |
@@ -24,9 +26,12 @@ Le site est hébergé par GitHub Pages, sans étape de construction. Les donnée
 
 - `public/effectifs` : coureurs, équipes, contrats et budgets totaux, lisibles par tous.
 - `prive/etat` : l'état de référence, relu avant chaque écriture, pour les admins.
+- `public/encheres` : enchères en cours et remportées, lisibles par tous.
+- `prive/salaires` : salaires déposés au lancement, lus par les règles de sécurité.
+- `comptes/{adresse en minuscules}` : créé à la première connexion. `titulaire` et `t` (équipe) sont donnés par un admin.
 - `mouvements/*` : historique. Un mouvement s'annule mais ne s'efface pas.
 - `admins/{adresse en minuscules}` : `role` vaut `owner` ou `admin`. Le premier propriétaire se crée à la main dans la console, les autres admins s'ajoutent depuis le site.
 
 ## Tests
 
-`npm test` vérifie les règles de la ligue. `npm run test:securite` vérifie `firestore.rules` avec l'émulateur Firebase (après `npm install`, avec Java).
+`npm test` vérifie les règles de la ligue. `npm run test:securite` vérifie `firestore.rules` avec l'émulateur Firebase (après `npm install`, avec Java). `npm run test:encheres` déroule des enchères complètes dans un navigateur.

@@ -2,17 +2,21 @@
 import {COUREURS} from './donnees.js';
 import {$,esc,plain,eur,parId,nom,say} from './commun.js';
 import {Refus,S_MAX,bilan,contrat,equipe,fin,transferer,annuler,annulable,recit,depart} from './regles.js';
+import {avecGagnes,engages,gagneNonVerse} from './regles-encheres.js';
 import * as base from './base.js';
 const cles=COUREURS.map(r=>plain(r[1])),PAGE=30;
-let E=null,LOG=[],moi={},stops=[],stopLog=null,tout=false,pick=null,open=new Set,sort=['need',-1],busy=false,sel=0,hits=[],sure=null,st;
+let R=null,X=null,E=null,LOG=[],moi={},stops=[],stopLog=null,tout=false,pick=null,open=new Set,sort=['need',-1],busy=false,sel=0,hits=[],sure=null,st;
 const coupe=()=>say('La connexion aux données partagées est coupée. Recharge la page.',1);
 export function ouvrir(s){
  fermer();moi=s;$('chef').hidden=!s.chef;
- stops=[base.suivreEtat(e=>{E=e;$('depart').hidden=!!e||!s.chef;$('attente').hidden=!!e||s.chef;$('bord').hidden=!e;draw()},coupe)];
+ stops=[base.suivreEtat(e=>{R=e;voir();$('depart').hidden=!!e||!s.chef;$('attente').hidden=!!e||s.chef;$('bord').hidden=!e;draw()},coupe)];
  if(s.chef)stops.push(base.suivreAdmins(admins,coupe));
  journal();
 }
-export function fermer(){stops.forEach(f=>f());stopLog?.();stops=[];stopLog=null;E=null;LOG=[];for(const i of['bord','depart','attente','chef'])$(i).hidden=true;for(const i of['tb','log','teams','admins'])$(i).textContent=''}
+// E = effectifs affichés, enchères gagnées comprises ; R = état enregistré.
+const voir=()=>{E=R&&avecGagnes(R,X,base.horloge())},actifs=()=>engages(X,base.horloge());
+export function encheres(x){X=x;voir();draw()}
+export function fermer(){stops.forEach(f=>f());stopLog?.();stops=[];stopLog=null;R=E=null;LOG=[];for(const i of['bord','depart','attente','chef'])$(i).hidden=true;for(const i of['tb','log','teams','admins'])$(i).textContent=''}
 function journal(){stopLog?.();stopLog=base.suivreMouvements(tout?5000:PAGE+1,l=>{LOG=l;drawLog()},coupe)}
 async function save(fn,ok){
  if(busy)return false;busy=true;$('go').disabled=true;
@@ -20,16 +24,16 @@ async function save(fn,ok){
  catch(e){say(e instanceof Refus?e.message:e?.code==='permission-denied'?'Enregistrement refusé : ton accès admin a peut-être été retiré.':'Enregistrement impossible pour le moment. Vérifie ta connexion, puis réessaie.',1);return false}
  finally{busy=false;$('go').disabled=false;draw()}
 }
-const regler=(f,texte)=>save(()=>base.agir(e=>{const N=structuredClone(e);f(N);return{E:N,texte}}));
+const regler=(f,texte)=>save(()=>base.agir((e,_,l,x)=>{const N=structuredClone(e);f(N,x);return{E:N,texte}}));
 
 const H=[['n','Joueur'],['c','Sous contrat'],['need','À recruter'],['max','Budget transferts max'],['cost','Coût minimum'],['b','Budget total']];
 const equipes=()=>Object.entries(E.t).sort((a,b)=>a[1].n.localeCompare(b[1].n,'fr'));
 function draw(){
  if(!E)return;
- const f=document.activeElement?.dataset?.k,S=bilan(E).sort((a,b)=>{const x=a[sort[0]],y=b[sort[0]];return(typeof x==='string'?x.localeCompare(y,'fr'):x-y)*sort[1]||a.n.localeCompare(b.n,'fr')}),sum=k=>S.reduce((a,s)=>a+s[k],0);
+ const f=document.activeElement?.dataset?.k,S=bilan(E,actifs()).sort((a,b)=>{const x=a[sort[0]],y=b[sort[0]];return(typeof x==='string'?x.localeCompare(y,'fr'):x-y)*sort[1]||a.n.localeCompare(b.n,'fr')}),sum=k=>S.reduce((a,s)=>a+s[k],0);
  $('s1').textContent=sum('c');$('s2').textContent=sum('need');$('s3').textContent=eur(sum('cost'));$('pp').textContent=eur(E.g.price);
  $('hd').innerHTML=H.map(([k,n],i)=>`<th class="${i>1?'r':''}" aria-sort="${sort[0]===k?(sort[1]>0?'ascending':'descending'):'none'}"><button data-s="${k}" data-k="h${k}">${n}${sort[0]===k?(sort[1]>0?' ↑':' ↓'):''}</button></th>`).join('');
- $('tb').innerHTML=S.map(s=>`<tr><td><button data-t="${esc(s.id)}" data-k="t${esc(s.id)}" aria-expanded="${open.has(s.id)}">${esc(s.n)}</button></td><td><div class="bar"><b>${s.c}</b><i style="--w:${Math.min(100,s.c/E.g.min*100)}%"></i></div></td><td class="r ${s.need?'need':''}">${s.need||'Complet'}</td><td class="r ${s.max!==null&&s.max<0?'need':''}"><b>${s.max===null?'–':eur(s.max)}</b></td><td class="r">${eur(s.cost)}</td><td class="r ${s.b!==null&&s.b<0?'need':''}">${s.b===null?'–':eur(s.b)}</td></tr>`+(open.has(s.id)?`<tr><td colspan="6"><div class="ros">${s.l.sort((a,b)=>(parId.get(b)?.[2]||0)-(parId.get(a)?.[2]||0)).map(i=>`<button data-r="${esc(i)}" data-k="r${esc(i)}"><span>${esc(nom(i))}</span><small>AVG ${parId.get(i)?.[2]??'–'} · ${fin(E.r[i][1])}</small></button>`).join('')||'Aucun coureur'}</div></td></tr>`:'')).join('');
+ $('tb').innerHTML=S.map(s=>`<tr><td><button data-t="${esc(s.id)}" data-k="t${esc(s.id)}" aria-expanded="${open.has(s.id)}">${esc(s.n)}</button></td><td><div class="bar"><b>${s.c}</b>${s.en?`<small title="en tête aux enchères">+${s.en}</small>`:''}<i style="--w:${Math.min(100,s.c/E.g.min*100)}%"></i></div></td><td class="r ${s.need?'need':''}">${s.need||'Complet'}</td><td class="r ${s.max!==null&&s.max<0?'need':''}"><b>${s.max===null?'–':eur(s.max)}</b></td><td class="r">${eur(s.cost)}</td><td class="r ${s.b!==null&&s.b<0?'need':''}">${s.b===null?'–':eur(s.b)}</td></tr>`+(open.has(s.id)?`<tr><td colspan="6"><div class="ros">${s.l.sort((a,b)=>(parId.get(b)?.[2]||0)-(parId.get(a)?.[2]||0)).map(i=>`<button data-r="${esc(i)}" data-k="r${esc(i)}"><span>${esc(nom(i))}</span><small>AVG ${parId.get(i)?.[2]??'–'} · ${fin(E.r[i][1])}</small></button>`).join('')||'Aucun coureur'}</div></td></tr>`:'')).join('');
  if(f)document.querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus({preventScroll:true});
  const L=equipes(),o='<option value="">Choisir</option>'+L.map(([i,t])=>`<option value="${esc(i)}">${esc(t.n)}</option>`).join('')+'<option value="-">Libérer (sans équipe)</option>',v=$('to').value;
  if($('to').dataset.h!==o){$('to').innerHTML=$('to').dataset.h=o;$('to').value=v==='-'||E.t[v]?v:''}
@@ -79,22 +83,22 @@ $('f').addEventListener('submit',async e=>{
  const t=v==='-'?'':v;if(contrat(E,r).t===t)return say('Ce coureur est déjà dans cette équipe. Un manager ne peut pas prolonger ses propres coureurs.',1);
  const raw=$('amt').value.replace(/[\s€.]/g,'');if(!libre()&&!/^\d{1,9}$/.test(raw))return say('Indique le montant du transfert en euros (0 si le coureur est cédé gratuitement).',1);
  const d={r,t,montant:+raw||0,r2:$('swap').value,ext:$('ext').checked,ext2:$('ext2').checked};
- if(await save(()=>base.agir((etat,id)=>transferer(etat,id,d)))){pick=null;$('q').value=$('to').value=$('amt').value='';$('ci').textContent='';$('ext').checked=false;libre()}
+ if(await save(()=>base.agir((etat,id,_l,enCours)=>transferer(etat,id,d,enCours)))){pick=null;$('q').value=$('to').value=$('amt').value='';$('ci').textContent='';$('ext').checked=false;libre()}
 });
 $('hd').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.s;if(!k)return;sort=[k,sort[0]===k?-sort[1]:k==='n'?1:-1];draw()});
 $('tb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t){const i=b.dataset.t;open.has(i)?open.delete(i):open.add(i);draw()}else if(b.dataset.r)viser(b.dataset.r)});
-$('log').addEventListener('click',async e=>{const i=e.target.dataset?.u;if(!i)return;clearTimeout(st);if(sure!==i){sure=i;drawLog();st=setTimeout(()=>{sure=null;drawLog()},5000);return}sure=null;await save(()=>base.agir((etat,_,l)=>({...annuler(etat,l),x:true}),i))});
+$('log').addEventListener('click',async e=>{const i=e.target.dataset?.u;if(!i)return;clearTimeout(st);if(sure!==i){sure=i;drawLog();st=setTimeout(()=>{sure=null;drawLog()},5000);return}sure=null;await save(()=>base.agir((etat,_,l,x)=>({...annuler(etat,l,x),x:true}),i))});
 $('more').addEventListener('click',()=>{tout=!tout;journal()});
 for(const k of['min','price'])$(k).addEventListener('change',()=>{const v=Math.round(+$(k).value);if(!(v>=(k==='min'?1:0)))return draw();regler(N=>{N.g[k]=v},'Règle enregistrée.')});
 $('teams').addEventListener('change',e=>{
  const id=e.target.closest('li').dataset.id,v=e.target.value.trim(),existe=N=>{if(!N.t[id])throw new Refus('Ce joueur a été retiré.')};if(!v)return draw();
  if(e.target.className!=='tb')return regler(N=>{existe(N);N.t[id].n=v},'Nom enregistré.');
  const b=Math.round(+v);if(!Number.isFinite(b))return draw();if(b<0){e.target.value=E.t[id].b??'';return say('Un budget ne peut pas être négatif.',1)}
- regler(N=>{existe(N);N.t[id].b=b},`Budget de ${equipe(E,id)} : ${eur(b)}.`);
+ regler((N,x)=>{existe(N);N.t[id].b=b+gagneNonVerse(x,id,base.horloge())},`Budget de ${equipe(E,id)} : ${eur(b)}.`);
 });
-$('teams').addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')return;const id=e.target.closest('li').dataset.id,n=equipe(E,id);regler(N=>{const c=bilan(N).find(s=>s.id===id)?.c;if(c)throw new Refus(`${n} a encore ${c} coureur${c>1?'s':''} : transfère ou libère-les d’abord.`);delete N.t[id]},`${n} est retiré.`)});
+$('teams').addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')return;const id=e.target.closest('li').dataset.id,n=equipe(E,id);regler((N,x)=>{if(Object.values(x?.l||{}).some(l=>l.t===id||l.p?.[id]))throw new Refus(`${n} a misé dans des enchères en cours : attends leur fin ou supprime-les.`);const c=bilan(N).find(s=>s.id===id)?.c;if(c)throw new Refus(`${n} a encore ${c} coureur${c>1?'s':''} : transfère ou libère-les d’abord.`);delete N.t[id]},`${n} est retiré.`)});
 $('newt').addEventListener('submit',async e=>{e.preventDefault();const n=$('nt').value.trim();if(!n)return;if(await regler(N=>{if(Object.values(N.t).some(t=>plain(t.n)===plain(n)))throw new Refus('Ce joueur existe déjà.');N.t['j'+Date.now().toString(36)]={n}},`${n} est ajouté.`))$('nt').value=''});
-$('copy').addEventListener('click',async()=>{const t=[H.map(h=>h[1]),...bilan(E).sort((a,b)=>b.need-a.need).map(s=>[s.n,s.c,s.need,s.max??'',s.cost,s.b??''])].map(r=>r.join('\t')).join('\n');try{await navigator.clipboard.writeText(t);say('Tableau copié.')}catch{say('Copie refusée par le navigateur.',1)}});
+$('copy').addEventListener('click',async()=>{const t=[H.map(h=>h[1]),...bilan(E,actifs()).sort((a,b)=>b.need-a.need).map(s=>[s.n,s.c,s.need,s.max??'',s.cost,s.b??''])].map(r=>r.join('\t')).join('\n');try{await navigator.clipboard.writeText(t);say('Tableau copié.')}catch{say('Copie refusée par le navigateur.',1)}});
 
 $('fichier').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;await save(async()=>{let d;try{d=JSON.parse(await f.text())}catch{}return base.charger(depart(d))});e.target.value=''});
 const admins=l=>{$('admins').innerHTML=l.sort((a,b)=>a.mail.localeCompare(b.mail)).map(a=>`<li><span>${esc(a.mail)}<small>${a.role==='owner'?'Propriétaire':'Admin'}</small></span>${a.mail===moi.mail?'':`<button data-m="${esc(a.mail)}">Retirer</button>`}</li>`).join('')};
