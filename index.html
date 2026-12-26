@@ -50,17 +50,15 @@
 <div id="e-corps" hidden>
 <div id="e-vues" role="group" aria-label="Liste affichée"></div>
 <div class="filtres"><input id="e-q" type="search" placeholder="Rechercher un coureur" aria-label="Rechercher un coureur" autocomplete="off"><select id="e-profil" aria-label="Profil"><option value="">Tous les profils</option></select></div>
-<details id="e-det"><summary id="e-dett">Notes minimales</summary><div id="e-mins" class="mins"></div><div class="row"><button id="e-raz">Réinitialiser</button></div></details>
+<details id="e-det"><summary id="e-dett">Filtres</summary><div id="e-mins" class="mins"></div><div class="row"><button id="e-raz">Réinitialiser</button></div></details>
 <div class="grid" id="e-g"><div class="head" id="e-hs"><div class="nm"><table><thead><tr id="e-hn"></tr></thead></table></div><div class="win"><table id="e-ht"><colgroup></colgroup><thead><tr id="e-hd"></tr></thead></table></div></div>
 <div class="body"><div class="nm"><table><tbody id="e-tn"></tbody></table></div><div class="scroll" id="e-bs"><table><colgroup></colgroup><tbody id="e-tb"></tbody></table></div></div></div>
 <p id="e-vide" hidden></p>
-<p class="note">Touche un coureur pour voir sa fiche et miser. Une enchère est gagnée après 24 heures sans nouvelle mise. Touche un en-tête pour trier.</p></div>
-<dialog id="fiche" aria-labelledby="f-nom"><div class="haut"><h2 id="f-nom"></h2><button id="f-x" aria-label="Fermer">✕</button></div>
-<dl id="f-etat"></dl><div id="f-notes"></div>
-<p id="f-info"></p>
-<form id="f-form"><div class="pas"><button type="button" id="f-moins" aria-label="Baisser de 500 €">−</button><input id="f-m" type="text" inputmode="numeric" autocomplete="off" aria-label="Ta mise en euros"><button type="button" id="f-plus" aria-label="Monter de 500 €">+</button></div>
-<p id="f-non" class="err" aria-live="polite"></p><button type="button" id="f-min" class="lien" hidden></button><button class="go" id="f-ok"></button><small id="f-aide"></small></form><p id="f-err" class="err" role="alert"></p>
-<div id="f-admin" class="row" hidden><span>Admin</span><button id="f-retirer">Retirer la dernière mise</button><button id="f-suppr">Supprimer l’enchère</button></div></dialog>
+<div id="mise" role="group"><p id="f-info"></p>
+<form id="f-form"><div class="pas"><button type="button" id="f-moins" aria-label="Baisser de 500 €">−</button><input id="f-m" type="text" inputmode="numeric" autocomplete="off" aria-label="Ta mise en euros"><button type="button" id="f-plus" aria-label="Monter de 500 €">+</button></div><button class="go" id="f-ok"></button></form>
+<p id="f-non" class="err" aria-live="polite"></p><button type="button" id="f-min" class="lien" hidden></button><p id="f-err" class="err" role="alert"></p><small id="f-aide"></small>
+<div id="f-admin" class="row" hidden><span>Admin</span><button id="f-retirer">Retirer la dernière mise</button><button id="f-suppr">Supprimer l’enchère</button></div></div>
+<p class="note">Touche un coureur pour miser. Une enchère est gagnée après 24 heures sans nouvelle mise. Touche un en-tête pour trier.</p></div>
 <dialog id="accord" aria-labelledby="o-titre"><h2 id="o-titre"></h2><p id="o-texte"></p><form method="dialog" class="row"><button value="non">Annuler</button><button value="oui" class="danger" id="o-oui"></button></form></dialog>
 </section>
 
