@@ -1,11 +1,12 @@
 // Onglet Enchères : listes, mises et choix du contrat. Tout le monde peut regarder, un manager titulaire peut miser.
 import {COUREURS} from './donnees.js';
-import {$,NOTES,PROFILS,esc,plain,eur,nom,parId,teinte,pastille,grille,say} from './commun.js';
+import {$,NOTES,PROFILS,esc,plain,eur,nom,parId,lettre,teinte,pastille,grille,say} from './commun.js';
 import {Refus,EFFECTIF_MAX,S_MAX,depuisPublic,equipe,fin} from './regles.js';
 import {JOUR,PAS,SAISON,salaire,phase,finEnchere,finChoix,cout,miseMin,miseMax,situation,disponible,verifierMise,verifierDuree} from './regles-encheres.js';
 import * as base from './base.js';
 const cles=new Map(COUREURS.map(r=>[String(r[0]),plain(r[1])])),IDS=[...cles.keys()],KEY='encheres-v1',f0=v=>v.toLocaleString('fr-FR');
 let E=null,X=null,moi=null,admin=null,vue='cours',sorts={},r0=null,sure=false,lignes=new Map,ordre='',tete='',avant=null;
+const MINS=[['AVG','Moyenne générale',2],...NOTES.map(([k,n],j)=>[k,n,j+4]),['FT','Focus Tour',18],['FC','Focus classique',19]];
 const now=base.horloge,t=()=>moi?.titulaire&&E?.t[moi.t]?moi.t:'';
 
 // Une colonne : [clé, titre, valeur de tri, affichage, largeur, titre complet, sens du premier tri].
@@ -37,9 +38,10 @@ function refaire(){neuf=true;ordre='';draw();if($('e-g').getBoundingClientRect()
 // Rendu : une ligne n'est réécrite que si son contenu a changé, et n'est déplacée que si l'ordre a changé.
 function draw(){
  const pret=!!E,V=VUES[vue],C=V.C;$('e-corps').hidden=!pret;if(!pret)return;
- const S=tri(),q=plain($('e-q').value).split(/\s+/).filter(Boolean),pr=PROFILS[$('e-profil').value],K=NOTES.map(n=>n[0]);
+ const S=tri(),q=plain($('e-q').value).split(/\s+/).filter(Boolean),pr=PROFILS[$('e-profil').value],K=NOTES.map(n=>n[0]),px=$('e-px').value,mins=MINS.filter(m=>$('e-m'+m[0]).value!=='').map(m=>[m[2],+$('e-m'+m[0]).value]),nf=mins.length+(px!==''?1:0);
+ for(const e of $('e-mins').querySelectorAll('input,select'))e.classList.toggle('on',e.value!=='');$('e-dett').textContent=`Notes minimales${nf?` (${nf})`:''}`;
  const val=(i,k)=>k==='quand'?gagne(i).at:C.find(c=>c[0]===k)[2](i);
- const ids=V.ids().filter(i=>parId.has(i)&&q.every(w=>cles.get(i).includes(w))&&(!pr||Object.entries(pr).every(([k,v])=>parId.get(i)[K.indexOf(k)+4]>=v)))
+ const ids=V.ids().filter(i=>parId.has(i)&&q.every(w=>cles.get(i).includes(w))&&(px===''||salaire(i)<=+px)&&mins.every(([k,v])=>parId.get(i)[k]>=v)&&(!pr||Object.entries(pr).every(([k,v])=>parId.get(i)[K.indexOf(k)+4]>=v)))
   .sort((a,b)=>{for(const[k,d]of S){const x=val(a,k),y=val(b,k),z=typeof x==='string'?x.localeCompare(y,'fr'):x-y;if(z)return z*d}return parId.get(b)[2]-parId.get(a)[2]||nom(a).localeCompare(nom(b),'fr')});
  const h=C.map(([k,n,,,,l,])=>{const on=S[0][0]===k;return`<th class="${on?'on':''}" aria-sort="${on?(S[0][1]>0?'ascending':'descending'):'none'}"><button data-c="${k}" title="${l||n}">${n}${on?(S[0][1]>0?' ↑':' ↓'):''}</button></th>`}),H=vue+h.join('');
  if(tete!==H){tete=H;$('e-hn').innerHTML=h[0];$('e-hd').innerHTML=h.slice(1).join('');const w=C.slice(1).reduce((a,c)=>a+c[4],0);for(const g of $('v3').querySelectorAll('colgroup')){g.innerHTML=C.slice(1).map(c=>`<col style="width:${c[4]}px">`).join('');g.parentNode.style.minWidth=w+'px'}}
@@ -50,7 +52,7 @@ function draw(){
   const x=X?.l[i],c=x&&vue!=='finies'?etatDe(x):'';if(L.a.className!==c)L.a.className=c;
  }
  const o=vue+ids.join();if(ordre!==o){ordre=o;const f=document.activeElement?.closest?.('#e-tn tr')?.dataset.r;ranger(ids.map(i=>lignes.get(i)));if(f)$('e-tn').querySelector(`[data-r="${f}"] button`)?.focus({preventScroll:true})}
- $('e-vide').hidden=ids.length>0;$('e-vide').textContent=q.length||pr?'Aucun coureur ne correspond à ta recherche.':V.vide;$('e-g').hidden=!ids.length;
+ $('e-vide').hidden=ids.length>0;$('e-vide').textContent=q.length||pr||nf?'Aucun coureur ne correspond à ta recherche.':V.vide;$('e-g').hidden=!ids.length;
  for(const b of $('e-vues').children){const v=b.dataset.v,n=VUES[v].ids().length;b.hidden=v==='miennes'&&!t();b.setAttribute('aria-pressed',v===vue);const s=`${VUES[v].n} <b>${n}</b>`;if(b.innerHTML!==s)b.innerHTML=s}
  entete();aChoisir();if(r0)fiche();chronos();
 }
@@ -70,7 +72,7 @@ let choixVu='';
 function aChoisir(){
  const k=t(),L=k&&X?Object.entries(X.l).filter(([,x])=>x.t===k&&!x.s&&phase(x,now())==='choix').sort((a,b)=>a[1].at-b[1].at):[];
  const h=L.map(([i,x])=>{let non='';try{verifierDuree(E,X,k,i,S_MAX,now())}catch(e){non=e.message}
-  return`<div class="gagne" data-r="${i}"><h2>${esc(nom(i))} est à toi !</h2><p>Choisis la durée de son contrat. Sans réponse dans <time data-f="${finChoix(x)}"></time>, il signe pour 1 saison.</p><div class="duo"><button data-s="${SAISON}"><b>1 saison</b><span>fin ${fin(SAISON)} · déjà payée</span></button><button data-s="${S_MAX}" ${non?'disabled':''}><b>2 saisons</b><span>fin ${fin(S_MAX)} · + ${eur(salaire(i))}</span></button></div>${non?`<small>${esc(non)}</small>`:''}</div>`}).join('');
+  return`<div class="gagne" data-r="${i}"><h2>${esc(nom(i))} est à toi !</h2><p>Choisis la durée de son contrat pour l’ajouter à ton effectif. Sans réponse dans <time data-f="${finChoix(x)}"></time>, il signe pour 1 saison.</p><div class="duo"><button data-s="${SAISON}"><b>1 saison</b><span>fin ${fin(SAISON)} · déjà payée</span></button><button data-s="${S_MAX}" ${non?'disabled':''}><b>2 saisons</b><span>fin ${fin(S_MAX)} · + ${eur(salaire(i))}</span></button></div>${non?`<small>${esc(non)}</small>`:''}</div>`}).join('');
  if(choixVu!==h){$('e-choix').innerHTML=choixVu=h}
  const n=L.length+(k&&X?Object.values(X.l).filter(x=>etatDe(x)==='passe').length:0),b=$('n3').querySelector('i');b.hidden=!n;b.textContent=n;b.title=`${n} enchère${n>1?'s':''} à regarder`;
 }
@@ -143,6 +145,9 @@ export const actuel=()=>r0;
 $('e-vues').innerHTML=Object.keys(VUES).map(v=>`<button data-v="${v}"></button>`).join('');
 $('e-profil').insertAdjacentHTML('beforeend',Object.keys(PROFILS).map(p=>`<option>${p}</option>`).join(''));
 $('e-vues').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;vue=b.dataset.v;$('e-q').value='';$('e-bs').scrollLeft=0;refaire()});
+$('e-mins').innerHTML='<label>Salaire maximum<input id="e-px" type="number" inputmode="numeric" min="0" step="500"></label>'+MINS.map(([k,n,c])=>c>17?`<label>${n}<select id="e-m${k}"><option value="">Toutes</option><option value="5">A</option>${[4,3,2,1].map(v=>`<option value="${v}">${lettre(v)} ou mieux</option>`).join('')}</select></label>`:`<label>${k} · ${n}<input id="e-m${k}" type="number" inputmode="numeric" min="50" max="90" placeholder="min."></label>`).join('');
+$('e-mins').addEventListener('input',refaire);
+$('e-raz').addEventListener('click',()=>{for(const e of $('v3').querySelectorAll('.mins input,.mins select,#e-q,#e-profil'))e.value='';refaire()});
 for(const i of['e-q','e-profil'])$(i).addEventListener('input',refaire);
 $('e-hs').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.c;if(!k)return;const S=tri(),d=S[0][0]===k?-S[0][1]:VUES[vue].C.find(c=>c[0]===k)[6]||-1;sorts[vue]=[[k,d],...S.filter(s=>s[0]!==k)].slice(0,4);try{localStorage.setItem(KEY,JSON.stringify(sorts))}catch{}refaire();$('e-hs').querySelector(`[data-c="${k}"]`).focus({preventScroll:true})});
 for(const b of['e-tn','e-tb'])$(b).addEventListener('click',e=>{const i=e.target.closest('tr')?.dataset.r;if(i)montrer(i)});

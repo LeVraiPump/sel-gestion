@@ -15,6 +15,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - `npm test` (règles de la ligue), `npm run test:securite`, `npm run test:encheres` (navigateur, ligue inventée), puis `DEPART=… npm run test:parcours` (navigateur, avec Playwright).
 - Ne pas lancer `test:securite`, `test:encheres` et `test:parcours` en même temps : chacun vide la base de l'émulateur.
 - `firebase-tools` 16 exige Java 25. Avec un Java plus ancien, la version 13.35.1 convient.
+- Version d'essai pour le propriétaire : `node demo/construire.mjs <effectifs.json> <sortie.html>` met tout le site dans un fichier, avec une fausse base. Si `js/base.js` utilise une nouvelle fonction Firebase, l'ajouter à `demo/firebase.js`.
 
 ## Règles de la ligue (dictées par le propriétaire, codées dans `js/regles.js`)
 - Cycle de 3 saisons : S15, S16, S17 (la dernière). Contrat `2` = fin en S16, `3` = fin en S17.
@@ -32,11 +33,12 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Une enchère en tête compte comme un coureur et de l'argent dépensé : mêmes limites que les transferts (20, 30, 8 000 € par place vide).
 - Contrat de 1 saison (S16). Le gagnant a 24 h pour choisir 2 saisons (S17) contre un salaire de plus, sinon 1 saison.
 - Au lancement, l'admin choisit ce que paie le gagnant : sa mise seule (saison 16 comprise, par défaut) ou sa mise plus le salaire.
-- Clôturer bloque les nouvelles enchères ; celles en cours vont au bout de leurs 24 h. Remettre à zéro rétablit effectifs et budgets du lancement, transferts compris.
+- Clôturer bloque les nouvelles enchères ; celles en cours vont au bout de leurs 24 h. Remettre à zéro annule et rembourse toutes les enchères, mais garde les transferts, sauf ceux d'un coureur remporté aux enchères.
+- L'argent est déduit dès la fin de l'enchère. Le coureur n'entre dans l'effectif qu'une fois la durée de son contrat fixée (choix du manager, ou 24 h sans réponse).
 - Pas de serveur (offre Spark) : une enchère est gagnée par la seule heure de sa dernière mise. Les écrans la comptent aussitôt, et le premier admin connecté l'enregistre dans l'effectif.
-- « Manager titulaire » est un statut du compte (`comptes/{adresse}`), donné par un admin et réutilisable ailleurs.
+- « Manager titulaire » est un statut du compte (`comptes/{adresse}`), donné par un admin dans l'onglet Suivi. Il est indépendant des enchères, qui ne font que l'utiliser.
 
 ## Décisions
-- Public, sans compte : onglets Coureurs, Effectifs (budgets totaux compris) et Enchères en lecture seule.
+- Public, sans compte : onglets Enchères (lecture seule, page d'accueil), Liste des coureurs (toute la SEL) et Effectifs (budgets totaux compris).
 - Admins seulement : saisie des transferts, modification des budgets, historique, budget transferts max.
 - Connexion admin par Google ou par e-mail et mot de passe. Le propriétaire gère la liste depuis l'onglet Suivi.

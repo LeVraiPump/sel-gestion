@@ -5,25 +5,26 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffd60a'/%3E%3Cpath d='M8 23V9h4v14zm6 0V13h4v10zm6 0V6h4v17z' fill='%2317150c'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
-<link rel="modulepreload" href="js/donnees.js"><link rel="modulepreload" href="js/commun.js"><link rel="modulepreload" href="js/regles.js"><link rel="modulepreload" href="js/regles-encheres.js"><link rel="modulepreload" href="js/config.js"><link rel="modulepreload" href="js/base.js"><link rel="modulepreload" href="js/encheres.js"><link rel="modulepreload" href="js/suivi.js"><link rel="modulepreload" href="vendor/firebase.js">
+<link rel="modulepreload" href="js/donnees.js"><link rel="modulepreload" href="js/commun.js"><link rel="modulepreload" href="js/regles.js"><link rel="modulepreload" href="js/regles-encheres.js"><link rel="modulepreload" href="js/config.js"><link rel="modulepreload" href="js/base.js"><link rel="modulepreload" href="js/encheres.js"><link rel="modulepreload" href="js/suivi.js"><link rel="modulepreload" href="js/managers.js"><link rel="modulepreload" href="vendor/firebase.js">
 <script type="module" src="js/app.js"></script>
 </head><body>
-<header><h1>SEL saison 16</h1><nav><a href="#coureurs" id="n0">Coureurs</a><a href="#effectifs" id="n2">Effectifs</a><a href="#encheres" id="n3">Enchères<i hidden></i></a><a href="#suivi" id="n1">Suivi<span> (admins)</span></a></nav></header>
+<header><h1>SEL saison 16</h1><nav><a href="#encheres" id="n3">Enchères<i hidden></i></a><a href="#coureurs" id="n0">Liste des coureurs</a><a href="#effectifs" id="n2">Effectifs</a><a href="#suivi" id="n1">Suivi<span> (admins)</span></a></nav></header>
 <main>
-<section id="v0">
+<section id="v0" hidden>
 <p id="c-intro"></p>
 <div class="top">
 <label>Nom du coureur<input id="c-q" type="search" placeholder="Rechercher" autocomplete="off"></label>
-<label>Vainqueur de l’enchère<select id="c-own"><option value="">Tous</option><option value="-">Sans équipe</option></select></label>
-<label>Prix maximum<input id="c-price" type="number" inputmode="numeric" min="0" step="500"></label>
+<label>Équipe<select id="c-own"><option value="">Toutes</option><option value="-">Sans équipe</option></select></label>
+<label>Fin de contrat<select id="c-fin"><option value="">Toutes</option><option value="2">Fin S16</option><option value="3">Fin S17</option><option value="0">Sans contrat</option></select></label>
+<label>Salaire maximum<input id="c-price" type="number" inputmode="numeric" min="0" step="500"></label>
 </div>
 <div class="row" id="c-pre"><span>Profils</span></div>
-<details id="c-det" open><summary>Notes minimales par caractéristique</summary><div id="c-mins"></div></details>
+<details id="c-det" open><summary>Notes minimales par caractéristique</summary><div id="c-mins" class="mins"></div></details>
 <div class="row"><div id="c-n" aria-live="polite"></div><button id="c-reset">Réinitialiser</button><button id="c-copy">Copier pour Excel</button></div>
 <div class="grid"><div class="head" id="c-hs"><div class="nm"><table><thead><tr id="c-hn"></tr></thead></table></div><div class="win"><table id="c-ht"><colgroup></colgroup><thead><tr id="c-hd"></tr></thead></table></div></div>
 <div class="body"><div class="nm"><table><tbody id="c-tn"></tbody></table></div><div class="scroll" id="c-bs"><table><colgroup></colgroup><tbody id="c-tb"></tbody></table></div></div></div>
 <div id="c-none" hidden>Aucun coureur ne remplit tous ces critères. Baisse une note minimale ou réinitialise les filtres.</div>
-<p class="note">Clique sur un en-tête pour trier, reclique pour inverser. À égalité, le tri précédent est conservé. Le prix est aussi le salaire annuel : les deux sont identiques sur le site pour tous les coureurs. « Salaire 2 saisons » vaut donc deux fois le prix. Focus Tour et Focus classique vont de A (le meilleur) à E et viennent de la base du jeu. Données relevées sur pcmmulti.com le 23 décembre 2026.</p>
+<p class="note">Clique sur un en-tête pour trier, reclique pour inverser. À égalité, le tri précédent est conservé. Le salaire annuel est aussi la mise minimum aux enchères. L’équipe et le contrat se mettent à jour tout seuls. « Vainqueur enchère » et « Enchère » rappellent la dernière enchère relevée sur PCM Multi. Focus Tour et Focus classique vont de A (le meilleur) à E et viennent de la base du jeu. Notes relevées sur pcmmulti.com le 23 décembre 2026.</p>
 </section>
 
 <section id="v2" hidden>
@@ -34,7 +35,7 @@
 <p class="note">Clique sur un en-tête pour trier les coureurs dans chaque équipe. Focus Tour et Focus classique vont de A (le meilleur) à E. Les effectifs et les budgets se mettent à jour tout seuls à chaque transfert.</p></div>
 </section>
 
-<section id="v3" hidden>
+<section id="v3">
 <div class="ligne"><p id="e-etat" role="status">Chargement des enchères…</p>
 <details id="e-co"><summary id="e-cot">Se connecter</summary><div id="e-acces"></div><p id="e-attend" hidden>Ton compte est bien créé. Un admin doit encore te nommer manager titulaire : cette page s’ouvrira alors toute seule.</p></details></div>
 <details id="e-admin" hidden><summary>Panneau admin</summary>
@@ -42,14 +43,13 @@
 <label class="sel" id="g-regle">Ce que paie le gagnant<select id="g-inc"><option value="1">Sa mise, saison 16 comprise</option><option value="0">Sa mise + le salaire de la saison 16</option></select></label>
 <div class="row"><button class="go" id="g-lancer">Lancer les enchères</button><button id="g-clore">Clôturer</button><button id="g-rouvrir">Rouvrir</button><button id="g-zero" class="danger">Tout annuler et remettre à zéro</button></div>
 <p class="note">Pour corriger une seule enchère, touche le coureur dans la liste : tu peux retirer la dernière mise ou supprimer l’enchère.</p>
-<h2>Managers titulaires</h2><p class="note">Seuls les managers titulaires peuvent miser, chacun pour son équipe. Un joueur apparaît ici dès sa première connexion.</p>
-<ul id="g-comptes"></ul>
-<form id="g-ajout" class="row"><input id="g-m" type="email" aria-label="Adresse e-mail du manager" placeholder="Ajouter une adresse à l’avance" required><select id="g-t" aria-label="Son équipe" required></select><button>Ajouter</button></form></details>
+<p class="note">Seuls les managers titulaires peuvent miser. Tu les choisis dans l’onglet <a href="#suivi">Suivi</a>.</p></details>
 <div id="e-choix"></div>
 <dl id="e-moi" hidden><div><dt>mise maximum</dt><dd id="e-max"></dd></div><div><dt>engagés</dt><dd id="e-eng"></dd></div><div><dt>coureurs</dt><dd id="e-pl"></dd></div></dl>
 <div id="e-corps" hidden>
 <div id="e-vues" role="group" aria-label="Liste affichée"></div>
 <div class="filtres"><input id="e-q" type="search" placeholder="Rechercher un coureur" aria-label="Rechercher un coureur" autocomplete="off"><select id="e-profil" aria-label="Profil"><option value="">Tous les profils</option></select></div>
+<details id="e-det"><summary id="e-dett">Notes minimales</summary><div id="e-mins" class="mins"></div><div class="row"><button id="e-raz">Réinitialiser</button></div></details>
 <div class="grid" id="e-g"><div class="head" id="e-hs"><div class="nm"><table><thead><tr id="e-hn"></tr></thead></table></div><div class="win"><table id="e-ht"><colgroup></colgroup><thead><tr id="e-hd"></tr></thead></table></div></div>
 <div class="body"><div class="nm"><table><tbody id="e-tn"></tbody></table></div><div class="scroll" id="e-bs"><table><colgroup></colgroup><tbody id="e-tb"></tbody></table></div></div></div>
 <p id="e-vide" hidden></p>
@@ -86,6 +86,9 @@
 <section><h2>Règles, joueurs et budgets</h2><div id="set" class="row serre"><label>Effectif minimum<input id="min" type="number" min="1" max="30"></label><label>Prix minimum (€)<input id="price" type="number" min="0" step="500"></label></div><ul id="teams"></ul><form class="row serre" id="newt"><input id="nt" aria-label="Nom du nouveau joueur" placeholder="Nouveau joueur" maxlength="40"><button>Ajouter</button></form></section>
 <section><h2>Historique des mouvements</h2><p class="note">Un mouvement s’annule à tout moment, même plusieurs jours après : le coureur revient à son ancienne équipe et l’argent est rendu, ainsi que le coureur donné en échange. Si le vendeur a déjà dépensé cet argent, son budget passe en négatif. S’il a bougé plusieurs fois, annule d’abord son mouvement le plus récent.</p><ul id="log"></ul><div class="row"><button id="more" hidden></button></div></section>
 </div>
+<section id="managers" hidden><h2>Managers titulaires</h2><p class="note">Un manager titulaire représente son équipe sur le site : il peut par exemple miser aux enchères. Un joueur apparaît ici dès sa première connexion.</p>
+<ul id="g-comptes"></ul>
+<form id="g-ajout" class="row"><input id="g-m" type="email" aria-label="Adresse e-mail du manager" placeholder="Ajouter une adresse à l’avance" required><select id="g-t" aria-label="Son équipe" required></select><button>Ajouter</button></form></section>
 <section id="chef" hidden><h2>Admins</h2><p class="note">Un admin peut enregistrer et annuler des mouvements, et changer les budgets. Ajoute l’adresse qu’il utilisera pour se connecter, avec Google ou avec un mot de passe.</p><ul id="admins"></ul><form class="row serre" id="newa"><input id="na" type="email" aria-label="Adresse e-mail du nouvel admin" placeholder="adresse@exemple.fr" required><button>Ajouter</button></form></section>
 </section>
 </main>

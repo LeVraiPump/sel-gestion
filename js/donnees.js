@@ -1,5 +1,5 @@
 // Une ligne par coureur : 0 id, 1 nom, 2 moyenne, 3 salaire (= prix), 4-17 notes (ordre de NOTES dans commun.js),
-// 18 focus tour, 19 focus classique (5 = A … 1 = E). Présents dans l’onglet Coureurs seulement : 20 vainqueur de l’enchère, 21 montant.
+// 18 focus tour, 19 focus classique (5 = A … 1 = E). Pour les coureurs passés par les enchères de PCM Multi : 20 vainqueur de l’enchère, 21 montant.
 export const COUREURS=[
 [3564,"Pedersen Mads",81,160000,81,67,74,76,76,78,80,77,75,76,81,81,82,76,3,5],
 [6777,"Pogacar Tadej",81,157000,76,81,82,81,77,77,81,70,81,77,82,77,82,71,5,5],

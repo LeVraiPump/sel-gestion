@@ -2,15 +2,15 @@
 import * as fb from '../vendor/firebase.js';
 import {config,emulateurs} from './config.js';
 import {Refus,S_MAX,vuePublique,effectifsParEquipe} from './regles.js';
-import {solder,aSolder,lancer,verifierMise,verifierDuree,cout,salaire} from './regles-encheres.js';
+import {solder,aSolder,lancer,sansEncheres,verifierMise,verifierDuree,cout,salaire} from './regles-encheres.js';
 import {COUREURS} from './donnees.js';
 export const pret=!!config;
-let db,auth,ETAT,PUBLIC,MVT,ENCH,LANCE,SAL;
+let db,auth,ETAT,PUBLIC,MVT,ENCH,SAL;
 if(pret){
  const app=fb.initializeApp(config);db=fb.getFirestore(app);auth=fb.getAuth(app);auth.languageCode='fr';
  if(emulateurs){fb.connectFirestoreEmulator(db,'127.0.0.1',emulateurs.firestore);fb.connectAuthEmulator(auth,'http://127.0.0.1:'+emulateurs.auth,{disableWarnings:true})}
  ETAT=fb.doc(db,'prive/etat');PUBLIC=fb.doc(db,'public/effectifs');MVT=fb.collection(db,'mouvements');
- ENCH=fb.doc(db,'public/encheres');LANCE=fb.doc(db,'prive/lancement');SAL=fb.doc(db,'prive/salaires');
+ ENCH=fb.doc(db,'public/encheres');SAL=fb.doc(db,'prive/salaires');
 }
 const lire=(ref,ok,ko)=>fb.onSnapshot(ref,s=>{if(s.exists()||!s.metadata.fromCache)ok(s.data()??null)},ko);
 export const suivrePublic=(ok,ko)=>lire(PUBLIC,ok,ko);
@@ -49,25 +49,21 @@ export function agir(fn,mvt){
 }
 export const charger=E=>fb.runTransaction(db,async tx=>{if((await tx.get(ETAT)).exists())throw new Refus('Les effectifs sont déjà chargés.');ecrireE(tx,E);return'Effectifs de départ chargés. Le site est en service.'});
 
-// Lancement : garde l'état du moment pour pouvoir y revenir, et les salaires pour les règles de sécurité.
+// Lancement : dépose aussi les salaires, que les règles de sécurité lisent pour contrôler chaque mise.
 export const lancerEncheres=inc=>fb.runTransaction(db,async tx=>{
  const s=await tx.get(ETAT);if(!s.exists())throw new Refus('Les effectifs de départ ne sont pas encore chargés.');
  const X=lireX((await tx.get(ENCH)).data()??null),o=lancer(s.data(),X,inc,horloge());
- ecrireE(tx,o.E);tx.set(LANCE,{E:o.E,at:o.X.at});tx.set(SAL,{p:Object.fromEntries(COUREURS.map(r=>[r[0],r[3]]))});tx.set(ENCH,ecrireX(o.X));
+ ecrireE(tx,o.E);tx.set(SAL,{p:Object.fromEntries(COUREURS.map(r=>[r[0],r[3]]))});tx.set(ENCH,ecrireX(o.X));
  return o.texte;
 });
-// Remise à zéro : effectifs et budgets du lancement, mouvements faits depuis annulés, annulations faites depuis rétablies.
+// Remise à zéro : toutes les enchères disparaissent, les remportées sont annulées et remboursées. Les transferts restent.
 export async function remettreAZero(){
- const cle=E=>JSON.stringify(Object.entries(E.m||{}).sort()),avant=(await fb.getDoc(ETAT)).data(),L=(await fb.getDoc(LANCE)).data();
- if(!L)throw new Refus('Aucun lancement enregistré.');
- const [faits,annules]=await Promise.all([fb.getDocs(fb.query(MVT,fb.where('at','>=',L.at))),fb.getDocs(fb.query(MVT,fb.where('x.at','>=',L.at)))]);
+ const depuis=(await fb.getDoc(ENCH)).data()?.at??0,L=(await fb.getDocs(fb.query(MVT,fb.where('at','>=',depuis)))).docs.map(d=>({...d.data(),id:d.id})).filter(l=>!l.x);
  return fb.runTransaction(db,async tx=>{
-  const s=await tx.get(ETAT),X=(await tx.get(ENCH)).data();
-  if(cle(s.data())!==cle(avant))throw new Refus('Un autre admin vient d’enregistrer un mouvement. Recommence.');
-  const x=qui();ecrireE(tx,L.E);tx.set(ENCH,{on:false,inc:true,at:0,l:{},e:{},g:{},d:X?.d??null,zero:x.at});
-  for(const d of faits.docs)if(!d.data().x)tx.update(d.ref,{x});
-  for(const d of annules.docs)if(d.data().at<L.at)tx.update(d.ref,{x:fb.deleteField()});
-  return'Remise à zéro faite : effectifs et budgets sont revenus à l’état du lancement.';
+  const s=await tx.get(ETAT),X=(await tx.get(ENCH)).data(),o=sansEncheres(s.data(),X,L),x=qui();
+  ecrireE(tx,o.E);tx.set(ENCH,{on:false,inc:true,at:0,l:{},e:{},g:{},d:X?.d??null});
+  for(const id of o.ids)tx.update(fb.doc(MVT,id),{x});
+  return'Remise à zéro faite : toutes les enchères sont effacées et remboursées.';
  });
 }
 // Mise d'un manager : une seule écriture, sans relecture. Le serveur la contrôle avec firestore.rules et la refuse si une autre est passée avant.

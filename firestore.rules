@@ -21,8 +21,7 @@ service cloud.firestore {
       allow create, update: if admin() && memes(request.resource.data,
         getAfter(/databases/$(database)/documents/public/effectifs).data);
     }
-    // État au lancement des enchères, pour la remise à zéro, et salaires lus par les règles ci-dessous.
-    match /prive/lancement { allow read, write: if admin(); }
+    // Salaires déposés au lancement des enchères, lus par les règles ci-dessous.
     match /prive/salaires { allow read, write: if admin(); }
 
     // Comptes : chacun s'inscrit en se connectant, sans aucun droit. Un admin en fait un manager titulaire et le relie à une équipe.
@@ -110,10 +109,9 @@ service cloud.firestore {
     match /mouvements/{id} {
       allow read: if admin();
       allow create: if admin() && request.resource.data.mail == moi();
-      allow update: if admin()
+      allow update: if admin() && !('x' in resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['x'])
-        // La remise à zéro des enchères rétablit aussi les mouvements annulés depuis le lancement.
-        && (!('x' in request.resource.data) || !('x' in resource.data) && request.resource.data.x.mail == moi());
+        && request.resource.data.x.mail == moi();
     }
     // Liste des admins : gérée par le propriétaire.
     match /admins/{mail} {

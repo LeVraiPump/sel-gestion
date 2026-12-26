@@ -30,11 +30,11 @@ const chef=await page();await creer(chef,'chef@x.fr','suivi');await chef.waitFor
 const v=await page(tel);await v.goto(U+'#encheres');await attend('visiteur avant lancement',()=>txt(v,'#e-etat'),/pas encore lancées/);
 const pump=await page(tel),max=await page();await creer(pump,'pump@x.fr');await creer(max,'max@x.fr');await attend('compte en attente',()=>txt(pump,'#e-attend'),/manager titulaire/);
 // Comptes et lancement
-await chef.click('#n3');await chef.click('#e-admin>summary');await chef.waitForSelector('#g-comptes select[data-m="max@x.fr"]');
-await chef.selectOption('#g-comptes select[data-m="pump@x.fr"]',{label:'Titulaire : Pump'});await toast(chef,'manager nommé',/titulaire de Pump/);await chef.selectOption('#g-comptes select[data-m="max@x.fr"]',{label:'Titulaire : Max'});await toast(chef,'second manager',/titulaire de Max/);
-await chef.fill('#g-m','leo@x.fr');await chef.selectOption('#g-t',{label:'Leo'});await chef.click('#g-ajout button');await toast(chef,'manager ajouté à l’avance',/leo@x.fr est manager/);
+await chef.waitForSelector('#g-comptes select[data-m="max@x.fr"]');
+await chef.selectOption('#g-comptes select[data-m="pump@x.fr"]',{label:'Titulaire : Pump'});await attend('manager nommé',()=>txt(chef,'#msg'),/titulaire de Pump/);await chef.selectOption('#g-comptes select[data-m="max@x.fr"]',{label:'Titulaire : Max'});await attend('second manager',()=>txt(chef,'#msg'),/titulaire de Max/);
+await chef.fill('#g-m','leo@x.fr');await chef.selectOption('#g-t',{label:'Leo'});await chef.click('#g-ajout button');await attend('manager ajouté à l’avance',()=>txt(chef,'#msg'),/leo@x.fr est manager/);
 await attend('accès ouvert tout seul',()=>txt(pump,'#e-cot'),/^Pump/);await chef.screenshot({path:SORTIE+'/admin.png',fullPage:true});
-await chef.click('#g-lancer');await accord(chef);await toast(chef,'lancement',/sont lancées/);await patch('prive/lancement',['at'],{at:V(Date.now()-100*H)});await attend('ouvert en direct',()=>txt(pump,'#e-etat'),/Enchères ouvertes/);
+await chef.click('#n3');await chef.click('#e-admin>summary');await chef.click('#g-lancer');await accord(chef);await toast(chef,'lancement',/sont lancées/);await patch('public/encheres',['at'],{at:V(Date.now()-100*H)});await attend('ouvert en direct',()=>txt(pump,'#e-etat'),/Enchères ouvertes/);
 await attend('mise max de départ',()=>txt(pump,'#e-moi'),/100 000 €.*0 €.*19 \/ 30/);
 // Mise, surenchère
 ok('connexion repliée',!await pump.isVisible('#compte'));await pump.screenshot({path:SORTIE+'/accueil.png'});await liste(pump,'libres');await pump.screenshot({path:SORTIE+'/libres.png'});await ouvre(pump,A);await pump.screenshot({path:SORTIE+'/fiche.png'});ok('prix proposé',await pump.inputValue('#f-m')==='4 000'.replace(' ',' ')||/4.000/.test(await pump.inputValue('#f-m')));
@@ -42,7 +42,7 @@ await pump.fill('#f-m','3000');await attend('sous le minimum',()=>txt(pump,'#f-n
 await pump.fill('#f-m','200000');await attend('au-dessus du budget',()=>txt(pump,'#f-non'),/mise maximum est de 100 000/);
 await pump.fill('#f-m','40000');await pump.click('#f-ok');await attend('grosse mise à confirmer',()=>txt(pump,'#f-ok'),/Confirmer 40 000/);await pump.fill('#f-m','4000');
 let t0=Date.now();await pump.click('#f-ok');await toast(pump,'enchère ouverte',/en tête sur .* à 4 000 €/);console.log('     durée d’une mise',Date.now()-t0,'ms');
-await liste(max,'cours');await max.screenshot({path:SORTIE+'/pc.png'});await attend('visible chez les autres',()=>rangee(max,A),/4 000 (24 h 00|23 h 59) Pump/);await attend('engagé',()=>txt(pump,'#e-moi'),/4 000 €.*20 \/ 30/);
+await v.goto(U+'#coureurs');await v.fill('#c-q',nom(A));await attend('liste : aux enchères',()=>txt(v,'#c-tb'),/Aux enchères/);await v.goto(U+'#encheres');await liste(max,'cours');await max.screenshot({path:SORTIE+'/pc.png'});await attend('visible chez les autres',()=>rangee(max,A),/4 000 (24 h 00|23 h 59) Pump/);await attend('engagé',()=>txt(pump,'#e-moi'),/4 000 €.*20 \/ 30/);
 await liste(pump,'miennes');await ouvre(pump,A);ok('pas de surenchère sur soi',!await pump.isVisible('#f-form')&&/en tête/.test(await txt(pump,'#f-info')));await pump.click('#f-x');
 await ouvre(max,A);await max.keyboard.press('Enter');await toast(max,'surenchère au clavier',/en tête sur .* 4 500/);await toast(pump,'prévenu',/Max passe devant toi/);await attend('pastille',()=>txt(pump,'#n3 i'),/1/);
 await attend('argent libéré',()=>txt(pump,'#e-moi'),/0 €.*19 \/ 30/);await pump.screenshot({path:SORTIE+'/miennes.png'});
@@ -58,10 +58,10 @@ await ouvre(pump.url()?max:max,A).catch(()=>{});await max.keyboard.press('Escape
 // Fin du délai : B gagné par Pump, 1 saison par défaut ; A gagné par Max, 2 saisons
 await chef.close();await vieillir(id(B),25);await vieillir(id(A),25);
 await attend('choix du contrat affiché',()=>txt(pump,'#e-choix'),/est à toi !.*(22 h 59|23 h 00).*1 saison.*2 saisons/);await pump.screenshot({path:SORTIE+'/choix.png'});
-await v.goto(U+'#effectifs');await attend('déduit sans admin connecté',()=>txt(v,'#rb'),/Budget total 96 000 € · 20 coureurs/);
+await v.goto(U+'#effectifs');await attend('déduit sans admin connecté',()=>txt(v,'#rb'),/Budget total 96 000 € · 19 coureurs/);
 await max.click('#e-choix [data-s="3"]');await attend('2 saisons à confirmer',()=>txt(max,'#e-choix'),/Confirmer : payer 4 000/);await max.click('#e-choix [data-s="3"]');await toast(max,'2 saisons',/signe jusqu’en S17/);
-await attend('salaire déduit en plus',()=>txt(v,'#rb'),/Budget total 89\d \d00 € · 30 coureurs/);
-await vieillir(id(B),49);await attend('sans réponse : choix fermé',()=>pump.locator('.gagne').count().then(String),/^0$/);
+await attend('contrat choisi : dans l’effectif, salaire déduit',()=>txt(v,'#rb'),/Budget total 89\d \d00 € · 30 coureurs/);
+await vieillir(id(B),49);await attend('sans réponse : choix fermé',()=>pump.locator('.gagne').count().then(String),/^0$/);await attend('… et coureur dans l’effectif',()=>txt(v,'#rb'),/Budget total 96 000 € · 20 coureurs/);
 // Un admin revient : tout est versé et inscrit dans l'historique
 const chef2=await page();await chef2.goto(U+'#suivi');await chef2.fill('#a-mail','chef@x.fr');await chef2.fill('#a-mdp','motdepasse1');await chef2.click('#a-entrer');await chef2.waitForSelector('#bord:visible');
 await attend('historique',()=>txt(chef2,'#log'),new RegExp(`Enchères → .*Enchères → `));await attend('versé',async()=>JSON.stringify((await doc('prive/etat')).r[id(B)]),/\["j1",2\]/);ok('2 saisons versées',(await doc('prive/etat')).r[id(A)]?.[1]===3);ok('plus rien d’engagé',JSON.stringify((await doc('public/encheres')).e)===JSON.stringify({j1:{n:0,s:0},j2:{n:0,s:0},j3:{n:0,s:0}})||Object.values((await doc('public/encheres')).e).every(x=>!x.n&&!x.s));
@@ -77,10 +77,10 @@ const m=await page(tel);t0=Date.now();await m.goto(U+'#encheres');await m.waitFo
 const cdp=await m.context().newCDPSession(m);await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
 console.log('     tri par note, téléphone 4× plus lent',await m.evaluate(async()=>{const t=performance.now();document.querySelector('#e-hd [data-c=MON]').click();document.body.offsetHeight;const a=performance.now()-t;await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));return Math.round(a)+' ms, affiché '+Math.round(performance.now()-t)+' ms'}));
 await m.waitForSelector('#e-tb tr:nth-child(300)',{state:'attached'});const o=await m.evaluate(()=>[...document.querySelectorAll('#e-tb tr')].map(r=>+r.children[5].textContent));ok('tri par montagne',o.length===300&&o.every((x,i)=>!i||o[i-1]>=x),o.slice(0,9));
-await m.screenshot({path:SORTIE+'/tri.png'});ok('pas de débordement',await m.evaluate(()=>document.documentElement.scrollWidth)<=390);
+await m.screenshot({path:SORTIE+'/tri.png'});await m.click('#e-dett');await m.fill('#e-mMON','75');ok('filtre par note',await m.evaluate(()=>{const r=[...document.querySelectorAll('#e-tb tr')];return r.length>0&&r.length<300&&r.every(x=>+x.children[5].textContent>=75)}));await m.screenshot({path:SORTIE+'/filtre.png'});await m.click('#e-raz');ok('filtres vidés',/300/.test(await txt(m,'#e-vues [data-v=cours]')));ok('pas de débordement',await m.evaluate(()=>document.documentElement.scrollWidth)<=390);
 for(const k of Object.keys(l).slice(0,250))l[k].at=new Date(Date.now()-60*H);await patch('public/encheres',['l'],{l:V(l)});t0=Date.now();await attend('250 enchères versées d’un coup',async()=>String(Object.keys((await doc('public/encheres')).l).length),/^50$/);console.log('     versement',Date.now()-t0,'ms')}
-await chef2.click('#g-zero');await attend('texte de remise à zéro',()=>txt(chef2,'#o-texte'),/50 enchères en cours et \d+ remportées/);await chef2.screenshot({path:SORTIE+'/zero.png'});await accord(chef2);await toast(chef2,'remise à zéro',/état du lancement/);
-{const e=await doc('prive/etat'),x=await doc('public/encheres');ok('effectifs et budgets du lancement',JSON.stringify(Object.entries(e.r).sort())===JSON.stringify(Object.entries(depart.r).sort())&&e.t.j1.b===100000&&e.t.j2.b===900000&&e.t.j3.b===500000,JSON.stringify(e.t));ok('enchères vides',!Object.keys(x.l).length&&!x.on);const M=[];let s='';do{const r=await(await fetch(FS+'mouvements?pageSize=100&pageToken='+s,own)).json();M.push(...r.documents||[]);s=r.nextPageToken||''}while(s);ok('tous les mouvements annulés',M.length>250&&M.every(d=>d.fields.x),M.length)}
+await chef2.click('#g-zero');await attend('texte de remise à zéro',()=>txt(chef2,'#o-texte'),/50 enchères en cours et \d+ remportées/);await chef2.screenshot({path:SORTIE+'/zero.png'});await accord(chef2);await toast(chef2,'remise à zéro',/toutes les enchères sont effacées/);
+{const e=await doc('prive/etat'),x=await doc('public/encheres');const att={...depart.r,[pas[0]]:['j3',depart.r[pas[0]][1]]};ok('enchères annulées, transfert gardé',JSON.stringify(Object.entries(e.r).sort())===JSON.stringify(Object.entries(att).sort())&&e.t.j1.b===101000&&e.t.j2.b===900000&&e.t.j3.b===499000,JSON.stringify(e.t));ok('enchères vides',!Object.keys(x.l).length&&!x.on);const M=[];let s='';do{const r=await(await fetch(FS+'mouvements?pageSize=100&pageToken='+s,own)).json();M.push(...r.documents||[]);s=r.nextPageToken||''}while(s);ok('historique : seul le transfert reste',M.length>250&&M.filter(d=>!d.fields.x).length===1,M.filter(d=>!d.fields.x).length)}
 await attend('joueurs prévenus',()=>txt(pump,'#e-etat'),/pas encore lancées/);
 }catch(e){console.log('ARRÊT',e.stack.slice(0,900));bad++}
 console.log(bad?bad+' problème(s)':'TOUT PASSE');await b.close();process.exit(bad?1:0);

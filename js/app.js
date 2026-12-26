@@ -1,5 +1,5 @@
 import {$,say} from './commun.js';
-import './coureurs.js';
+import {situer} from './coureurs.js';
 import {effectifs,auClic} from './effectifs.js';
 import {avecGagnes,echeance,aSolder} from './regles-encheres.js';
 import {depuisPublic,vuePublique} from './regles.js';
@@ -7,7 +7,7 @@ import * as base from './base.js';
 const VUES={'#coureurs':['v0','n0'],'#effectifs':['v2','n2'],'#encheres':['v3','n3'],'#suivi':['v1','n1']};
 let apres=()=>{};
 function vue(){
- const h=VUES[location.hash]?location.hash:'#coureurs';for(const [k,[v,n]] of Object.entries(VUES)){$(v).hidden=k!==h;$(n).toggleAttribute('aria-current',k===h)}$('toast').hidden=true;
+ const h=VUES[location.hash]?location.hash:'#encheres';for(const [k,[v,n]] of Object.entries(VUES)){$(v).hidden=k!==h;$(n).toggleAttribute('aria-current',k===h)}$('toast').hidden=true;
  // Un seul bloc de connexion, affiché dans l'onglet qui en a besoin.
  if(h==='#encheres')$('e-acces').append($('acces'));else $('v1').prepend($('acces'));
  for(const d of document.querySelectorAll('dialog[open]'))d.close();apres();
@@ -21,10 +21,10 @@ else{
  const completer=()=>{if(admin&&P&&!P.b)base.agir(E=>({E})).catch(()=>{})};
  // Verse dans les effectifs les enchères terminées. En cas d'échec, nouvel essai au plus tôt une minute après.
  const verser=()=>{if(!admin||!aSolder(X,base.horloge())||Date.now()<verse)return;verse=Date.now()+60000;base.agir(E=>({E})).then(()=>{verse=0},()=>{})};
- const accueil=Promise.all([import('./acces.js'),import('./suivi.js'),import('./encheres.js'),import('./encheres-admin.js')]);
+ const accueil=Promise.all([import('./acces.js'),import('./suivi.js'),import('./encheres.js'),import('./encheres-admin.js'),import('./managers.js')]);
  const montrer=async()=>{
-  const n=base.horloge(),E=P&&depuisPublic(P);effectifs(E&&X?vuePublique(avecGagnes(E,X,n)):P);
-  const [,suivi,ench,panneau]=await accueil;ench.donnees(P,X);panneau.etat(E,X);suivi.encheres(X);verser();
+  const n=base.horloge(),E=P&&depuisPublic(P);const V=E&&avecGagnes(E,X,n);effectifs(E&&X?vuePublique(V):P);situer(V,X);
+  const [,suivi,ench,panneau,managers]=await accueil;managers.etat(E);ench.donnees(P,X);panneau.etat(E,X);suivi.encheres(X);verser();
   // Rien n'arrive du serveur quand un délai se termine : l'écran se met à jour tout seul à l'heure dite.
   clearTimeout(minuteur);const d=echeance(X,n)-base.horloge();minuteur=setTimeout(montrer,Math.min(Math.max(d+50,250),36e5));
  };
@@ -32,13 +32,13 @@ else{
  base.suivrePublic(p=>{clearTimeout(lent);P=p;montrer();completer();if(!p)$('v2msg').textContent=$('e-etat').textContent='Les effectifs seront bientôt en ligne.'},()=>{clearTimeout(lent);$('v2msg').textContent='Les effectifs ne sont pas accessibles pour le moment. Recharge la page.'});
  // Refusé tant que les nouvelles règles ne sont pas publiées dans Firebase : le site marche alors comme avant les enchères.
  base.suivreEncheres(x=>{X=x;montrer()},()=>{});
- const [{afficherAcces},suivi,ench,panneau]=await accueil;
+ const [{afficherAcces},suivi,ench,panneau,managers]=await accueil;
  apres=ench.chronos;vue();
  let avant='',compte=null,mail='';
  base.session(s=>{
   const cle=JSON.stringify(s);if(cle===avant)return;avant=cle;
   $('a-attente').hidden=true;afficherAcces(s);const ok=admin=s.etat==='admin';say('');completer();verser();
-  if(ok)suivi.ouvrir(s);else suivi.fermer();panneau.activer(ok);
+  if(ok)suivi.ouvrir(s);else suivi.fermer();panneau.activer(ok);managers.activer(ok);
   const m=ok||s.etat==='refuse'?s.mail:'';if(m!==mail){mail=m;compte?.();compte=null;ench.compte(m?{}:null);if(m)compte=base.suivreCompte(m,c=>{ench.compte(c||{})})}
   auClic(ok?r=>{location.hash='suivi';vue();suivi.viser(r)}:null);
  },()=>say('La connexion aux données partagées est coupée. Recharge la page.',1));

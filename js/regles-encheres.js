@@ -6,7 +6,7 @@
 // Rien ne tourne sur un serveur : une enchère est gagnée dès que l'heure est passée, même si personne n'a le site ouvert.
 // Les écrans la comptent aussitôt (avecGagnes), et le premier admin connecté l'enregistre dans l'effectif (solder).
 import {parId,nom,eur} from './commun.js';
-import {Refus,EFFECTIF_MAX,S_MAX,fin,equipe} from './regles.js';
+import {Refus,EFFECTIF_MAX,S_MAX,fin,equipe,annuler,annulable} from './regles.js';
 const no=m=>{throw new Refus(m)};
 export const JOUR=864e5,PAS=500,SAISON=2;
 export const salaire=i=>parId.get(String(i))[3];
@@ -49,15 +49,16 @@ export function verifierDuree(E,X,t,i,s,now){
 }
 
 // Effectifs et budgets tels qu'ils sont à cette heure, avec les enchères gagnées pas encore versées.
+// L'argent part dès la fin de l'enchère ; le coureur rejoint l'effectif quand la durée de son contrat est fixée.
 export function avecGagnes(E,X,now){
  const G=Object.entries(X?.l||{}).filter(([i,l])=>phase(l,now)!=='cours'&&!E.r[i]&&E.t[l.t]);if(!G.length)return E;
  const N={...E,r:{...E.r},t:{...E.t}};
- for(const [i,l] of G){N.r[i]=[l.t,l.s||SAISON];N.t[l.t]={...N.t[l.t],b:(N.t[l.t].b??0)-total(X,i,l)}}
+ for(const [i,l] of G){if(phase(l,now)==='fini')N.r[i]=[l.t,l.s||SAISON];N.t[l.t]={...N.t[l.t],b:(N.t[l.t].b??0)-total(X,i,l)}}
  return N;
 }
-// Engagements des seules enchères en cours : à utiliser avec avecGagnes, qui compte déjà les autres.
+// Engagements à ajouter à avecGagnes : enchères en cours, et places des coureurs gagnés dont le contrat reste à choisir (déjà payés).
 export function engages(X,now){
- const e={};for(const [i,l] of Object.entries(X?.l||{}))if(phase(l,now)==='cours'){const x=e[l.t]??={n:0,s:0};x.n++;x.s+=cout(X,i,l.m)}
+ const e={};for(const [i,l] of Object.entries(X?.l||{})){const f=phase(l,now);if(f==='fini')continue;const x=e[l.t]??={n:0,s:0};x.n++;if(f==='cours')x.s+=cout(X,i,l.m)}
  return e;
 }
 export const gagneNonVerse=(X,t,now)=>Object.entries(X?.l||{}).reduce((a,[i,l])=>l.t===t&&phase(l,now)!=='cours'?a+total(X,i,l):a,0);
@@ -104,4 +105,14 @@ export function retirerMise(E,X,i,now){
  }
  return{E,X:N,texte:`Mise de ${de} retirée : ${nom(i)} est de nouveau disponible.`};
 }
-export const duree=s=>s===S_MAX?`2 saisons, fin ${fin(s)}`:`1 saison, fin ${fin(s)}`;
+// Remise à zéro : annule les enchères remportées, et rien d'autre. Un transfert reste en place, sauf s'il porte sur un coureur
+// gagné aux enchères (ou sur un coureur échangé contre lui, puis rebougé) : il n'a plus d'objet et s'annule avec l'enchère.
+// L = mouvements non annulés depuis le lancement. Renvoie l'état et les identifiants des mouvements annulés.
+export function sansEncheres(E,X,L){
+ const M=new Map(L.map(l=>[l.id,l])),S=new Set(L.filter(l=>l.k==='enchere').map(l=>l.id)),recommencer=()=>no('Un autre admin vient d’enregistrer un mouvement. Recommence.');
+ for(const i of Object.keys(X?.g||{}))if(!L.some(l=>l.k==='enchere'&&l.r===i))recommencer();
+ for(const id of S){const l=M.get(id);for(const i of[l.r,l.r2])if(i)for(let k=E.m[i];k!==id;){const x=M.get(k);if(!x)recommencer();S.add(k);k=x.r===i?x.a:x.a2}}
+ const ids=[...S];
+ while(S.size){const l=[...S].map(k=>M.get(k)).find(l=>annulable(E,l));if(!l)recommencer();E=annuler(E,l).E;S.delete(l.id)}
+ return{E,ids};
+}
