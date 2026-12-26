@@ -4,7 +4,7 @@ import {equipe} from './regles.js';
 import {faire} from './actions.js';
 import {ouvrir,supprimer,retirerMise,phase} from './regles-encheres.js';
 import * as base from './base.js';
-import {actuel,droits} from './encheres.js';
+import {actuel,droits,fermer} from './encheres.js';
 let E=null,X=null;
 export function activer(ok){$('e-admin').hidden=!ok;droits(ok);if(ok)draw()}
 export function etat(e,x){E=e;X=x;if(!$('e-admin').hidden)draw()}
@@ -24,5 +24,5 @@ $('g-zero').addEventListener('click',async()=>{
  const n=Object.values(X.l).filter(l=>phase(l,base.horloge())==='cours').length,g=Object.keys(X.l).length-n+Object.keys(X.g).length;
  if(await demander('Tout annuler et remettre à zéro ?',`${n} enchère${n>1?'s':''} en cours et ${g} remportée${g>1?'s':''} seront effacées. Les managers sont remboursés et les coureurs remportés redeviennent disponibles. Les transferts sont gardés, sauf ceux d’un coureur remporté pendant ces enchères. Impossible de revenir en arrière.`,'Tout remettre à zéro'))faire(base.remettreAZero);
 });
-$('f-suppr').addEventListener('click',async()=>{const i=actuel();if(await demander(`Supprimer l’enchère de ${nom(i)} ?`,'Le coureur redevient disponible et l’argent engagé est libéré.','Supprimer'))if(await faire(()=>base.agir((e,_,l,x)=>supprimer(e,x,i))))$('fiche').close()});
-$('f-retirer').addEventListener('click',async()=>{const i=actuel(),x=X.l[i];if(await demander(`Retirer la mise de ${equipe(E,x.t)} ?`,`Sa mise de ${eur(x.m)} est effacée. Le manager précédent reprend la tête, avec un nouveau délai de 24 heures.`,'Retirer la mise'))if(await faire(()=>base.agir((e,_,l,y)=>retirerMise(e,y,i,base.horloge()))))$('fiche').close()});
+$('f-suppr').addEventListener('click',async()=>{const i=actuel();if(await demander(`Supprimer l’enchère de ${nom(i)} ?`,'Le coureur redevient disponible et l’argent engagé est libéré.','Supprimer'))if(await faire(()=>base.agir((e,_,l,x)=>supprimer(e,x,i))))fermer()});
+$('f-retirer').addEventListener('click',async()=>{const i=actuel(),x=X.l[i];if(await demander(`Retirer la mise de ${equipe(E,x.t)} ?`,`Sa mise de ${eur(x.m)} est effacée. Le manager précédent reprend la tête, avec un nouveau délai de 24 heures.`,'Retirer la mise'))if(await faire(()=>base.agir((e,_,l,y)=>retirerMise(e,y,i,base.horloge()))))fermer()});

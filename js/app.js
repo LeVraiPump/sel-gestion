@@ -16,7 +16,7 @@ addEventListener('hashchange',vue);vue();
 if(!base.pret){$('v2msg').textContent='Les effectifs seront bientôt en ligne.';$('a-attente').textContent='L’espace admin sera bientôt en ligne.';$('e-etat').textContent='Les enchères seront bientôt en ligne.'}
 else{
  const lent=setTimeout(()=>{$('v2msg').textContent=$('e-etat').textContent='Les données tardent à arriver. Vérifie ta connexion.'},10000);
- let P=null,X=null,admin=false,minuteur,verse=0;
+ let P=null,X=null,recues=false,admin=false,minuteur,verse=0;
  // Document public enregistré avant l'ajout des budgets : le premier admin connecté le complète.
  const completer=()=>{if(admin&&P&&!P.b)base.agir(E=>({E})).catch(()=>{})};
  // Verse dans les effectifs les enchères terminées. En cas d'échec, nouvel essai au plus tôt une minute après.
@@ -24,14 +24,14 @@ else{
  const accueil=Promise.all([import('./acces.js'),import('./suivi.js'),import('./encheres.js'),import('./encheres-admin.js'),import('./managers.js')]);
  const montrer=async()=>{
   const n=base.horloge(),E=P&&depuisPublic(P);const V=E&&avecGagnes(E,X,n);effectifs(E&&X?vuePublique(V):P);situer(V,X);
-  const [,suivi,ench,panneau,managers]=await accueil;managers.etat(E);ench.donnees(P,X);panneau.etat(E,X);suivi.encheres(X);verser();
+  const [,suivi,ench,panneau,managers]=await accueil;managers.etat(E);ench.donnees(P,X,recues);panneau.etat(E,X);suivi.encheres(X);verser();
   // Rien n'arrive du serveur quand un délai se termine : l'écran se met à jour tout seul à l'heure dite.
   clearTimeout(minuteur);const d=echeance(X,n)-base.horloge();minuteur=setTimeout(montrer,Math.min(Math.max(d+50,250),36e5));
  };
  base.regler().then(()=>{if(X)montrer()});
  base.suivrePublic(p=>{clearTimeout(lent);P=p;montrer();completer();if(!p)$('v2msg').textContent=$('e-etat').textContent='Les effectifs seront bientôt en ligne.'},()=>{clearTimeout(lent);$('v2msg').textContent='Les effectifs ne sont pas accessibles pour le moment. Recharge la page.'});
  // Refusé tant que les nouvelles règles ne sont pas publiées dans Firebase : le site marche alors comme avant les enchères.
- base.suivreEncheres(x=>{X=x;montrer()},()=>{});
+ base.suivreEncheres(x=>{X=x;recues=true;montrer()},()=>{recues=true;montrer()});
  const [{afficherAcces},suivi,ench,panneau,managers]=await accueil;
  apres=ench.chronos;vue();
  let avant='',compte=null,mail='';

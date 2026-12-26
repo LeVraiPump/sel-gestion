@@ -23,7 +23,7 @@ const attend=async(l,f,re)=>{let t;for(let k=0;k<60;k++){try{t=await f()}catch(e
 const txt=(p,s)=>p.locator(s).innerText({timeout:1000}).then(t=>t.replace(/\s/g,' ')),toast=(p,l,re)=>attend(l,()=>txt(p,'#toast'),re);
 const oob=async m=>(await(await fetch(AU+`emulator/v1/projects/${P}/oobCodes`,own)).json()).oobCodes.filter(o=>o.email===m).at(-1);
 const creer=async(p,m,onglet='encheres')=>{await p.goto(U+'#'+onglet);if(onglet==='encheres')await p.click('#e-cot');await p.fill('#a-mail',m);await p.fill('#a-mdp','motdepasse1');await p.click('#a-creer');await p.waitForSelector('#a-verifier:visible');await fetch((await oob(m)).oobLink);await p.click('#a-verifie')};
-const liste=(p,v)=>p.click(`#e-vues [data-v=${v}]`),ouvre=async(p,r)=>{await p.fill('#e-q',nom(r));await p.click(`#e-tn tr[data-r="${id(r)}"] button`);await p.waitForSelector('#fiche[open]')};
+const liste=(p,v)=>p.click(`#e-vues [data-v=${v}]`),ouvre=async(p,r)=>{await p.fill('#e-q','');await p.fill('#e-q',nom(r));await p.click(`#e-tn tr[data-r="${id(r)}"] button`);await p.waitForSelector('#mise:visible')};
 const rangee=(p,r)=>txt(p,`#e-tb tr[data-r="${id(r)}"]`),accord=p=>p.click('#o-oui');
 try{
 const chef=await page();await creer(chef,'chef@x.fr','suivi');await chef.waitForSelector('#depart:visible');fs.writeFileSync(SORTIE+'/depart.json',JSON.stringify(depart));await chef.setInputFiles('#fichier',SORTIE+'/depart.json');await chef.waitForSelector('#bord:visible');
@@ -37,24 +37,24 @@ await attend('accès ouvert tout seul',()=>txt(pump,'#e-cot'),/^Pump/);await che
 await chef.click('#n3');await chef.click('#e-admin>summary');await chef.click('#g-lancer');await accord(chef);await toast(chef,'lancement',/sont lancées/);await patch('public/encheres',['at'],{at:V(Date.now()-100*H)});await attend('ouvert en direct',()=>txt(pump,'#e-etat'),/Enchères ouvertes/);
 await attend('mise max de départ',()=>txt(pump,'#e-moi'),/100 000 €.*0 €.*19 \/ 30/);
 // Mise, surenchère
-ok('connexion repliée',!await pump.isVisible('#compte'));await pump.screenshot({path:SORTIE+'/accueil.png'});await liste(pump,'libres');await pump.screenshot({path:SORTIE+'/libres.png'});await ouvre(pump,A);await pump.screenshot({path:SORTIE+'/fiche.png'});ok('prix proposé',await pump.inputValue('#f-m')==='4 000'.replace(' ',' ')||/4.000/.test(await pump.inputValue('#f-m')));
+ok('ouverture sur les disponibles',await pump.getAttribute('#e-vues [data-v=libres]','aria-pressed')==='true');ok('connexion repliée',!await pump.isVisible('#compte'));await pump.screenshot({path:SORTIE+'/accueil.png'});await liste(pump,'libres');await pump.screenshot({path:SORTIE+'/libres.png'});await liste(pump,'cours');await pump.fill('#e-q','van');await attend('recherche : trouve les disponibles',()=>txt(pump,'#e-vide'),/Disponibles \(\d+\)/);await pump.click('#e-vide button');await attend('… et les montre',()=>txt(pump,'#e-tn'),/van der Poel/);await pump.fill('#e-q','');await pump.waitForTimeout(200);ok('disponibles avec tous les filtres',await pump.locator('#e-tn tr').count()===529);await pump.locator('#e-tn tr button').nth(4).click();await pump.waitForTimeout(150);await pump.screenshot({path:SORTIE+'/fiche.png'});ok('ligne sous le coureur',await pump.evaluate(()=>{const a=document.querySelector('#e-tn .choisi').getBoundingClientRect(),m=document.getElementById('mise').getBoundingClientRect(),n=document.querySelector('#e-tn .sous').nextElementSibling.getBoundingClientRect(),b=document.querySelector('#e-tb .sous').nextElementSibling.getBoundingClientRect();return Math.abs(a.bottom-m.top)<2&&Math.abs(m.bottom-n.top)<2&&Math.abs(n.top-b.top)<1}));await pump.locator('#e-tn tr button').nth(4).click();ok('reclic : la ligne se ferme',await pump.locator('.sous').count()===0);await ouvre(pump,A);ok('prix proposé',await pump.inputValue('#f-m')==='4 000'.replace(' ',' ')||/4.000/.test(await pump.inputValue('#f-m')));
 await pump.fill('#f-m','3000');await attend('sous le minimum',()=>txt(pump,'#f-non'),/minimum est de 4 000/);ok('bouton bloqué',await pump.isDisabled('#f-ok'));await pump.click('#f-min');
 await pump.fill('#f-m','200000');await attend('au-dessus du budget',()=>txt(pump,'#f-non'),/mise maximum est de 100 000/);
 await pump.fill('#f-m','40000');await pump.click('#f-ok');await attend('grosse mise à confirmer',()=>txt(pump,'#f-ok'),/Confirmer 40 000/);await pump.fill('#f-m','4000');
-let t0=Date.now();await pump.click('#f-ok');await toast(pump,'enchère ouverte',/en tête sur .* à 4 000 €/);console.log('     durée d’une mise',Date.now()-t0,'ms');
+let t0=Date.now();await pump.click('#f-ok');await toast(pump,'enchère ouverte',/Enchère ouverte : tu es en tête sur .* à 4 000 €/);ok('on reste sur les disponibles',await pump.getAttribute('#e-vues [data-v=libres]','aria-pressed')==='true'&&await pump.locator('.sous').count()===0);console.log('     durée d’une mise',Date.now()-t0,'ms');
 await v.goto(U+'#coureurs');await v.fill('#c-q',nom(A));await attend('liste : aux enchères',()=>txt(v,'#c-tb'),/Aux enchères/);await v.goto(U+'#encheres');await liste(max,'cours');await max.screenshot({path:SORTIE+'/pc.png'});await attend('visible chez les autres',()=>rangee(max,A),/4 000 (24 h 00|23 h 59) Pump/);await attend('engagé',()=>txt(pump,'#e-moi'),/4 000 €.*20 \/ 30/);
-await liste(pump,'miennes');await ouvre(pump,A);ok('pas de surenchère sur soi',!await pump.isVisible('#f-form')&&/en tête/.test(await txt(pump,'#f-info')));await pump.click('#f-x');
+await liste(pump,'miennes');await ouvre(pump,A);ok('pas de surenchère sur soi',!await pump.isVisible('#f-form')&&/en tête/.test(await txt(pump,'#f-info')));
 await ouvre(max,A);await max.keyboard.press('Enter');await toast(max,'surenchère au clavier',/en tête sur .* 4 500/);await toast(pump,'prévenu',/Max passe devant toi/);await attend('pastille',()=>txt(pump,'#n3 i'),/1/);
 await attend('argent libéré',()=>txt(pump,'#e-moi'),/0 €.*19 \/ 30/);await pump.screenshot({path:SORTIE+'/miennes.png'});
 // 30 coureurs : Max en a 29 + 1 enchère
-await liste(max,'libres');await ouvre(max,B);await attend('effectif complet',()=>txt(max,'#f-non'),/Effectif complet : 29/);await max.click('#f-x');
+await liste(max,'libres');await ouvre(max,B);await attend('effectif complet',()=>txt(max,'#f-non'),/Effectif complet : 29/);
 // Enchère qui bouge pendant qu'on regarde
 await max.fill('#e-q','');await ouvre(pump,A);await patch('public/encheres',[`l.\`${id(A)}\`.m`,'e.j2.s'],{l:V({[id(A)]:{m:6000}}),e:V({j2:{s:6000}})});await attend('dépassé pendant la saisie',()=>txt(pump,'#f-non'),/minimum est de 6 500/);await pump.click('#f-min');await pump.click('#f-ok');await toast(pump,'reprise',/en tête .* 6 500/);
 // Sans réseau
 await liste(pump,'libres');await ouvre(pump,B);await pump.context().setOffline(true);await pump.click('#f-ok');await attend('hors ligne',()=>txt(pump,'#f-err'),/Pas de connexion/);await pump.context().setOffline(false);await pump.click('#f-ok');await toast(pump,'deuxième coureur',/en tête/);
 // Admin : retirer une mise
 await liste(chef,'cours');await ouvre(chef,A);await chef.click('#f-retirer');await accord(chef);await toast(chef,'mise retirée',/Max reprend la tête .* 6 000|Max reprend la tête .* 4 500/);
-await ouvre(pump.url()?max:max,A).catch(()=>{});await max.keyboard.press('Escape');
+
 // Fin du délai : B gagné par Pump, 1 saison par défaut ; A gagné par Max, 2 saisons
 await chef.close();await vieillir(id(B),25);await vieillir(id(A),25);
 await attend('choix du contrat affiché',()=>txt(pump,'#e-choix'),/est à toi !.*(22 h 59|23 h 00).*1 saison.*2 saisons/);await pump.screenshot({path:SORTIE+'/choix.png'});
@@ -70,7 +70,7 @@ await liste(v.url()&&max,'finies');await attend('liste des remportées',()=>txt(
 const li=chef2.locator('#log li',{hasText:nom(B)}).locator('button');await li.click();await li.click();await attend('victoire annulée',()=>txt(chef2,'#msg'),/de nouveau sans équipe, 4 000 € rendus à Pump/);
 await chef2.fill('#q',nom(COUREURS.find(r=>id(r)===pas[0])));await chef2.click('#sug button >> nth=0');await chef2.selectOption('#to',{label:'Leo'});await chef2.fill('#amt','1000');await chef2.click('#go');await attend('transfert pendant les enchères',()=>txt(chef2,'#msg'),/Pump → Leo/);
 await liste(pump,'libres');await ouvre(pump,C);await pump.click('#f-ok');await toast(pump,'encore une',/en tête/);
-await chef2.click('#n3');await chef2.click('#e-admin>summary');await chef2.click('#g-clore');await accord(chef2);await toast(chef2,'clôture',/clôturées/);await pump.fill('#e-q','');await ouvre(pump,X1);ok('plus d’ouverture',!await pump.isVisible('#f-form'));await pump.click('#f-x');await chef2.click('#g-rouvrir');await toast(chef2,'réouverture',/rouvertes/);
+await chef2.click('#n3');await chef2.click('#e-admin>summary');await chef2.click('#g-clore');await accord(chef2);await toast(chef2,'clôture',/clôturées/);await pump.fill('#e-q','');await ouvre(pump,X1);ok('plus d’ouverture',!await pump.isVisible('#f-form'));await chef2.click('#g-rouvrir');await toast(chef2,'réouverture',/rouvertes/);
 // Charge : 300 enchères, 250 à verser d'un coup, puis remise à zéro
 {const L=libres.slice(20,320),l={};L.forEach((r,k)=>l[id(r)]={t:'j3',m:r[3],at:new Date(Date.now()-(k%23)*H-6e5),p:{j3:r[3],...(k%5?{}:{j1:r[3]-500})}});await patch('public/encheres',['l'],{l:V(l)});
 const m=await page(tel);t0=Date.now();await m.goto(U+'#encheres');await m.waitForSelector('#e-tb tr:nth-child(300)',{state:'attached'});console.log('     ouverture avec 300 enchères',Date.now()-t0,'ms');

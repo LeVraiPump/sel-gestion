@@ -5,7 +5,7 @@ import {Refus,EFFECTIF_MAX,S_MAX,depuisPublic,equipe,fin} from './regles.js';
 import {JOUR,PAS,SAISON,salaire,phase,finEnchere,finChoix,cout,miseMin,miseMax,situation,disponible,verifierMise,verifierDuree} from './regles-encheres.js';
 import * as base from './base.js';
 const cles=new Map(COUREURS.map(r=>[String(r[0]),plain(r[1])])),IDS=[...cles.keys()],KEY='encheres-v1',f0=v=>v.toLocaleString('fr-FR');
-let E=null,X=null,moi=null,admin=null,vue='cours',sorts={},r0=null,sure=false,lignes=new Map,ordre='',tete='',avant=null;
+let recues=false,choisie=false,E=null,X=null,moi=null,admin=null,vue='cours',sorts={},r0=null,sure=false,lignes=new Map,ordre='',tete='',avant=null;
 const MINS=[['AVG','Moyenne générale',2],...NOTES.map(([k,n],j)=>[k,n,j+4]),['FT','Focus Tour',18],['FC','Focus classique',19]];
 const now=base.horloge,t=()=>moi?.titulaire&&E?.t[moi.t]?moi.t:'';
 
@@ -18,8 +18,8 @@ const ENCOURS=[NOM,['mise','Mise',i=>X.l[i].m,i=>`<td class="mise">${f0(X.l[i].m
 const l=x=>x.t===t()?'Toi':esc(equipe(E,x.t));
 const VUES={
  cours:{n:'En cours',C:ENCOURS,tri:[['temps',1]],ids:()=>Object.keys(X?.l||{}).filter(i=>phase(X.l[i],now())==='cours'),vide:'Aucune enchère en cours. Ouvre « Disponibles » pour en lancer une.'},
+ libres:{n:'Disponibles',C:[NOM,['prix','Prix',salaire,i=>`<td class="mise">${f0(salaire(i))}</td>`,74,'Mise minimum : le salaire annuel',1],...NOTE,['s2','Salaire 2 saisons',i=>2*salaire(i),i=>`<td>${f0(2*salaire(i))}</td>`,84],['vq','Vainqueur enchère',i=>parId.get(i)[20]||'',i=>`<td>${esc(parId.get(i)[20]||'–')}</td>`,140,'Dernière enchère connue sur PCM Multi',1],['ve','Enchère',i=>parId.get(i)[21]||0,i=>`<td>${parId.get(i)[21]?f0(parId.get(i)[21]):'–'}</td>`,72,'Montant de cette enchère']],tri:[['AVG',-1],['nom',1]],ids:()=>E?IDS.filter(i=>disponible(E,X,i)):[],vide:'Aucun coureur disponible.'},
  miennes:{n:'Mes enchères',C:ENCOURS,tri:[['temps',1]],ids:()=>t()?Object.keys(X?.l||{}).filter(i=>phase(X.l[i],now())==='cours'&&X.l[i].p?.[t()]):[],vide:'Tu n’as misé sur aucune enchère en cours.'},
- libres:{n:'Disponibles',C:[NOM,['prix','Prix',salaire,i=>`<td class="mise">${f0(salaire(i))}</td>`,74,'Mise minimum : le salaire annuel',1],...NOTE],tri:[['AVG',-1],['nom',1]],ids:()=>E?IDS.filter(i=>disponible(E,X,i)):[],vide:'Aucun coureur disponible.'},
  finies:{n:'Remportées',C:[NOM,['paye','Payé',i=>gagne(i).p,i=>`<td class="mise">${f0(gagne(i).p)}</td>`,74,'Total payé, contrat compris',-1],['a','Équipe',i=>equipe(E,gagne(i).t),i=>`<td class="qui">${l(gagne(i))}</td>`,112,'',1],['fin','Contrat',i=>gagne(i).s||SAISON,i=>`<td>${gagne(i).s?`<span class="end s${gagne(i).s}">${fin(gagne(i).s)}</span>`:'en attente'}</td>`,76,'Fin de contrat',1],...NOTE],tri:[['quand',-1]],ids:()=>[...Object.keys(X?.l||{}).filter(i=>phase(X.l[i],now())!=='cours'),...Object.keys(X?.g||{}).filter(i=>!X.l[i])],vide:'Aucune enchère remportée pour l’instant.'}
 };
 const gagne=i=>{const x=X.l[i];return x?{t:x.t,s:x.s||(phase(x,now())==='fini'?SAISON:0),p:cout(X,i,x.m)+(x.s===S_MAX?salaire(i):0),at:finEnchere(x)}:X.g[i]};
@@ -34,14 +34,16 @@ function ranger(L){
  neuf=false;
 }
 // Changement demandé par la personne : liste refaite, et remontée au début si elle était plus bas.
-function refaire(){neuf=true;ordre='';draw();if($('e-g').getBoundingClientRect().top<0)$('e-g').scrollIntoView()}
+function refaire(){r0=null;neuf=true;ordre='';draw();if($('e-g').getBoundingClientRect().top<0)$('e-g').scrollIntoView()}
 // Rendu : une ligne n'est réécrite que si son contenu a changé, et n'est déplacée que si l'ordre a changé.
 function draw(){
+ // Tant que rien n'est en cours, l'onglet s'ouvre sur les coureurs disponibles.
+ if(!choisie&&E&&recues){choisie=true;if(!VUES.cours.ids().length)vue='libres'}
  const pret=!!E,V=VUES[vue],C=V.C;$('e-corps').hidden=!pret;if(!pret)return;
  const S=tri(),q=plain($('e-q').value).split(/\s+/).filter(Boolean),pr=PROFILS[$('e-profil').value],K=NOTES.map(n=>n[0]),px=$('e-px').value,mins=MINS.filter(m=>$('e-m'+m[0]).value!=='').map(m=>[m[2],+$('e-m'+m[0]).value]),nf=mins.length+(px!==''?1:0);
- for(const e of $('e-mins').querySelectorAll('input,select'))e.classList.toggle('on',e.value!=='');$('e-dett').textContent=`Notes minimales${nf?` (${nf})`:''}`;
+ for(const e of $('e-mins').querySelectorAll('input,select'))e.classList.toggle('on',e.value!=='');$('e-dett').textContent=`Filtres${nf?` (${nf})`:''}`;
  const val=(i,k)=>k==='quand'?gagne(i).at:C.find(c=>c[0]===k)[2](i);
- const ids=V.ids().filter(i=>parId.has(i)&&q.every(w=>cles.get(i).includes(w))&&(px===''||salaire(i)<=+px)&&mins.every(([k,v])=>parId.get(i)[k]>=v)&&(!pr||Object.entries(pr).every(([k,v])=>parId.get(i)[K.indexOf(k)+4]>=v)))
+ const passe=i=>parId.has(i)&&q.every(w=>cles.get(i).includes(w))&&(px===''||salaire(i)<=+px)&&mins.every(([k,v])=>parId.get(i)[k]>=v)&&(!pr||Object.entries(pr).every(([k,v])=>parId.get(i)[K.indexOf(k)+4]>=v)),filtre=nf||pr||q.length,ids=V.ids().filter(passe)
   .sort((a,b)=>{for(const[k,d]of S){const x=val(a,k),y=val(b,k),z=typeof x==='string'?x.localeCompare(y,'fr'):x-y;if(z)return z*d}return parId.get(b)[2]-parId.get(a)[2]||nom(a).localeCompare(nom(b),'fr')});
  const h=C.map(([k,n,,,,l,])=>{const on=S[0][0]===k;return`<th class="${on?'on':''}" aria-sort="${on?(S[0][1]>0?'ascending':'descending'):'none'}"><button data-c="${k}" title="${l||n}">${n}${on?(S[0][1]>0?' ↑':' ↓'):''}</button></th>`}),H=vue+h.join('');
  if(tete!==H){tete=H;$('e-hn').innerHTML=h[0];$('e-hd').innerHTML=h.slice(1).join('');const w=C.slice(1).reduce((a,c)=>a+c[4],0);for(const g of $('v3').querySelectorAll('colgroup')){g.innerHTML=C.slice(1).map(c=>`<col style="width:${c[4]}px">`).join('');g.parentNode.style.minWidth=w+'px'}}
@@ -49,12 +51,18 @@ function draw(){
   const html=C.slice(1).map(c=>c[3](i)).join('');let L=lignes.get(i);
   if(!L){const a=document.createElement('tr'),b=document.createElement('tr'),n=esc(nom(i));a.dataset.r=b.dataset.r=i;a.innerHTML=`<td><button title="${n}">${n}</button></td>`;b.setAttribute('aria-label',nom(i));lignes.set(i,L={a,b,h:''})}
   if(L.h!==html){L.b.innerHTML=html;L.h=html}
-  const x=X?.l[i],c=x&&vue!=='finies'?etatDe(x):'';if(L.a.className!==c)L.a.className=c;
+  const x=X?.l[i],c=x&&vue!=='finies'?etatDe(x):'';if(L.c!==c){L.a.className=L.c=c}
  }
- const o=vue+ids.join();if(ordre!==o){ordre=o;const f=document.activeElement?.closest?.('#e-tn tr')?.dataset.r;ranger(ids.map(i=>lignes.get(i)));if(f)$('e-tn').querySelector(`[data-r="${f}"] button`)?.focus({preventScroll:true})}
- $('e-vide').hidden=ids.length>0;$('e-vide').textContent=q.length||pr||nf?'Aucun coureur ne correspond à ta recherche.':V.vide;$('e-g').hidden=!ids.length;
- for(const b of $('e-vues').children){const v=b.dataset.v,n=VUES[v].ids().length;b.hidden=v==='miennes'&&!t();b.setAttribute('aria-pressed',v===vue);const s=`${VUES[v].n} <b>${n}</b>`;if(b.innerHTML!==s)b.innerHTML=s}
- entete();aChoisir();if(r0)fiche();chronos();
+ // Le coureur ouvert a quitté la liste (enchère ouverte par un autre, par exemple) : sa ligne de mise se ferme.
+ if(r0&&!ids.includes(r0))r0=null;if(!r0&&!D.hidden){D.hidden=true;GARAGE.append(D)}
+ for(const[i,L]of lignes)if(L.a.classList.contains('choisi')!==(i===r0)){L.a.classList.toggle('choisi',i===r0);L.b.classList.toggle('choisi',i===r0)}
+ const o=vue+r0+'|'+ids.join();if(ordre!==o){ordre=o;const f=document.activeElement?.closest?.('#e-tn tr')?.dataset.r;const champ=document.activeElement?.closest?.('#mise')&&document.activeElement;ranger(ids.flatMap(i=>i===r0?[lignes.get(i),LM]:[lignes.get(i)]));if(champ?.isConnected)champ.focus({preventScroll:true});if(f)$('e-tn').querySelector(`[data-r="${f}"] button`)?.focus({preventScroll:true})}
+ if(filtre)$('e-dett').textContent+=` · ${ids.length} coureur${ids.length>1?'s':''}`;
+ if(r0){if(D.hidden){LM.a.firstChild.append(D);D.hidden=false}panneau()}
+ $('e-vide').hidden=ids.length>0;const ailleurs=!ids.length&&filtre?Object.keys(VUES).map(v=>[v,VUES[v].ids().filter(passe).length]).filter(x=>x[1]):[];
+ const vide=!filtre?esc(V.vide):ailleurs.length?`Rien dans « ${V.n} » pour cette recherche, mais il y a des coureurs ailleurs : ${ailleurs.map(([v,n])=>`<button data-v="${v}">${VUES[v].n} (${n})</button>`).join(' ')}`:'Aucun coureur ne correspond à ta recherche.';if($('e-vide').dataset.h!==vide)$('e-vide').innerHTML=$('e-vide').dataset.h=vide;$('e-g').hidden=!ids.length;
+ for(const b of $('e-vues').children){const v=b.dataset.v,n=VUES[v].ids().filter(passe).length;b.hidden=v==='miennes'&&!t();b.setAttribute('aria-pressed',v===vue);const s=`${VUES[v].n} <b>${n}</b>`;if(b.innerHTML!==s)b.innerHTML=s}
+ entete();aChoisir();chronos();
 }
 let acces='';
 function entete(){
@@ -84,48 +92,43 @@ $('e-choix').addEventListener('click',async e=>{
 });
 const erreur=e=>e instanceof Refus?e.message:e?.code==='permission-denied'?'Refusé par le serveur : la situation vient de changer. Vérifie la mise et réessaie.':'Envoi impossible pour le moment. Vérifie ta connexion, puis réessaie.';
 
-// Fiche d'un coureur : notes, enchère en cours et mise.
-const D=$('fiche');
-export function montrer(i){r0=i;sure=false;$('f-err').textContent='';$('f-m').value='';D.dataset.neuf='1';fiche();chronos();D.showModal();if(matchMedia('(pointer:fine)').matches&&!$('f-form').hidden)$('f-m').select()}
-const fermerFiche=()=>D.close();
-D.addEventListener('close',()=>{r0=null});
-D.addEventListener('click',e=>{if(e.target===D)fermerFiche()});
-$('f-x').addEventListener('click',fermerFiche);
+// Ligne de mise, ouverte sous le coureur touché : une ligne vide de même hauteur dans chaque tableau, et le panneau posé par-dessus.
+const D=$('mise'),LM=(()=>{const a=document.createElement('tr'),b=document.createElement('tr');a.className=b.className='sous';a.innerHTML='<td></td>';b.innerHTML='<td colspan="30"></td>';return{a,b}})(),GARAGE=D.parentNode;D.hidden=true;
+new ResizeObserver(()=>$('e-g').style.setProperty('--hm',D.offsetHeight+'px')).observe(D);
+new ResizeObserver(()=>$('e-g').style.setProperty('--lg',$('e-g').clientWidth+'px')).observe($('e-g'));
+function basculer(i){if(r0===i)return fermer();r0=i;sure=false;$('f-err').textContent='';$('f-m').value='';D.dataset.neuf='1';D.setAttribute('aria-label','Miser sur '+nom(i));draw();if(matchMedia('(pointer:fine)').matches&&!$('f-form').hidden)$('f-m').select();D.scrollIntoView({block:'nearest'})}
+export function fermer(){r0=null;draw()}
 const saisie=()=>+$('f-m').value.replace(/[\s€.]/g,'')||0;
-function fiche(){
- const i=r0,p=parId.get(i),x=X?.l[i],ph=x?phase(x,now()):'',k=t(),lance=X&&(X.on||x);
- $('f-nom').textContent=p[1];
- const h=`<span class="${teinte(p[2])}"><small>AVG</small>${p[2]}</span>`+NOTES.map(([n,l],j)=>`<span class="${teinte(p[j+4])}" title="${l}"><small>${n}</small>${p[j+4]}</span>`).join('')+`<span><small>Tour</small>${pastille(p[18])}</span><span><small>Class.</small>${pastille(p[19])}</span>`;
- if($('f-notes').innerHTML!==h)$('f-notes').innerHTML=h;
+function panneau(){
+ const i=r0,x=X?.l[i],ph=x?phase(x,now()):'',k=t(),lance=X&&(X.on||x);
  const pris=E.r[i],g=ph&&ph!=='cours';
- const e=x&&ph==='cours'?`<div><dt>Mise actuelle</dt><dd>${eur(x.m)}</dd></div><div><dt>En tête</dt><dd class="${etatDe(x)}">${l(x)}</dd></div><div><dt>Temps restant</dt><dd><time data-f="${finEnchere(x)}"></time></dd></div>`:`<div><dt>${g?'Remporté par':pris?'Sous contrat chez':'Prix'}</dt><dd>${g?l(x):pris?esc(equipe(E,pris[0])):eur(salaire(i))}</dd></div>`+(g?`<div><dt>Mise</dt><dd>${eur(x.m)}</dd></div>`:'');
- if($('f-etat').innerHTML!==e&&$('f-etat').dataset.h!==e){$('f-etat').innerHTML=e;$('f-etat').dataset.h=e}
  const mien=x?.t===k&&!!k,peut=k&&lance&&!pris&&!g&&!mien;
  $('f-form').hidden=!peut;
- $('f-info').textContent=pris||g?'':mien?'Tu es en tête. Si personne ne surenchérit, il est à toi.':!lance?'Les enchères ne sont pas ouvertes.':!base.pret||!moi?'Connecte-toi pour miser.':!k?'Un admin doit d’abord te nommer manager titulaire.':'';
+ $('f-info').textContent=pris?'Ce coureur est déjà sous contrat.':g?'Enchère terminée.':mien?'Tu es en tête. Si personne ne surenchérit, il est à toi.':!lance?'Les enchères ne sont pas ouvertes : tu pourras miser dès qu’un admin les aura lancées.':!base.pret||!moi?'Connecte-toi pour miser.':!k?'Un admin doit d’abord te nommer manager titulaire.':'';
  if(peut){
   const min=miseMin(X,i);if(D.dataset.neuf){$('f-m').value=f0(min);D.dataset.neuf=''}
   const m=saisie();let err='';try{verifierMise(E,X,k,i,m,now())}catch(z){err=z.message}
   $('f-non').textContent=err;$('f-min').hidden=m>=min;$('f-min').textContent=`Mettre ${eur(min)}`;
   $('f-moins').disabled=m-PAS<min;$('f-ok').disabled=!!err||D.classList.contains('envoi');
-  $('f-ok').textContent=D.classList.contains('envoi')?'Envoi…':sure?`Confirmer ${eur(m)} ?`:x?`Surenchérir à ${eur(m)}`:`Ouvrir à ${eur(m)}`;$('f-ok').classList.toggle('sure',sure);
+  $('f-ok').textContent=D.classList.contains('envoi')?'Envoi…':sure?`Confirmer ${eur(m)} ?`:x?'Surenchérir':'Ouvrir l’enchère';$('f-ok').classList.toggle('sure',sure);
   $('f-aide').textContent=(X.inc?'La saison 16 est comprise.':`+ ${eur(salaire(i))} de salaire pour la saison 16, soit ${eur(m+salaire(i))}.`)+` Ta mise maximum : ${eur(Math.max(0,miseMax(E,X,k,i)))}.`;
  }
+ for(const k of['f-non','f-aide'])$(k).hidden=!peut;if(!peut)$('f-min').hidden=true;
  $('f-admin').hidden=!admin||!x;if(admin&&x)$('f-retirer').hidden=ph!=='cours'||Object.keys(x.p||{}).length<2;
 }
-const change=v=>{$('f-m').value=v?f0(v):'';sure=false;$('f-err').textContent='';fiche()};
-$('f-m').addEventListener('input',()=>{sure=false;$('f-err').textContent='';fiche()});
+const change=v=>{$('f-m').value=v?f0(v):'';sure=false;$('f-err').textContent='';panneau()};
+$('f-m').addEventListener('input',()=>{sure=false;$('f-err').textContent='';panneau()});
 $('f-m').addEventListener('blur',()=>{if(saisie())$('f-m').value=f0(saisie())});
 for(const[b,d]of[['f-moins',-PAS],['f-plus',PAS]])$(b).addEventListener('click',()=>change(Math.max(miseMin(X,r0),(d>0?Math.floor:Math.ceil)(saisie()/PAS)*PAS+d)));
 $('f-min').addEventListener('click',()=>change(miseMin(X,r0)));
 $('f-form').addEventListener('submit',async e=>{
- e.preventDefault();const i=r0,m=saisie(),min=miseMin(X,i);if($('f-ok').disabled)return;
+ e.preventDefault();const i=r0,m=saisie(),min=miseMin(X,i),X0=X;if($('f-ok').disabled)return;
  // Un zéro de trop coûte cher : une mise très au-dessus du minimum se confirme.
- if(!sure&&m>=2*min&&m-min>=10000){sure=true;return fiche()}
- D.classList.add('envoi');fiche();
- try{await base.miser(E,X,t(),i,m);say(`Tu es en tête sur ${nom(i)} à ${eur(m)}.`);if(r0===i)fermerFiche()}
- catch(x){if(r0===i)$('f-err').textContent=erreur(x);else say(erreur(x),1)}
- finally{D.classList.remove('envoi');sure=false;if(r0)fiche()}
+ if(!sure&&m>=2*min&&m-min>=10000){sure=true;return panneau()}
+ D.classList.add('envoi');panneau();
+ try{await base.miser(E,X,t(),i,m);const deja=!!X0?.l[i];say(deja?`C’est fait : tu es en tête sur ${nom(i)} à ${eur(m)}.`:`Enchère ouverte : tu es en tête sur ${nom(i)} à ${eur(m)}.`);if(r0===i)fermer()}
+ catch(x){draw();if(r0===i)$('f-err').textContent=erreur(x);else say(erreur(x),1)}
+ finally{D.classList.remove('envoi');sure=false;if(r0)panneau()}
 });
 
 // Chronos : heures et minutes, puis minutes et secondes dans la dernière heure.
@@ -138,18 +141,18 @@ function prevenir(Y){
  const k=t();if(!k||!avant)return;const L=Object.entries(avant).filter(([i,x])=>x.t===k&&Y?.l[i]&&Y.l[i].t!==k);
  if(L.length)say(L.length>1?`Tu n’es plus en tête sur ${L.length} coureurs.`:`${equipe(E,Y.l[L[0][0]].t)} passe devant toi sur ${nom(L[0][0])} : ${eur(Y.l[L[0][0]].m)}.`);
 }
-export function donnees(P,Y){E=P?depuisPublic(P):null;if(E)prevenir(Y);X=Y;avant=Y?.l;draw()}
+export function donnees(P,Y,ok){recues=ok;E=P?depuisPublic(P):null;if(E)prevenir(Y);X=Y;avant=Y?.l;draw()}
 export function compte(c){moi=c;draw()}
 export function droits(f){admin=f;draw()}
 export const actuel=()=>r0;
 $('e-vues').innerHTML=Object.keys(VUES).map(v=>`<button data-v="${v}"></button>`).join('');
 $('e-profil').insertAdjacentHTML('beforeend',Object.keys(PROFILS).map(p=>`<option>${p}</option>`).join(''));
-$('e-vues').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;vue=b.dataset.v;$('e-q').value='';$('e-bs').scrollLeft=0;refaire()});
+for(const z of['e-vues','e-vide'])$(z).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const garder=z==='e-vide';vue=b.dataset.v;r0=null;if(!garder)$('e-q').value='';$('e-bs').scrollLeft=0;refaire()});
 $('e-mins').innerHTML='<label>Salaire maximum<input id="e-px" type="number" inputmode="numeric" min="0" step="500"></label>'+MINS.map(([k,n,c])=>c>17?`<label>${n}<select id="e-m${k}"><option value="">Toutes</option><option value="5">A</option>${[4,3,2,1].map(v=>`<option value="${v}">${lettre(v)} ou mieux</option>`).join('')}</select></label>`:`<label>${k} · ${n}<input id="e-m${k}" type="number" inputmode="numeric" min="50" max="90" placeholder="min."></label>`).join('');
 $('e-mins').addEventListener('input',refaire);
 $('e-raz').addEventListener('click',()=>{for(const e of $('v3').querySelectorAll('.mins input,.mins select,#e-q,#e-profil'))e.value='';refaire()});
 for(const i of['e-q','e-profil'])$(i).addEventListener('input',refaire);
 $('e-hs').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.c;if(!k)return;const S=tri(),d=S[0][0]===k?-S[0][1]:VUES[vue].C.find(c=>c[0]===k)[6]||-1;sorts[vue]=[[k,d],...S.filter(s=>s[0]!==k)].slice(0,4);try{localStorage.setItem(KEY,JSON.stringify(sorts))}catch{}refaire();$('e-hs').querySelector(`[data-c="${k}"]`).focus({preventScroll:true})});
-for(const b of['e-tn','e-tb'])$(b).addEventListener('click',e=>{const i=e.target.closest('tr')?.dataset.r;if(i)montrer(i)});
+for(const b of['e-tn','e-tb'])$(b).addEventListener('click',e=>{const i=e.target.closest('tr')?.dataset.r;if(i&&(vue!=='finies'||admin&&X?.l[i]))basculer(i)});
 try{const s=JSON.parse(localStorage.getItem(KEY));for(const v in VUES)if(Array.isArray(s?.[v])&&s[v].length&&s[v].every(([k,d])=>(k==='quand'&&v==='finies'||VUES[v].C.some(c=>c[0]===k))&&(d===1||d===-1)))sorts[v]=s[v]}catch{}
 grille($('v3'),$('e-bs'),$('e-ht'),$('e-hd'));
