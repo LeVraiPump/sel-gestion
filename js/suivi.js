@@ -1,6 +1,7 @@
 // Onglet Suivi : transferts, budgets, historique et liste des admins. Réservé aux admins.
 import {COUREURS} from './donnees.js';
 import {$,esc,plain,eur,parId,nom,say} from './commun.js';
+import {avecMaillot} from './maillots.js';
 import {Refus,S_MAX,bilan,contrat,equipe,fin,transferer,annuler,annulable,recit,depart} from './regles.js';
 import {avecGagnes,engages,gagneNonVerse} from './regles-encheres.js';
 import * as base from './base.js';
@@ -33,7 +34,7 @@ function draw(){
  const f=document.activeElement?.dataset?.k,S=bilan(E,actifs()).sort((a,b)=>{const x=a[sort[0]],y=b[sort[0]];return(typeof x==='string'?x.localeCompare(y,'fr'):x-y)*sort[1]||a.n.localeCompare(b.n,'fr')}),sum=k=>S.reduce((a,s)=>a+s[k],0);
  $('s1').textContent=sum('c');$('s2').textContent=sum('need');$('s3').textContent=eur(sum('cost'));$('pp').textContent=eur(E.g.price);
  $('hd').innerHTML=H.map(([k,n],i)=>`<th class="${i>1?'r':''}" aria-sort="${sort[0]===k?(sort[1]>0?'ascending':'descending'):'none'}"><button data-s="${k}" data-k="h${k}">${n}${sort[0]===k?(sort[1]>0?' ↑':' ↓'):''}</button></th>`).join('');
- $('tb').innerHTML=S.map(s=>`<tr><td><button data-t="${esc(s.id)}" data-k="t${esc(s.id)}" aria-expanded="${open.has(s.id)}">${esc(s.n)}</button></td><td><div class="bar"><b>${s.c}</b>${s.en?`<small title="en tête aux enchères">+${s.en}</small>`:''}<i style="--w:${Math.min(100,s.c/E.g.min*100)}%"></i></div></td><td class="r ${s.need?'need':''}">${s.need||'Complet'}</td><td class="r ${s.max!==null&&s.max<0?'need':''}"><b>${s.max===null?'–':eur(s.max)}</b></td><td class="r">${eur(s.cost)}</td><td class="r ${s.b!==null&&s.b<0?'need':''}">${s.b===null?'–':eur(s.b)}</td></tr>`+(open.has(s.id)?`<tr><td colspan="6"><div class="ros">${s.l.sort((a,b)=>(parId.get(b)?.[2]||0)-(parId.get(a)?.[2]||0)).map(i=>`<button data-r="${esc(i)}" data-k="r${esc(i)}"><span>${esc(nom(i))}</span><small>AVG ${parId.get(i)?.[2]??'–'} · ${fin(E.r[i][1])}</small></button>`).join('')||'Aucun coureur'}</div></td></tr>`:'')).join('');
+ $('tb').innerHTML=S.map(s=>`<tr><td><button data-t="${esc(s.id)}" data-k="t${esc(s.id)}" aria-expanded="${open.has(s.id)}">${avecMaillot(s.id,s.n)}</button></td><td><div class="bar"><b>${s.c}</b>${s.en?`<small title="en tête aux enchères">+${s.en}</small>`:''}<i style="--w:${Math.min(100,s.c/E.g.min*100)}%"></i></div></td><td class="r ${s.need?'need':''}">${s.need||'Complet'}</td><td class="r ${s.max!==null&&s.max<0?'need':''}"><b>${s.max===null?'–':eur(s.max)}</b></td><td class="r">${eur(s.cost)}</td><td class="r ${s.b!==null&&s.b<0?'need':''}">${s.b===null?'–':eur(s.b)}</td></tr>`+(open.has(s.id)?`<tr><td colspan="6"><div class="ros">${s.l.sort((a,b)=>(parId.get(b)?.[2]||0)-(parId.get(a)?.[2]||0)).map(i=>`<button data-r="${esc(i)}" data-k="r${esc(i)}"><span>${esc(nom(i))}</span><small>AVG ${parId.get(i)?.[2]??'–'} · ${fin(E.r[i][1])}</small></button>`).join('')||'Aucun coureur'}</div></td></tr>`:'')).join('');
  if(f)document.querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus({preventScroll:true});
  const L=equipes(),o='<option value="">Choisir</option>'+L.map(([i,t])=>`<option value="${esc(i)}">${esc(t.n)}</option>`).join('')+'<option value="-">Libérer (sans équipe)</option>',v=$('to').value;
  if($('to').dataset.h!==o){$('to').innerHTML=$('to').dataset.h=o;$('to').value=v==='-'||E.t[v]?v:''}

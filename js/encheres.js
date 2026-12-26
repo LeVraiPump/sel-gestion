@@ -1,6 +1,7 @@
 // Onglet Enchères : listes, mises et choix du contrat. Tout le monde peut regarder, un manager titulaire peut miser.
 import {COUREURS} from './donnees.js';
 import {$,NOTES,PROFILS,esc,plain,eur,nom,parId,lettre,teinte,pastille,grille,say} from './commun.js';
+import {maillot,avecMaillot} from './maillots.js';
 import {Refus,EFFECTIF_MAX,S_MAX,depuisPublic,equipe,fin} from './regles.js';
 import {JOUR,PAS,SAISON,salaire,phase,finEnchere,finChoix,total,miseMin,miseMax,situation,disponible,verifierMise,verifierDuree} from './regles-encheres.js';
 import * as base from './base.js';
@@ -14,13 +15,13 @@ const NOTE=[['AVG','AVG',i=>parId.get(i)[2],i=>note(i,2),46,'Moyenne générale'
 const note=(i,k)=>{const v=parId.get(i)[k];return`<td class="${teinte(v)}">${v}</td>`};
 const NOM=['nom','Coureur',nom,null,0,'',1],PRIX=['prix','Salaire',salaire,i=>`<td>${f0(salaire(i))}</td>`,72,'Salaire annuel, et mise minimum',1];
 const etatDe=l=>{const p=phase(l,now());return p==='cours'?l.t===t()?'tete':t()&&l.p?.[t()]?'passe':'':'gagne'};
-const ENCOURS=[NOM,['mise','Mise',i=>X.l[i].m,i=>`<td class="mise">${f0(X.l[i].m)}</td>`,64,'Mise la plus haute',-1],['temps','Temps',i=>X.l[i].at,i=>`<td><time data-f="${finEnchere(X.l[i])}"></time></td>`,68,'Temps restant',1],['tete','En tête',i=>equipe(E,X.l[i].t),i=>`<td class="qui ${etatDe(X.l[i])}">${l(X.l[i])}</td>`,112,'Manager en tête',1],...NOTE,PRIX];
-const l=x=>x.t===t()?'Toi':esc(equipe(E,x.t));
+const ENCOURS=[NOM,['mise','Mise',i=>X.l[i].m,i=>`<td class="mise">${f0(X.l[i].m)}</td>`,64,'Mise la plus haute',-1],['temps','Temps',i=>X.l[i].at,i=>`<td><time data-f="${finEnchere(X.l[i])}"></time></td>`,68,'Temps restant',1],['tete','En tête',i=>equipe(E,X.l[i].t),i=>`<td class="qui ${etatDe(X.l[i])}">${l(X.l[i])}</td>`,158,'Manager en tête',1],...NOTE,PRIX];
+const l=x=>avecMaillot(x.t,x.t===t()?'Toi':equipe(E,x.t));
 const VUES={
  cours:{n:'En cours',C:ENCOURS,tri:[['temps',1]],ids:()=>Object.keys(X?.l||{}).filter(i=>phase(X.l[i],now())==='cours'),vide:'Aucune enchère en cours. Ouvre « Disponibles » pour en lancer une.'},
  libres:{n:'Disponibles',C:[NOM,['prix','Prix',salaire,i=>`<td class="mise">${f0(salaire(i))}</td>`,74,'Mise minimum : le salaire annuel',1],...NOTE,['s2','Salaire 2 saisons',i=>2*salaire(i),i=>`<td>${f0(2*salaire(i))}</td>`,84],['vq','Vainqueur enchère',i=>parId.get(i)[20]||'',i=>`<td>${esc(parId.get(i)[20]||'–')}</td>`,140,'Dernière enchère connue sur PCM Multi',1],['ve','Enchère',i=>parId.get(i)[21]||0,i=>`<td>${parId.get(i)[21]?f0(parId.get(i)[21]):'–'}</td>`,72,'Montant de cette enchère']],tri:[['AVG',-1],['nom',1]],ids:()=>E?IDS.filter(i=>disponible(E,X,i)):[],vide:'Aucun coureur disponible.'},
  miennes:{n:'Mes enchères',C:ENCOURS,tri:[['temps',1]],ids:()=>t()?Object.keys(X?.l||{}).filter(i=>phase(X.l[i],now())==='cours'&&X.l[i].p?.[t()]):[],vide:'Tu n’as misé sur aucune enchère en cours.'},
- finies:{n:'Remportées',C:[NOM,['paye','Payé',i=>gagne(i).p,i=>`<td class="mise">${f0(gagne(i).p)}</td>`,74,'Total payé, contrat compris',-1],['a','Équipe',i=>equipe(E,gagne(i).t),i=>`<td class="qui">${l(gagne(i))}</td>`,112,'',1],['fin','Contrat',i=>gagne(i).s||SAISON,i=>`<td>${gagne(i).s?`<span class="end s${gagne(i).s}">${fin(gagne(i).s)}</span>`:'en attente'}</td>`,76,'Fin de contrat',1],...NOTE],tri:[['quand',-1]],ids:()=>[...Object.keys(X?.l||{}).filter(i=>phase(X.l[i],now())!=='cours'),...Object.keys(X?.g||{}).filter(i=>!X.l[i])],vide:'Aucune enchère remportée pour l’instant.'}
+ finies:{n:'Remportées',C:[NOM,['paye','Payé',i=>gagne(i).p,i=>`<td class="mise">${f0(gagne(i).p)}</td>`,74,'Total payé, contrat compris',-1],['a','Équipe',i=>equipe(E,gagne(i).t),i=>`<td class="qui">${l(gagne(i))}</td>`,158,'',1],['fin','Contrat',i=>gagne(i).s||SAISON,i=>`<td>${gagne(i).s?`<span class="end s${gagne(i).s}">${fin(gagne(i).s)}</span>`:'en attente'}</td>`,76,'Fin de contrat',1],...NOTE],tri:[['quand',-1]],ids:()=>[...Object.keys(X?.l||{}).filter(i=>phase(X.l[i],now())!=='cours'),...Object.keys(X?.g||{}).filter(i=>!X.l[i])],vide:'Aucune enchère remportée pour l’instant.'}
 };
 const gagne=i=>{const x=X.l[i];return x?{t:x.t,s:x.s||(phase(x,now())==='fini'?SAISON:0),p:total(i,x),at:finEnchere(x)}:X.g[i]};
 // Manager lié à un coureur : en tête ou vainqueur, sinon dernier vainqueur connu sur PCM Multi pour un coureur disponible.
@@ -89,7 +90,7 @@ let choixVu='';
 function aChoisir(){
  const k=t(),L=k&&X?Object.entries(X.l).filter(([,x])=>x.t===k&&!x.s&&phase(x,now())==='choix').sort((a,b)=>a[1].at-b[1].at):[];
  const h=L.map(([i,x])=>{let non='';try{verifierDuree(E,X,k,i,S_MAX,now())}catch(e){non=e.message}
-  return`<div class="gagne" data-r="${i}"><h2>${esc(nom(i))} est à toi !</h2><p>Choisis la durée de son contrat pour l’ajouter à ton effectif. Sans réponse dans <time data-f="${finChoix(x)}"></time>, il signe pour 1 saison.</p><div class="duo"><button data-s="${SAISON}"><b>1 saison</b><span>fin ${fin(SAISON)} · déjà payée</span></button><button data-s="${S_MAX}" ${non?'disabled':''}><b>2 saisons</b><span>fin ${fin(S_MAX)} · + ${eur(salaire(i))}</span></button></div>${non?`<small>${esc(non)}</small>`:''}</div>`}).join('');
+  return`<div class="gagne" data-r="${i}">${maillot(k)}<h2>${esc(nom(i))} est à toi !</h2><p>Choisis la durée de son contrat pour l’ajouter à ton effectif. Sans réponse dans <time data-f="${finChoix(x)}"></time>, il signe pour 1 saison.</p><div class="duo"><button data-s="${SAISON}"><b>1 saison</b><span>fin ${fin(SAISON)} · déjà payée</span></button><button data-s="${S_MAX}" ${non?'disabled':''}><b>2 saisons</b><span>fin ${fin(S_MAX)} · + ${eur(salaire(i))}</span></button></div>${non?`<small>${esc(non)}</small>`:''}</div>`}).join('');
  if(choixVu!==h){$('e-choix').innerHTML=choixVu=h}
  const n=L.length+(k&&X?Object.values(X.l).filter(x=>etatDe(x)==='passe').length:0),b=$('n3').querySelector('i');b.hidden=!n;b.textContent=n;b.title=`${n} enchère${n>1?'s':''} à regarder`;
 }
