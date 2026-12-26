@@ -1,6 +1,6 @@
 // Onglet Effectifs : lecture seule, visible par tous, budgets totaux compris. Ne reçoit pas l'historique.
 import {$,NOTES,esc,eur,parId,teinte,pastille,grille} from './commun.js';
-import {bilan,fin} from './regles.js';
+import {bilan,depuisPublic,fin} from './regles.js';
 const FIN='fin',K=[['Coureur',1],['AVG',2,'Moyenne générale',56],...NOTES.map((s,i)=>[s[0],i+4,s[1],42]),['Focus Tour',18,'',58],['Focus classique',19,'',72],['Salaire',3,'',84],['Fin de contrat',FIN,'',76]];
 let P=null,choisir=null,rs=[2,-1],vu='',opts='';
 $('v2').querySelectorAll('colgroup').forEach(g=>g.innerHTML=K.slice(1).map(c=>`<col style="width:${c[3]}px">`).join(''));
@@ -11,7 +11,7 @@ export function effectifs(p){P=p;draw()}
 export function auClic(f){choisir=f;draw()}
 function draw(){
  $('rosters').hidden=!P;if(!P)return;$('v2msg').textContent='';
- const T=bilan({r:P.r,t:Object.fromEntries(Object.entries(P.t).map(([i,n])=>[i,{n,b:P.b?.[i]}])),g:{min:P.min,price:0}}).sort((a,b)=>a.n.localeCompare(b.n,'fr'));
+ const T=bilan(depuisPublic(P)).sort((a,b)=>a.n.localeCompare(b.n,'fr'));
  const o='<option value="">Tous les joueurs</option>'+T.map(t=>`<option value="${esc(t.id)}">${esc(t.n)}</option>`).join('');
  if(opts!==o){const v=$('who').value;$('who').innerHTML=opts=o;$('who').value=P.t[v]?v:''}
  const h=K.map(([n,c,l])=>{const on=rs[0]===c;return`<th class="${on?'on':''}" aria-sort="${on?(rs[1]>0?'ascending':'descending'):'none'}"><button data-c="${c}" title="${l||n}">${n}${on?(rs[1]>0?' ↑':' ↓'):''}</button></th>`});

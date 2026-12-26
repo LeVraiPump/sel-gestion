@@ -1,9 +1,8 @@
 // Onglet Coureurs : liste filtrable des coureurs passés par les enchères.
 import {COUREURS} from './donnees.js';
-import {NOTES,esc,plain,lettre,teinte,pastille,grille} from './commun.js';
+import {NOTES,PROFILS,esc,plain,lettre,teinte,pastille,grille} from './commun.js';
 const $=i=>document.getElementById('c-'+i),vue=document.getElementById('v0');
 const D=COUREURS.filter(r=>r.length>20),NOM=1,AVG=2,PRIX=3,FT=18,FC=19,VAINQ=20,ENCH=21,S2='s2';
-const PROFILS={Grimpeur:{MON:75},Puncheur:{VAL:75,ACC:73,RES:73},Sprinteur:{SPR:76,ACC:75},Pavés:{PAV:75},CLM:{CLM:75},Rouleur:{PLA:75},'Courses par étapes':{MON:76,MM:76,CLM:69,REC:70}};
 const fmt=v=>v.toLocaleString('fr-FR'),KEY='coureurs-v2',F=['q','own','price'],DEFAUT=()=>[[AVG,-1],[NOM,1]];
 const M=[['AVG','Moyenne générale',AVG],...NOTES.map((s,i)=>[...s,i+4]),['FT','Focus Tour',FT],['FC','Focus classique',FC]];
 const C=[['Coureur',NOM],['AVG',AVG,'Moyenne générale'],...NOTES.map((s,i)=>[s[0],i+4,s[1]]),['Focus Tour',FT],['Focus classique',FC],['Prix',PRIX],['Salaire 2 saisons',S2],['Vainqueur enchère',VAINQ],['Enchère',ENCH]];

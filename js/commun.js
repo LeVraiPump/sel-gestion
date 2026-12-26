@@ -1,5 +1,6 @@
 import {COUREURS} from './donnees.js';
 export const NOTES=[['PLA','Plaine'],['MON','Montagne'],['MM','Moy. montagne'],['VAL','Vallon'],['CLM','Chrono'],['PRL','Prologue'],['PAV','Pavés'],['SPR','Sprint'],['ACC','Accélération'],['DES','Descente'],['BAR','Baroudeur'],['END','Endurance'],['RES','Résistance'],['REC','Récupération']];
+export const PROFILS={Grimpeur:{MON:75},Puncheur:{VAL:75,ACC:73,RES:73},Sprinteur:{SPR:76,ACC:75},Pavés:{PAV:75},CLM:{CLM:75},Rouleur:{PLA:75},'Courses par étapes':{MON:76,MM:76,CLM:69,REC:70}};
 export const $=i=>document.getElementById(i);
 export const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 export const plain=s=>s.toLowerCase().replace(/ø/g,'o').replace(/æ/g,'ae').replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
