@@ -10,14 +10,14 @@ export function activer(ok){$('e-admin').hidden=!ok;droits(ok);if(ok)draw()}
 export function etat(e,x){E=e;X=x;if(!$('e-admin').hidden)draw()}
 function draw(){
  const n=Object.keys(X?.l||{}).length,on=!!X?.on,lance=on||!!X?.at;
- $('g-lancer').hidden=on||n>0;$('g-regle').hidden=on||n>0;$('g-clore').hidden=!on;$('g-rouvrir').hidden=on||!lance;$('g-zero').hidden=!lance;
+ $('g-lancer').hidden=on||n>0;$('g-clore').hidden=!on;$('g-rouvrir').hidden=on||!lance;$('g-zero').hidden=!lance;
  $('g-lancer').textContent=lance?'Lancer de nouvelles enchères':'Lancer les enchères';
- $('g-info').textContent=lance?`Lancées le ${new Date(X.at).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}. ${X.inc?'La mise comprend le salaire de la saison 16.':'Le salaire de la saison 16 s’ajoute à la mise.'}`:'';
+ $('g-info').textContent=lance?`Lancées le ${new Date(X.at).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}.`:'';
 }
 const A=$('accord');let repondre=null;
 function demander(titre,texte,oui){$('o-titre').textContent=titre;$('o-texte').textContent=texte;$('o-oui').textContent=oui;A.showModal();return new Promise(r=>{repondre=r})}
 A.addEventListener('close',()=>{repondre?.(A.returnValue==='oui');A.returnValue=''});
-$('g-lancer').addEventListener('click',async()=>{const inc=$('g-inc').value==='1';if(await demander('Lancer les enchères ?',`Les managers titulaires pourront miser tout de suite. ${inc?'Le gagnant paie sa mise, saison 16 comprise.':'Le gagnant paie sa mise plus le salaire de la saison 16.'}`,'Lancer'))faire(()=>base.lancerEncheres(inc))});
+$('g-lancer').addEventListener('click',async()=>{if(await demander('Lancer les enchères ?','Les managers titulaires pourront miser tout de suite.','Lancer'))faire(()=>base.lancerEncheres())});
 $('g-clore').addEventListener('click',async()=>{if(await demander('Clôturer les enchères ?','Plus aucun coureur ne pourra être mis aux enchères. Celles déjà ouvertes continuent, surenchères comprises, jusqu’à 24 heures sans nouvelle mise. Tu pourras rouvrir.','Clôturer'))faire(()=>base.agir((e,_,l,x)=>ouvrir(e,x,false)))});
 $('g-rouvrir').addEventListener('click',()=>faire(()=>base.agir((e,_,l,x)=>ouvrir(e,x,true))));
 $('g-zero').addEventListener('click',async()=>{

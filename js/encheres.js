@@ -2,7 +2,7 @@
 import {COUREURS} from './donnees.js';
 import {$,NOTES,PROFILS,esc,plain,eur,nom,parId,lettre,teinte,pastille,grille,say} from './commun.js';
 import {Refus,EFFECTIF_MAX,S_MAX,depuisPublic,equipe,fin} from './regles.js';
-import {JOUR,PAS,SAISON,salaire,phase,finEnchere,finChoix,cout,miseMin,miseMax,situation,disponible,verifierMise,verifierDuree} from './regles-encheres.js';
+import {JOUR,PAS,SAISON,salaire,phase,finEnchere,finChoix,total,miseMin,miseMax,situation,disponible,verifierMise,verifierDuree} from './regles-encheres.js';
 import * as base from './base.js';
 const cles=new Map(COUREURS.map(r=>[String(r[0]),plain(r[1])])),IDS=[...cles.keys()],KEY='encheres-v1',f0=v=>v.toLocaleString('fr-FR');
 let recues=false,choisie=false,E=null,X=null,moi=null,admin=null,vue='cours',sorts={},r0=null,sure=false,lignes=new Map,ordre='',tete='',avant=null;
@@ -22,7 +22,7 @@ const VUES={
  miennes:{n:'Mes enchères',C:ENCOURS,tri:[['temps',1]],ids:()=>t()?Object.keys(X?.l||{}).filter(i=>phase(X.l[i],now())==='cours'&&X.l[i].p?.[t()]):[],vide:'Tu n’as misé sur aucune enchère en cours.'},
  finies:{n:'Remportées',C:[NOM,['paye','Payé',i=>gagne(i).p,i=>`<td class="mise">${f0(gagne(i).p)}</td>`,74,'Total payé, contrat compris',-1],['a','Équipe',i=>equipe(E,gagne(i).t),i=>`<td class="qui">${l(gagne(i))}</td>`,112,'',1],['fin','Contrat',i=>gagne(i).s||SAISON,i=>`<td>${gagne(i).s?`<span class="end s${gagne(i).s}">${fin(gagne(i).s)}</span>`:'en attente'}</td>`,76,'Fin de contrat',1],...NOTE],tri:[['quand',-1]],ids:()=>[...Object.keys(X?.l||{}).filter(i=>phase(X.l[i],now())!=='cours'),...Object.keys(X?.g||{}).filter(i=>!X.l[i])],vide:'Aucune enchère remportée pour l’instant.'}
 };
-const gagne=i=>{const x=X.l[i];return x?{t:x.t,s:x.s||(phase(x,now())==='fini'?SAISON:0),p:cout(X,i,x.m)+(x.s===S_MAX?salaire(i):0),at:finEnchere(x)}:X.g[i]};
+const gagne=i=>{const x=X.l[i];return x?{t:x.t,s:x.s||(phase(x,now())==='fini'?SAISON:0),p:total(i,x),at:finEnchere(x)}:X.g[i]};
 const tri=()=>sorts[vue]??=VUES[vue].tri;
 
 // Après un tri, le haut de la liste s'affiche tout de suite et le reste juste après. Pour une simple mise, seule la ligne concernée bouge.
@@ -111,7 +111,7 @@ function panneau(){
   $('f-non').textContent=err;$('f-min').hidden=m>=min;$('f-min').textContent=`Mettre ${eur(min)}`;
   $('f-moins').disabled=m-PAS<min;$('f-ok').disabled=!!err||D.classList.contains('envoi');
   $('f-ok').textContent=D.classList.contains('envoi')?'Envoi…':sure?`Confirmer ${eur(m)} ?`:x?'Surenchérir':'Ouvrir l’enchère';$('f-ok').classList.toggle('sure',sure);
-  $('f-aide').textContent=(X.inc?'La saison 16 est comprise.':`+ ${eur(salaire(i))} de salaire pour la saison 16, soit ${eur(m+salaire(i))}.`)+` Ta mise maximum : ${eur(Math.max(0,miseMax(E,X,k,i)))}.`;
+  $('f-aide').textContent=`Ta mise maximum : ${eur(Math.max(0,miseMax(E,X,k)))}.`;
  }
  for(const k of['f-non','f-aide'])$(k).hidden=!peut;if(!peut)$('f-min').hidden=true;
  $('f-admin').hidden=!admin||!x;if(admin&&x)$('f-retirer').hidden=ph!=='cours'||Object.keys(x.p||{}).length<2;
