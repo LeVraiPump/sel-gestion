@@ -114,6 +114,9 @@ service cloud.firestore {
     // Résultats des courses et classement UCI : lisibles par tous, écrits par les admins.
     match /public/uci { allow get: if true; allow write: if admin(); }
     match /resultats/{course} { allow get: if true; allow write: if admin(); }
+    // Calendrier de la saison et captures des étapes : lisibles par tous, écrits par les admins.
+    match /public/calendrier { allow get: if true; allow write: if admin(); }
+    match /profils/{capture} { allow get: if true; allow write: if admin(); }
     // Historique : on ajoute ou on annule, on n'efface jamais.
     match /mouvements/{id} {
       allow read: if admin();
