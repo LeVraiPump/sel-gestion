@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import * as c from '../js/regles-calendrier.js';import {BAREME} from '../js/regles-uci.js';import {Refus} from '../js/regles.js';
+import {saison15} from './saison15.mjs';import * as c from '../js/regles-calendrier.js';import {BAREME} from '../js/regles-uci.js';import {Refus} from '../js/regles.js';
 const A=c.ajouter(c.VIDE,[{id:'1',n:'Nice',k:'TA',nb:8},{id:'2',n:'Roubaix',k:'MAJ',nb:1},{id:'3',n:'Giro',k:'GT',nb:21}]),plan=C=>C.s.map(s=>s.l.map(m=>`${m.c}:${m.a}-${m.b}`).join(' ')).join(' | '),reste=C=>c.aPlacer(C).map(m=>`${m.c}:${m.a}-${m.b}`).join(' ');
 test('catégories : les mêmes que le barème',()=>assert.deepEqual(Object.keys(c.CATEGORIES).sort(),Object.keys(BAREME).sort()));
 test('dates : mercredi, vendredi, dimanche, changement d’année compris',()=>{
@@ -33,14 +33,19 @@ test('modifier une course : étapes, captures, moins d’étapes',()=>{
 });
 test('retirer puis remettre une course garde ses étapes',()=>{let C=c.placer(A,'1',1,8,0);C=c.retirer(c.capturer(C,'1',1,'i'),'1');assert.equal(plan(C),'');assert.ok(!c.rangees(C).some(x=>x.id==='1'));C=c.ajouter(C,[{id:'1'}]);assert.equal(C.c['1'].e[1].i,'i');assert.deepEqual(C.x,{});assert.equal(c.rangees(C).at(-1).id,'1')});
 test('mois : reprise de la S15, ordre, récupération',()=>{
- let C=c.reprendre(c.VIDE);assert.equal(c.rangees(C).length,40);assert.deepEqual(C.m.map(m=>m.r),[2,2,2,2,4,2,4,4,2,0]);assert.equal(c.manquantes(C).length,0);assert.equal(C.m[6].l[0],'25');
+ let C=saison15();assert.equal(c.rangees(C).length,40);assert.deepEqual(C.m.map(m=>m.r),[2,2,2,2,4,2,4,4,2,0]);assert.equal(C.m[6].l[0],'25');
  C=c.classer(C,'25',0,'98');assert.deepEqual(C.m[0].l.slice(0,3),['302','25','98']);C=c.recuperer(C,0,3);assert.equal(C.m[0].r,3);assert.throws(()=>c.recuperer(C,0,-1),Refus);
  C=c.ajouterMois(C);assert.equal(C.m.length,11);assert.deepEqual(C.m.map(m=>m.i),Array.from({length:11},(_,i)=>'m'+(i+1)));assert.throws(()=>c.retirerMois(C,0),Refus);assert.equal(c.retirerMois(C,10).m.length,10);
- const D=c.retirer(C,'43');assert.deepEqual(c.rangees(c.reprendre(D)).at(-1).id,'43');
+ 
 });
 test('tableau collé',()=>{
  assert.deepEqual(c.lireTableau('Étape\tDépart\tArrivée\tKm\tProfil\n1\tPlateau\tMontagne-sur-Mer\t185,5\tPlat\n\nÉtape 3\tNice\tNice\t12 km\tContre-la-montre',8),{1:{a:'Plateau',b:'Montagne-sur-Mer',km:'185.5',p:'plat'},3:{a:'Nice',b:'Nice',km:'12',p:'clm'}});
  assert.deepEqual(c.lireTableau('Nice > Menton;120;Haute montagne\nMenton > Nice;90;Moyenne montagne',8),{1:{a:'Nice',b:'Menton',km:'120',p:'montagne'},2:{a:'Menton',b:'Nice',km:'90',p:'moyenne'}});
  assert.throws(()=>c.lireTableau('9\ta\tb\t12',8),Refus);assert.throws(()=>c.lireTableau(' ',8),Refus);
  for(const [s,p] of[['CLM par équipes','clme'],['Pavés','paves'],['Vallonné','vallon'],['Hilly','vallon'],['Prologue','prologue'],['Flat','plat'],['Time trial','clm'],['Medium mountain','moyenne']])assert.equal(c.relief(s),p);
+});
+test('liste de la S16 : ajout, liens, courses manquantes',()=>{
+ let C=c.reprendre(c.VIDE);const L=c.rangees(C),n=k=>L.filter(x=>x.k===k).length;assert.equal(new Set(L.map(x=>x.id)).size,40);assert.deepEqual(['MAJ','TA','TB','CA','CB','GT','TDF'].map(n),[7,6,4,11,9,2,1]);assert.equal(c.manquantes(C).length,0);
+ assert.equal(C.c['133'].u,'https://pcmmod.com/race/race.php?id_race_year=3972');C=c.retirer(C,'43');assert.equal(c.manquantes(C).length,1);assert.equal(c.rangees(c.reprendre(C)).at(-1).id,'43');
+ const f={n:'x',k:'TA',nb:8,e:{}};C=c.changer(C,'133',{...f,w:' 2026 ',u:'https://a.fr/x'});assert.deepEqual([C.c['133'].w,C.c['133'].u],['2026','https://a.fr/x']);assert.ok(!('u'in c.changer(C,'133',f).c['133']));assert.throws(()=>c.changer(C,'133',{...f,u:'javascript:alert(1)'}),Refus);
 });

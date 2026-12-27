@@ -9,7 +9,7 @@ http.createServer((q,r)=>{const p=path.join(ROOT,decodeURIComponent(q.url.split(
 const own={headers:{Authorization:'Bearer owner','content-type':'application/json'}},FS=`http://127.0.0.1:8085/v1/projects/${P}/databases/(default)/documents/`,AU=`http://127.0.0.1:9099/`;
 await fetch(`http://127.0.0.1:8085/emulator/v1/projects/${P}/databases/(default)/documents`,{method:'DELETE'});await fetch(AU+`emulator/v1/projects/${P}/accounts`,{method:'DELETE',...own});
 await fetch(FS+'admins/chef@x.fr',{method:'PATCH',...own,body:JSON.stringify({fields:{role:{stringValue:'owner'}}})});
-import {reprendre,VIDE} from '../js/regles-calendrier.js';
+import {saison15} from './saison15.mjs';
 import * as cdb from '../js/cdb.js';
 const S=COUREURS.slice(0,60),nom=r=>r[1],depart={r:Object.fromEntries(S.map((r,k)=>[r[0],['j0'+(k%3+1),2]])),t:{j01:{n:'Pump',b:900000},j02:{n:'Max',b:900000},j03:{n:'Leo',b:900000}},g:{min:20,price:8000}};
 const b=await chromium.launch();let bad=0;const ok=(l,c,d='')=>{console.log(c?'ok  ':'RATÉ',l,c?'':d);if(!c)bad++};
@@ -26,7 +26,7 @@ await attend('visiteur : pas encore ouvert',()=>txt(v,'#x-etat'),/n’est pas en
 await chef.click('#n7');await attend('sans calendrier',()=>txt(chef,'#x-etat'),/calendrier de la saison n’est pas encore prêt/);await chef.click('#x-admin>summary');ok('ouverture bloquée sans calendrier',await chef.isDisabled('#x-ouvrir'));
 const val=x=>x===null?{nullValue:null}:Array.isArray(x)?{arrayValue:{values:x.map(val)}}:typeof x==='object'?{mapValue:{fields:champs(x)}}:typeof x==='number'?{integerValue:String(x)}:typeof x==='boolean'?{booleanValue:x}:{stringValue:x},champs=o=>Object.fromEntries(Object.entries(o).map(([k,x])=>[k,val(x)]));
 const poser=(p,o)=>fetch(FS+p,{method:'PATCH',...own,body:JSON.stringify({fields:champs(o)})});
-await poser('public/calendrier',{...reprendre(VIDE),v:1,on:true});await poser('comptes/pump@x.fr',{n:'P',at:1,titulaire:true,t:'j01'});await poser('comptes/max@x.fr',{n:'M',at:1,titulaire:true,t:'j02'});
+await poser('public/calendrier',{...saison15(),v:1,on:true});await poser('comptes/pump@x.fr',{n:'P',at:1,titulaire:true,t:'j01'});await poser('comptes/max@x.fr',{n:'M',at:1,titulaire:true,t:'j02'});
 await attend('avancement des équipes',()=>txt(chef,'#x-equipes'),/Leo 0 \/ 40 courses.*Max.*Pump/);await chef.click('#x-ouvrir');await attend('ouvert',()=>txt(chef,'#x-etat'),/Ouvert aux managers/);
 await attend('visiteur : connexion demandée',()=>txt(v,'#x-etat'),/Connecte-toi/);ok('visiteur : rien d’autre',!await v.isVisible('#x-corps')&&!await v.isVisible('#x-admin'));
 // Manager sur PC, tableau
