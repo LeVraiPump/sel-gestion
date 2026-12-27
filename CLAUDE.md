@@ -100,4 +100,5 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Chaque catégorie de course a sa couleur (`--k` et `--kt` dans `style.css`), la même dans Fatigue, Calendrier et Résultats : jaune TDF, rose Grand Tour, violet Monument, bleu classiques, vert tours, foncé pour A et clair pour B. Le rouge reste réservé aux dépassements de fatigue.
 - Chaque équipe est toujours affichée avec son maillot : utiliser `avecMaillot(id, nom)` de `js/maillots.js`.
 - Les maillots reproduisent ceux envoyés par les managers, en version minimaliste : couleurs et formes, sans texte ni logo. Ceux qui manquent sont provisoires.
+- Chaque coureur affiché est suivi du « i » qui ouvre sa fiche : ajouter `boutonFiche(id)` de `js/fiche-coureur.js` après le nom, jamais dans un autre bouton (demande du propriétaire, 27 décembre 2026). `tests/fiches.mjs` signale les oublis. Exceptions : messages passagers, menus déroulants et fenêtres de confirmation.
 - L’en-tête suspend les maillots dans un ordre tiré au hasard à chaque chargement.

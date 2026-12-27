@@ -1,5 +1,6 @@
 // Coureurs épinglés : la même liste « Comparer les coureurs » dans chaque onglet, gardée dans le navigateur.
 import {esc,nom,parId} from './commun.js';
+import {boutonFiche} from './fiche-coureur.js';
 import {T,DP} from './langue.js';
 const KEY='epingles-v1',vues=[];
 let ids=[];try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s))ids=[...new Set(s.map(String))].filter(i=>parId.has(i))}catch{}
@@ -42,7 +43,7 @@ export function comparateur({avant,grille,colonnes,ligne,suite,plus=()=>''}){
   }
   // Une valeur absente (coureur sans contrat, sans enchère…) passe toujours en dernier.
   const L=[...ids].sort((a,b)=>{for(const[k,d]of S){const c=C.find(c=>c.k===k),x=c.v(a),y=c.v(b);if(x==null||y==null){if((x==null)!==(y==null))return x==null?1:-1;continue}const z=typeof x==='string'?x.localeCompare(y,'fr'):x-y;if(z)return z*d}return parId.get(b)[2]-parId.get(a)[2]||nom(a).localeCompare(nom(b),'fr')});
-  const A=L.map(i=>`<tr><td>${epingle(i)}${plus(i)}<span title="${esc(nom(i))}">${C[0].h?.(i)??esc(nom(i))}</span></td></tr>`).join(''),B=L.map(i=>`<tr aria-label="${esc(nom(i))}">${C.slice(1).map(c=>c.h(i)).join('')}</tr>`).join('');
+  const A=L.map(i=>`<tr><td>${epingle(i)}${plus(i)}<span title="${esc(nom(i))}">${C[0].h?.(i)??esc(nom(i))}</span>${boutonFiche(i)}</td></tr>`).join(''),B=L.map(i=>`<tr aria-label="${esc(nom(i))}">${C.slice(1).map(c=>c.h(i)).join('')}</tr>`).join('');
   if(vu!==A+B){vu=A+B;tn.innerHTML=A;tb.innerHTML=B;suite?.()}
  }
  q('.head').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.c;if(!k)return;const on=e.target.closest('th').classList.contains('on'),d=on?-tri.find(s=>s[0]===k)[1]:C.find(c=>c.k===k).d||-1;tri=[[k,d],...tri.filter(s=>s[0]!==k)].slice(0,4);dessiner();q(`.head [data-c="${k}"]`).focus({preventScroll:true})});

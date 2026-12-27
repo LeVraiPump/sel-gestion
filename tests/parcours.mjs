@@ -19,7 +19,7 @@ await j.click('#n2');await j.waitForFunction(()=>/bientôt/.test(document.getEle
 const a=await page();await creer(a,'chef@x.fr');await a.waitForSelector('#depart:visible');
 await a.setInputFiles('#fichier',DEPART);ok('chargement départ',await msg(a,/en service/));
 await a.waitForSelector('#bord:visible');ok('147 sous contrat',await txt(a,'#s1')==='147',await txt(a,'#s1'));
-await j.waitForSelector('#rn tr');ok('joueur voit en direct',await j.locator('#rn tr').count()===161,await j.locator('#rn tr').count());ok('noms non cliquables',await j.locator('#rn button:not(.ep)').count()===0);
+await j.waitForSelector('#rn tr');ok('joueur voit en direct',await j.locator('#rn tr').count()===161,await j.locator('#rn tr').count());ok('noms non cliquables',await j.locator('#rn button:not(.ep,.inf)').count()===0);
 const ligne=(p,n)=>p.evaluate(n=>{const i=[...document.querySelectorAll('#rn tr')].findIndex(r=>r.classList.contains('t')&&r.textContent===n);return document.querySelectorAll('#rb tr')[i].innerText.replace(/\s/g,' ')},n);
 const attend=async(l,n,re)=>{let t;for(let k=0;k<30;k++){t=await ligne(j,n);if(re.test(t))break;await j.waitForTimeout(100)}ok(l,re.test(t),t)};
 await j.click('#n0');ok('liste : contrats en direct',/147 sous contrat, 443 sans équipe/.test(await txt(j,'#c-intro')),await txt(j,'#c-intro'));await j.selectOption('#c-own',{label:'Pump'});ok('liste filtrée par équipe',/^12 /.test(await txt(j,'#c-n')),await txt(j,'#c-n'));await j.selectOption('#c-own','-');ok('sans équipe',/^443 /.test(await txt(j,'#c-n')));await j.click('#c-reset');
@@ -49,7 +49,7 @@ console.log(x1,x2);await mv(a,x1,'Pump','100 000',{prep:1});await mv(c,x2,'Pump'
 // annuler : vendeur a dépensé -> négatif
 await a.fill('#teams li:has(input) >> nth=0 >> .tb','1000000');
 await a.evaluate(()=>{const l=[...document.querySelectorAll('#teams li')].find(l=>l.children[0].value==='max');l.children[1].value='1000';l.children[1].dispatchEvent(new Event('change',{bubbles:true}))});ok('budget modifié',await msg(a,/Budget de max : 1.000/),await txt(a,'#msg'));
-const bt=c.locator('#log li',{hasText:'Pogacar'}).locator('button');await bt.click();await bt.click();{const t0=Date.now(),r=await msg(c,/Pogacar.* revient à max.*négatif/);const t=await txt(c,'#msg');console.log('Durée annulation',Date.now()-t0,'ms',JSON.stringify(t.match(/\((.)699(.)000/)?.slice(1).map(x=>x.charCodeAt())));ok('annulation avec négatif',r&&/699.000/.test(t),t)}
+const bt=c.locator('#log li',{hasText:'Pogacar'}).locator('button:not(.inf)');await bt.click();await bt.click();{const t0=Date.now(),r=await msg(c,/Pogacar.* revient à max.*négatif/);const t=await txt(c,'#msg');console.log('Durée annulation',Date.now()-t0,'ms',JSON.stringify(t.match(/\((.)699(.)000/)?.slice(1).map(x=>x.charCodeAt())));ok('annulation avec négatif',r&&/699.000/.test(t),t)}
 await j.waitForFunction(()=>{const r=[...document.querySelectorAll('#rn tr')];let k=r.findIndex(x=>/Pogacar/.test(x.textContent));while(!r[k].classList.contains('t'))k--;return r[k].textContent==='max'});ok('joueur voit le retour',true);
 await attend('budget négatif en direct','max',/^Budget total -699 000 €/);await a.waitForFunction(()=>/Annulé le/.test(document.getElementById('log').textContent));ok('annulation signée',/Annulé le .* · adj/.test(await txt(a,'#log')));
 // ce que le joueur reçoit réellement

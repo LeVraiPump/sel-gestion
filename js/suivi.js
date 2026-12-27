@@ -5,6 +5,7 @@ import {T,LOC,DP,pl} from './langue.js';
 import {avecMaillot} from './maillots.js';
 import {Refus,S_MAX,bilan,contrat,equipe,fin,transferer,annuler,annulable,recit,depart} from './regles.js';
 import {avecGagnes,engages,gagneNonVerse} from './regles-encheres.js';
+import {boutonFiche} from './fiche-coureur.js';
 import * as pcm from './pcm.js';
 import * as base from './base.js';
 const cles=COUREURS.map(r=>plain(r[1])),PAGE=30;
@@ -36,7 +37,7 @@ function draw(){
  const f=document.activeElement?.dataset?.k,S=bilan(E,actifs()).sort((a,b)=>{const x=a[sort[0]],y=b[sort[0]];return(typeof x==='string'?x.localeCompare(y,'fr'):x-y)*sort[1]||a.n.localeCompare(b.n,'fr')}),sum=k=>S.reduce((a,s)=>a+s[k],0);
  $('s1').textContent=sum('c');$('s2').textContent=sum('need');$('s3').textContent=eur(sum('cost'));$('pp').textContent=eur(E.g.price);
  $('hd').innerHTML=H.map(([k,n],i)=>`<th class="${i>1?'r':''}" aria-sort="${sort[0]===k?(sort[1]>0?'ascending':'descending'):'none'}"><button data-s="${k}" data-k="h${k}">${n}${sort[0]===k?(sort[1]>0?' ↑':' ↓'):''}</button></th>`).join('');
- $('tb').innerHTML=S.map(s=>`<tr><td><button data-t="${esc(s.id)}" data-k="t${esc(s.id)}" aria-expanded="${open.has(s.id)}">${avecMaillot(s.id,s.n)}</button></td><td><div class="bar"><b>${s.c}</b>${s.en?`<small title="${T`en tête aux enchères`}">+${s.en}</small>`:''}<i style="--w:${Math.min(100,s.c/E.g.min*100)}%"></i></div></td><td class="r ${s.need?'need':''}">${s.need||T`Complet`}</td><td class="r ${s.max!==null&&s.max<0?'need':''}"><b>${s.max===null?'–':eur(s.max)}</b></td><td class="r">${eur(s.cost)}</td><td class="r ${s.b!==null&&s.b<0?'need':''}">${s.b===null?'–':eur(s.b)}</td></tr>`+(open.has(s.id)?`<tr><td colspan="6"><div class="ros">${s.l.sort((a,b)=>(parId.get(b)?.[2]||0)-(parId.get(a)?.[2]||0)).map(i=>`<button data-r="${esc(i)}" data-k="r${esc(i)}"><span>${esc(nom(i))}</span><small>AVG ${parId.get(i)?.[2]??'–'} · ${fin(E.r[i][1])}</small></button>`).join('')||T`Aucun coureur`}</div></td></tr>`:'')).join('');
+ $('tb').innerHTML=S.map(s=>`<tr><td><button data-t="${esc(s.id)}" data-k="t${esc(s.id)}" aria-expanded="${open.has(s.id)}">${avecMaillot(s.id,s.n)}</button></td><td><div class="bar"><b>${s.c}</b>${s.en?`<small title="${T`en tête aux enchères`}">+${s.en}</small>`:''}<i style="--w:${Math.min(100,s.c/E.g.min*100)}%"></i></div></td><td class="r ${s.need?'need':''}">${s.need||T`Complet`}</td><td class="r ${s.max!==null&&s.max<0?'need':''}"><b>${s.max===null?'–':eur(s.max)}</b></td><td class="r">${eur(s.cost)}</td><td class="r ${s.b!==null&&s.b<0?'need':''}">${s.b===null?'–':eur(s.b)}</td></tr>`+(open.has(s.id)?`<tr><td colspan="6"><div class="ros">${s.l.sort((a,b)=>(parId.get(b)?.[2]||0)-(parId.get(a)?.[2]||0)).map(i=>`<div><button data-r="${esc(i)}" data-k="r${esc(i)}"><span>${esc(nom(i))}</span><small>AVG ${parId.get(i)?.[2]??'–'} · ${fin(E.r[i][1])}</small></button>${boutonFiche(i)}</div>`).join('')||T`Aucun coureur`}</div></td></tr>`:'')).join('');
  if(f)document.querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus({preventScroll:true});
  const L=equipes(),o=`<option value="">${T`Choisir`}</option>`+L.map(([i,t])=>`<option value="${esc(i)}">${esc(t.n)}</option>`).join('')+`<option value="-">${T`Libérer (sans équipe)`}</option>`,v=$('to').value;
  if($('to').dataset.h!==o){$('to').innerHTML=$('to').dataset.h=o;$('to').value=v==='-'||E.t[v]?v:''}
@@ -48,7 +49,7 @@ function draw(){
 const jour=a=>new Date(a).toLocaleString(LOC,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 function drawLog(){
  if(!E)return;const f=document.activeElement?.dataset?.u;
- $('log').innerHTML=(tout?LOG:LOG.slice(0,PAGE)).map(l=>`<li class="${l.x?'x':''}"><span><b>${esc(nom(l.r))}</b>${DP}<em>${esc(recit(l))}</em><small>${jour(l.at)} · ${esc(l.k==='enchere'?T`fin de l’enchère`:l.u)}${l.x?`<br>${T`Annulé le ${jour(l.x.at)}`} · ${esc(l.x.u)}`:''}</small></span>${annulable(E,l)?`<button class="${sure===l.id?'sure':''}" data-u="${esc(l.id)}">${sure===l.id?T`Confirmer ?`:T`Annuler`}</button>`:''}</li>`).join('')||`<li>${T`Aucun mouvement pour l’instant.`}</li>`;
+ $('log').innerHTML=(tout?LOG:LOG.slice(0,PAGE)).map(l=>`<li class="${l.x?'x':''}"><span><b>${esc(nom(l.r))}</b>${boutonFiche(l.r)}${DP}<em>${l.r2?esc(recit(l)).replace(esc(nom(l.r2)),n=>n+boutonFiche(l.r2)):esc(recit(l))}</em><small>${jour(l.at)} · ${esc(l.k==='enchere'?T`fin de l’enchère`:l.u)}${l.x?`<br>${T`Annulé le ${jour(l.x.at)}`} · ${esc(l.x.u)}`:''}</small></span>${annulable(E,l)?`<button class="${sure===l.id?'sure':''}" data-u="${esc(l.id)}">${sure===l.id?T`Confirmer ?`:T`Annuler`}</button>`:''}</li>`).join('')||`<li>${T`Aucun mouvement pour l’instant.`}</li>`;
  if(f)document.querySelector(`[data-u="${CSS.escape(f)}"]`)?.focus({preventScroll:true});
  $('more').hidden=LOG.length<=PAGE;$('more').textContent=tout?T`Voir moins`:T`Voir tout l’historique`;
 }
@@ -59,10 +60,11 @@ function libre(){
  const v=$('to').value,o=pick?contrat(E,pick):null,f=o?.t,d=v==='-'||!!v&&f===v;$('amt').disabled=d;if(d)$('amt').value='';
  cocher('ext','exs',pick,o,E.t[v]&&f!==v?equipe(E,v):'');
  if(pick)$('ci').textContent=o.s>=S_MAX?T`Chez ${equipe(E,f)}, fin de contrat ${fin(o.s)} : non prolongeable`:T`Chez ${equipe(E,f)}, fin de contrat ${fin(o.s)} : prolongeable en S17`;
+ if(pick)$('ci').insertAdjacentHTML('beforeend',boutonFiche(pick));
  const w=$('swap'),k=w.value,L=f&&E.t[v]&&v!==f?bilan(E).find(x=>x.id===v).l.sort((a,b)=>nom(a).localeCompare(nom(b),'fr')):[];
  w.disabled=!L.length;const h=`<option value="">${T`Aucun`}</option>`+L.map(i=>`<option value="${esc(i)}">${esc(nom(i))}</option>`).join('');if(w.dataset.h!==h){w.innerHTML=w.dataset.h=h;w.value=L.includes(k)?k:''}
  const x=w.value,X=$('sx');X.hidden=!x;if(X.dataset.r!==x){X.dataset.r=x;$('ext2').checked=false}
- if(x){cocher('ext2','exs2',x,contrat(E,x),equipe(E,f));$('sxn').textContent=T`${nom(x)} part chez ${equipe(E,f)}, fin ${fin($('ext2').checked?S_MAX:contrat(E,x).s)}`}
+ if(x){cocher('ext2','exs2',x,contrat(E,x),equipe(E,f));$('sxn').textContent=T`${nom(x)} part chez ${equipe(E,f)}, fin ${fin($('ext2').checked?S_MAX:contrat(E,x).s)}`;$('sxn').insertAdjacentHTML('beforeend',boutonFiche(x))}
  return d;
 }
 export function choisir(id){pick=id;$('ext').checked=false;$('q').value=nom(id);clore();say('');libre()}
@@ -73,7 +75,7 @@ function chercher(){
  hits=m.filter(r=>contrat(E,r[0])).slice(0,7);sel=0;proposer();
  if(!pick)$('ci').textContent=hits.length||!w.length?'':m.length?T`${m[0][1]} est sans équipe : il passe par les enchères.`:T`Aucun coureur trouvé.`;
 }
-function proposer(){$('sug').hidden=!hits.length;$('q').setAttribute('aria-expanded',String(!!hits.length));$('sug').innerHTML=hits.map((r,i)=>{const c=contrat(E,r[0]);return`<button type="button" tabindex="-1" data-p="${r[0]}" aria-selected="${i===sel}"><span>${esc(r[1])}</span><small>${esc(equipe(E,c.t))} · ${fin(c.s)} · AVG ${r[2]}</small></button>`}).join('')}
+function proposer(){$('sug').hidden=!hits.length;$('q').setAttribute('aria-expanded',String(!!hits.length));$('sug').innerHTML=hits.map((r,i)=>{const c=contrat(E,r[0]);return`<div><button type="button" tabindex="-1" data-p="${r[0]}" aria-selected="${i===sel}"><span>${esc(r[1])}</span><small>${esc(equipe(E,c.t))} · ${fin(c.s)} · AVG ${r[2]}</small></button>${boutonFiche(r[0])}</div>`}).join('')}
 for(const i of['to','swap','ext','ext2'])$(i).addEventListener('change',libre);
 $('q').addEventListener('input',()=>{pick=null;$('ext').checked=false;libre();chercher()});
 $('q').addEventListener('keydown',e=>{if($('sug').hidden)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;proposer()}else if(e.key==='Enter'){e.preventDefault();choisir(String(hits[sel][0]))}else if(e.key==='Escape')clore()});

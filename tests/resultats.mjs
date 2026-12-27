@@ -1,6 +1,7 @@
 // Résultats et classement UCI dans un navigateur, sur les émulateurs Firebase, avec une ligue et des résultats inventés. CAPTURES = dossier des images.
 // CAPTURE_JEU=<capture d'écran d'une étape> vérifie aussi la lecture d'une vraie capture.
 import {surveiller} from './contraste.mjs';
+import {fichesPartout} from './fiches.mjs';
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';
 import {COUREURS} from '../js/donnees.js';
 const {chromium}=createRequire(import.meta.url)('playwright');
@@ -31,8 +32,8 @@ await chef.click('#n4');await chef.click('#r-admin>summary');
 await chef.setInputFiles('#r-fichiers',[xls('La Vuelta',21,21,[S[1],S[0],S[2]],S.slice(0,20)),xls('La Vuelta',1,21,S.slice(0,20).reverse(),S.slice(0,20)),{name:'faux.xls',mimeType:'application/vnd.ms-excel',buffer:Buffer.from('PK')}]);
 await attend('fichier refusé, expliqué',()=>txt(chef,'#r-lu'),/faux\.xls n’est pas un export/);ok('deux brouillons',await chef.locator('.brou').count()===2);ok('rien d’enregistré avant',/Aucune course/.test(await txt(v,'#r-etat')));
 await chef.click('#r-tout');await attend('visible en direct',()=>txt(v,'#r-liste'),/CWT GT ?La Vuelta.*Terminée · 21 étapes/);
-await v.click('#r-liste button');await attend('général affiché',()=>txt(v,'#r-course tbody >> nth=0'),new RegExp(nom(S[0])+'.*150'));ok('visiteur : pas de retrait',await v.locator('[data-suppr]').count()===0);await v.screenshot({path:SORTIE+'/course-tel.png'});ok('visiteur : pas de correction',await v.locator('[data-corr]').count()===0);
-await v.click('#n5');await attend('classement : points de l’étape, du général et des annexes',()=>txt(v,'#u-eq tr >> nth=0'),/^1 Pump.*€.*× 1,0/);
+await fichesPartout(v,ok,'liste des courses');await v.tap('#r-liste .inf');ok('la fiche n’ouvre pas la course',await v.isVisible('#fiche-c')&&await v.isVisible('#r-liste'));await v.screenshot({path:SORTIE+'/resultats-tel.png'});await v.keyboard.press('Escape');await v.click('#r-liste button');await attend('général affiché',()=>txt(v,'#r-course tbody >> nth=0'),new RegExp(nom(S[0])+'.*150'));ok('visiteur : pas de retrait',await v.locator('[data-suppr]').count()===0);await v.screenshot({path:SORTIE+'/course-tel.png'});await fichesPartout(v,ok,'course');ok('visiteur : pas de correction',await v.locator('[data-corr]').count()===0);
+await v.click('#n5');await attend('classement : points de l’étape, du général et des annexes',()=>txt(v,'#u-eq tr >> nth=0'),/^1 Pump.*€.*× 1,0/);await v.click('#u-eq [data-o] >> nth=0');await fichesPartout(v,ok,'détail d’une équipe');await v.screenshot({path:SORTIE+'/equipe-tel.png'});await v.click('#u-eq [data-o] >> nth=0');for(const x of['coureurs','champions']){await v.click(`#u-vues [data-v=${x}]`);await fichesPartout(v,ok,x);await v.screenshot({path:SORTIE+`/uci-${x}-tel.png`})}
 await v.click('[data-v=cycle]');await attend('cycle : saison en cours et équipes parties',()=>txt(v,'#u-cycle'),/S15 S16 Total.*1 Pump.*T-Mobile Team 266 – 266/);ok('cycle : pas de débordement',await v.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 await v.click('[data-v=coureurs]');await attend('points et victoires du premier',()=>txt(v,'#u-co tr >> nth=0'),new RegExp(nom(S[0])+'.*358.*1.*–'));
 await v.click('#u-co button >> nth=0');await attend('détail',()=>txt(v,'.det'),/2e · Étape 21.*16 pts.*1er · Général.*150 pts/);await v.fill('#u-q',nom(S[1]));ok('recherche',await v.locator('#u-co tr:not(.det)').count()===1);await v.click('[data-v=champions]');await attend('champion d’Europe',()=>txt(v,'#u-europe'),/1 victoire/);
