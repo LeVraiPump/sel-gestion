@@ -4,6 +4,7 @@ import {contrat,equipe,fin} from './regles.js';
 import {avecMaillot} from './maillots.js';
 import {NOTES,PROFILS,esc,plain,nombre as fmt,lettre,teinte,pastille,grille,parId} from './commun.js';
 import {T,pl} from './langue.js';
+import {boutonFiche} from './fiche-coureur.js';
 import {epingle,comparateur} from './epingles.js';
 const $=i=>document.getElementById('c-'+i),vue=document.getElementById('v0');
 const D=COUREURS,NOM=1,AVG=2,PRIX=3,FT=18,FC=19,VAINQ=20,ENCH=21,S2='s2',EQ='eq',CT='ct',SANS=T`Sans équipe`,AUX=T`Aux enchères`;
@@ -19,7 +20,7 @@ $('mins').innerHTML=M.map(([k,n,c])=>c===FT||c===FC?`<label>${n}<select id="c-m$
 $('pre').insertAdjacentHTML('beforeend',Object.keys(PROFILS).map(p=>`<button data-p="${p}">${T(p)}</button>`).join(''));
 vue.querySelectorAll('colgroup').forEach(g=>g.innerHTML=C.slice(1).map(c=>`<col style="width:${W[c[1]]||44}px">`).join(''));
 const val=(r,c)=>c===S2?r[PRIX]*2:c===EQ?OU.get(r)?.[0]||'':c===CT?OU.get(r)?.[1]||0:r[c]??(c===VAINQ?'':0);
-const cell=(r,c)=>{const v=val(r,c);return c===NOM?`<td>${epingle(r[0])}<span title="${esc(v)}">${esc(v)}</span></td>`:c===EQ?`<td class="${v===SANS||v===AUX?'libre':'qui'}">${OU.get(r)?.[2]?avecMaillot(OU.get(r)[2],v):esc(v)||'…'}</td>`:c===CT?`<td>${v?`<span class="end s${v}">${fin(v)}</span>`:'–'}</td>`:c===VAINQ?`<td>${v?esc(v):'–'}</td>`:c===ENCH?`<td>${v?fmt(v):'–'}</td>`:c===FT||c===FC?`<td>${pastille(v)}</td>`:c===PRIX||c===S2?`<td>${fmt(v)}</td>`:`<td class="${teinte(v)}">${v}</td>`};
+const cell=(r,c)=>{const v=val(r,c);return c===NOM?`<td>${epingle(r[0])}<span title="${esc(v)}">${esc(v)}</span>${boutonFiche(r[0])}</td>`:c===EQ?`<td class="${v===SANS||v===AUX?'libre':'qui'}">${OU.get(r)?.[2]?avecMaillot(OU.get(r)[2],v):esc(v)||'…'}</td>`:c===CT?`<td>${v?`<span class="end s${v}">${fin(v)}</span>`:'–'}</td>`:c===VAINQ?`<td>${v?esc(v):'–'}</td>`:c===ENCH?`<td>${v?fmt(v):'–'}</td>`:c===FT||c===FC?`<td>${pastille(v)}</td>`:c===PRIX||c===S2?`<td>${fmt(v)}</td>`:`<td class="${teinte(v)}">${v}</td>`};
 const ligne=r=>{if(!el.has(r)){const a=document.createElement('tr'),b=document.createElement('tr');a.innerHTML=cell(r,NOM);b.setAttribute('aria-label',r[NOM]);b.innerHTML=C.slice(1).map(c=>cell(r,c[1])).join('');el.set(r,[a,b])}return el.get(r)};
 const champs=()=>[...F,...M.map(m=>'m'+m[0])];
 function draw(){

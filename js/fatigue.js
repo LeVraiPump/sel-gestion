@@ -2,7 +2,7 @@
 import {$,NOTES,esc,nom,parId,say,grille} from './commun.js';
 import {T,DP,pl} from './langue.js';
 import {avecMaillot} from './maillots.js';
-import {boutonFiche,fiches} from './fiche-coureur.js';
+import {boutonFiche} from './fiche-coureur.js';
 import {voir as voirCourse} from './calendrier.js';
 import {demander} from './encheres-admin.js';
 import {faire} from './actions.js';
@@ -49,7 +49,7 @@ function dessiner(){
  const montrer=pret&&F!==false&&!!t&&(admin||!!F?.at);$('x-corps').hidden=!montrer;if(!montrer)return;
  const L=effectif(t),J=lues(t),s=suivi(S,J,L);
  $('x-choix').hidden=!admin;if(admin){ecrire('x-t',Object.entries(E.t).sort((a,b)=>a[1].n.localeCompare(b[1].n,'fr')).map(([i,x])=>`<option value="${esc(i)}">${esc(x.n)}</option>`).join(''));$('x-t').value=t}
- $('x-ok').textContent=s.ok+' / '+s.n;$('x-nb').textContent=L.filter(i=>J[i]?.some(id=>S.C.has(id))).length+' / '+L.length;ecrire('x-pb',s.pb.map(p=>`<li>${esc(p)}</li>`).join(''));
+ $('x-ok').textContent=s.ok+' / '+s.n;$('x-nb').textContent=L.filter(i=>J[i]?.some(id=>S.C.has(id))).length+' / '+L.length;ecrire('x-pb',s.pb.map(p=>{const i=L.find(i=>p.startsWith(nom(i)+DP));return`<li>${i?`<span>${esc(nom(i))}${boutonFiche(i)}${esc(p.slice(nom(i).length))}</span>`:esc(p)}</li>`}).join(''));
  for(const b of $('x-vues').children)b.setAttribute('aria-pressed',b.dataset.v===vue);
  $('x-liste').hidden=vue!=='course';$('x-g').hidden=$('x-mois').hidden=vue!=='tableau';(vue==='course'?parCourse:tableau)(L,J);
  $('x-note').textContent=(vue==='course'?T`Touche une course, puis les coureurs à inscrire.`:T`Touche une case pour inscrire un coureur (P) ou le retirer. Le chiffre est sa fatigue au départ de la course : la case est rouge quand il dépasse le plafond. Une case hachurée est impossible pour une autre raison : touche-la pour savoir laquelle. Touche le nom d’une course pour voir son profil et ses étapes.`)+' '+T`Le bouton « i » montre les notes du coureur.`+' '+T`Une course ajoute son coût à la fatigue du coureur, et chaque fin de mois en retire. Au départ, un coureur doit avoir ${F?.max??PLAFOND} points au plus, ou le plafond indiqué pour la course.`;
@@ -60,7 +60,7 @@ function parCourse(L,J){
  const P=new Map(L.map(i=>[i,parcours(S,J[i]||[])])),libre=modifiable();
  ecrire('x-liste',S.M.map((m,k)=>`<h3>${mois(k)}</h3><ul>`+m.c.map(c=>{
   const D=inscrits(J,L,c.id),on=ouverte===c.id;
-  return`<li><button class="tete" data-o="${esc(c.id)}" data-k="${esc(c.id)}" aria-expanded="${on}"><b>${esc(c.n)}</b><span class="nb ${D.length===c.q?'plein':D.length>c.q?'trop':''}">${D.length} / ${c.q}</span><small>${cat(c)} ${pts(c.p)}${D.length?' · '+D.map(i=>esc(nom(i))).join(', '):''}</small></button>`
+  return`<li><button class="tete" data-o="${esc(c.id)}" data-k="${esc(c.id)}" aria-expanded="${on}"><b>${esc(c.n)}</b><span class="nb ${D.length===c.q?'plein':D.length>c.q?'trop':''}">${D.length} / ${c.q}</span><small>${cat(c)} ${pts(c.p)}</small></button>${D.length?`<p class="noms">${D.map(i=>`<span>${esc(nom(i))}${boutonFiche(i)}</span>`).join('')}</p>`:''}`
    +(on?`<div class="choix"><p><button data-f="${esc(c.id)}" data-k="f${esc(c.id)}">${T`Profil et étapes`}</button></p>${c.max!==(F?.max??PLAFOND)?`<p>${T`Plafond de cette course : ${pts(c.max)} au départ.`}</p>`:''}${c.h.length?`<p>${T`En même temps que : ${c.h.map(o=>esc(S.C.get(o).n)).join(', ')}.`}</p>`:''}`
     +L.map(i=>{const p=J[i]?.includes(c.id),f=P.get(i).a[c.id],non=bloque(i,c.id,L,J);return`<div><button data-i="${esc(i)}" data-c="${esc(c.id)}" data-k="${esc(c.id+'/'+i)}" aria-pressed="${!!p}" class="${non?'non':''}" ${libre?'':'disabled'}><b>${esc(nom(i))}</b><span class="${f>c.max?'rouge':''}">${f}</span><small>${non?esc(non):forts(i)}</small></button>${boutonFiche(i)}</div>`}).join('')+'</div>':'')+'</li>'}).join('')
   +`</ul>${k<S.M.length-1?`<p class="recup">${T`Récupération : −${m.r}`}</p>`:''}`).join(''));
@@ -83,7 +83,7 @@ function tableau(L,J){
  ecrire('x-tn',A);ecrire('x-tb',B);
  let x=0;ecrire('x-mois',S.M.map((m,k)=>{const g=x;x+=m.c.length*104+56;return`<button data-g="${g}" data-k="g${k}">${mois(k)}</button>`}).join(''));
 }
-grille($('x-bs'),$('x-ht'),$('x-hd'));fiches($('x-corps'),equipe);
+grille($('x-bs'),$('x-ht'),$('x-hd'));
 $('x-corps').addEventListener('click',e=>{const f=e.target.closest('[data-f]'),g=e.target.closest('[data-g]');if(f)voirCourse(f.dataset.f);else if(g)$('x-bs').scrollTo({left:+g.dataset.g,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
 $('x-vues').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){vue=v;dessiner()}});
 $('x-t').addEventListener('change',e=>{choisie=e.target.value;ouverte='';dessiner()});

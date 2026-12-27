@@ -3,6 +3,7 @@ import {$,esc,plain,nombre,eur,nom} from './commun.js';
 import {T,LOC,pl,ieme} from './langue.js';
 import {avecMaillot,maillot} from './maillots.js';
 import {drapeau,drapeauDe,nomPays} from './drapeaux.js';
+import {boutonFiche} from './fiche-coureur.js';
 import {calculer,classerCoureurs,classerEquipes,champions,paysDe,BAREME,TITRES,classique,classerCycle,CYCLE,TERMINEES,SAISON_UCI,coefficient} from './regles-uci.js';
 import {detailPrime,categorie} from './resultats.js';
 let E=null,U=null,K=null,choix='',pret=false,ouvert='',tri='pts',vu={};
@@ -17,7 +18,7 @@ function dessiner(){
  if(!vide||seule(vue))({cycle,baremes,equipes,coureurs,champions:titres})[vue]();
 }
 function equipes(){
- ecrire('u-eq',classerEquipes(E,K.Q).map(x=>`<tr class="${x.rang<4&&x.pts?'p'+x.rang:''}"><td>${x.rang}</td><td><button data-o="${esc(x.t)}" data-k="${esc(x.t)}" aria-expanded="${ouvert===x.t}">${avecMaillot(x.t,x.n)}</button></td><td class="r"><b>${nombre(x.pts)}</b></td><td class="r pc">${x.v}</td><td class="r">${eur(x.prime)}</td><td class="r">${fois(x.k)}</td><td class="r"><b>${eur(x.gain)}</b></td></tr>`+(ouvert===x.t?`<tr class="det"><td colspan="7">${(x.p.length?`<h4>${T`Primes`}</h4>`+[...x.p].reverse().map(p=>`<div><span><b>${esc(U.c[p.c].n)}</b> · ${detailPrime(p,U.c[p.c].k)}</span><span>${eur(p.m)}</span></div>`).join(''):'')+(x.pts?`<h4>${T`Points`}</h4>`+Object.entries(x.c).sort((a,b)=>b[1]-a[1]).map(([i,n])=>`<div><span>${i?drapeauDe(i)+esc(nom(i)):T`Chronos par équipes`}</span><span>${T`${nombre(n)} pts`}</span></div>`).join(''):'')||T`Aucun point pour l’instant.`}</td></tr>`:'')).join(''));
+ ecrire('u-eq',classerEquipes(E,K.Q).map(x=>`<tr class="${x.rang<4&&x.pts?'p'+x.rang:''}"><td>${x.rang}</td><td><button data-o="${esc(x.t)}" data-k="${esc(x.t)}" aria-expanded="${ouvert===x.t}">${avecMaillot(x.t,x.n)}</button></td><td class="r"><b>${nombre(x.pts)}</b></td><td class="r pc">${x.v}</td><td class="r">${eur(x.prime)}</td><td class="r">${fois(x.k)}</td><td class="r"><b>${eur(x.gain)}</b></td></tr>`+(ouvert===x.t?`<tr class="det"><td colspan="7">${(x.p.length?`<h4>${T`Primes`}</h4>`+[...x.p].reverse().map(p=>`<div><span><b>${esc(U.c[p.c].n)}</b> · ${detailPrime(p,U.c[p.c].k)}</span><span>${eur(p.m)}</span></div>`).join(''):'')+(x.pts?`<h4>${T`Points`}</h4>`+Object.entries(x.c).sort((a,b)=>b[1]-a[1]).map(([i,n])=>`<div><span>${i?drapeauDe(i)+esc(nom(i))+boutonFiche(i):T`Chronos par équipes`}</span><span>${T`${nombre(n)} pts`}</span></div>`).join(''):'')||T`Aucun point pour l’instant.`}</td></tr>`:'')).join(''));
 }
 // Barèmes de la saison, tirés de BAREME : ce qui est affiché est toujours ce qui est compté.
 function baremes(){
@@ -43,7 +44,7 @@ function coureurs(){
  ecrire('u-hc',`<th>${T`Rang`}</th><th>${T`Coureur`}</th><th>${T`Équipe`}</th>`+COL.map(([k,n])=>`<th class="r ${k}" aria-sort="${tri===k?'descending':'none'}"><button data-s="${k}" data-k="s${k}">${n}${tri===k?' ↓':''}</button></th>`).join(''));
  const m=plain($('u-q').value).split(/\s+/).filter(Boolean),t=$('u-t').value,p=$('u-p').value,F=L.filter(x=>(!t||x.t===t)&&(!p||paysDe(x.i)===p)&&m.every(w=>plain(nom(x.i)).includes(w)));
  if(tri!=='pts')F.sort((a,b)=>b[tri]-a[tri]||b.pts-a.pts);
- ecrire('u-co',F.map(x=>`<tr class="${x.rang<4?'p'+x.rang:''}"><td>${x.rang}</td><td><button data-o="${esc(x.i)}" data-k="c${esc(x.i)}" aria-expanded="${ouvert===x.i}">${drapeauDe(x.i)}${esc(nom(x.i))}</button></td><td class="eq">${eq(x.t)}</td><td class="r"><b>${nombre(x.pts)}</b></td><td class="r">${x.v||'–'}</td><td class="r vh">${x.vh||'–'}</td></tr>`+(ouvert===x.i?`<tr class="det"><td colspan="6">${lignes(x)}</td></tr>`:'')).join(''));
+ ecrire('u-co',F.map(x=>`<tr class="${x.rang<4?'p'+x.rang:''}"><td>${x.rang}</td><td><button data-o="${esc(x.i)}" data-k="c${esc(x.i)}" aria-expanded="${ouvert===x.i}">${drapeauDe(x.i)}${esc(nom(x.i))}</button>${boutonFiche(x.i)}</td><td class="eq">${eq(x.t)}</td><td class="r"><b>${nombre(x.pts)}</b></td><td class="r">${x.v||'–'}</td><td class="r vh">${x.vh||'–'}</td></tr>`+(ouvert===x.i?`<tr class="det"><td colspan="6">${lignes(x)}</td></tr>`:'')).join(''));
  $('u-vide').hidden=F.length>0;
 }
 // Détail d'un coureur, course par course.
@@ -51,8 +52,8 @@ const lignes=x=>[...new Set(x.l.map(l=>l.c))].reverse().map(c=>{
  const R=U.c[c],L=x.l.filter(l=>l.c===c);
  return`<h4>${esc(R.n)} <span class="cat ${R.k}">${BAREME[R.k].n}</span></h4>`+L.map(l=>`<div class="${l.v?'vic':''}"><span>${ieme(l.r+1)}${classique(R.k)?'':` · ${l.q==='e'?T`Étape ${l.n}`:TITRES[l.q]}`}</span><span>${T`${nombre(l.pts)} pts`}</span></div>`).join('')}).join('');
 function titres(){
- const {europe:e,pays}=champions(K.C),n=x=>T`${x.vh} victoire${pl(x.vh)}`,sous=x=>`<small>${esc(E.t[K.C[x.i].t]?.n||'')}</small>`,egal=x=>x.ex.length?`<em>${T`À égalité parfaite avec ${x.ex.map(nom).map(esc).join(', ')}`}</em>`:x.points?`<em>${T`Devant aux points UCI`}</em>`:'';
- const fiche=x=>`${maillot(K.C[x.i].t)}<span><b>${esc(nom(x.i))}</b>${sous(x)}${egal(x)}</span><strong>${n(x)}</strong>`;
+ const {europe:e,pays}=champions(K.C),n=x=>T`${x.vh} victoire${pl(x.vh)}`,sous=x=>`<small>${esc(E.t[K.C[x.i].t]?.n||'')}</small>`,egal=x=>x.ex.length?`<em>${T`À égalité parfaite avec ${x.ex.map(i=>esc(nom(i))+boutonFiche(i)).join(', ')}`}</em>`:x.points?`<em>${T`Devant aux points UCI`}</em>`:'';
+ const fiche=x=>`${maillot(K.C[x.i].t)}<span><b>${esc(nom(x.i))}</b>${boutonFiche(x.i)}${sous(x)}${egal(x)}</span><strong>${n(x)}</strong>`;
  ecrire('u-europe',e?`<h3>${T`Champion d’Europe`}</h3><div class="champ">${drapeau(e.p)}${fiche(e)}</div>`:'');
  ecrire('u-pays',pays.map(x=>`<li><h3>${drapeau(x.p)}${esc(nomPays(x.p))}</h3><div class="champ">${fiche(x)}</div></li>`).join('')||`<li>${T`Aucune victoire pour l’instant.`}</li>`);
 }

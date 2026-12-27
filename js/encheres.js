@@ -3,6 +3,7 @@ import {COUREURS} from './donnees.js';
 import {$,NOTES,PROFILS,esc,plain,eur,nombre as f0,montant,nom,parId,lettre,teinte,pastille,grille,say} from './commun.js';
 import {T,pl} from './langue.js';
 import {maillot,avecMaillot} from './maillots.js';
+import {boutonFiche} from './fiche-coureur.js';
 import {epingle,comparateur} from './epingles.js';
 import {suivis,marque,majMarque,auChangement} from './suivis.js';
 import {Refus,EFFECTIF_MAX,S_MAX,depuisPublic,equipe,fin} from './regles.js';
@@ -65,7 +66,7 @@ function draw(){
  if(tete!==H){tete=H;$('e-hn').innerHTML=h[0];$('e-hd').innerHTML=h.slice(1).join('');const w=C.slice(1).reduce((a,c)=>a+c[4],0);for(const g of $('e-g').querySelectorAll('colgroup')){g.innerHTML=C.slice(1).map(c=>`<col style="width:${c[4]}px">`).join('');g.parentNode.style.minWidth=w+'px'}}
  for(const i of ids){
   const html=C.slice(1).map(c=>c[3](i)).join('');let L=lignes.get(i);
-  if(!L){const a=document.createElement('tr'),b=document.createElement('tr'),n=esc(nom(i));a.dataset.r=b.dataset.r=i;a.innerHTML=`<td>${epingle(i)}${marque(i)}<button title="${n}">${n}</button></td>`;b.setAttribute('aria-label',nom(i));lignes.set(i,L={a,b,h:''})}
+  if(!L){const a=document.createElement('tr'),b=document.createElement('tr'),n=esc(nom(i));a.dataset.r=b.dataset.r=i;a.innerHTML=`<td>${epingle(i)}${marque(i)}<button title="${n}">${n}</button>${boutonFiche(i)}</td>`;b.setAttribute('aria-label',nom(i));lignes.set(i,L={a,b,h:''})}
   if(L.h!==html){L.b.innerHTML=html;L.h=html}
   majMarque(L.a,i);const x=X?.l[i],c=x&&vue!=='finies'&&phase(x,now())==='cours'?etatDe(x):'';if(L.c!==c){L.a.className=L.c=c}
  }
@@ -96,7 +97,7 @@ let choixVu='';
 function aChoisir(){
  const k=t(),L=k&&X?Object.entries(X.l).filter(([,x])=>x.t===k&&!x.s&&phase(x,now())==='choix').sort((a,b)=>a[1].at-b[1].at):[];
  const h=L.map(([i,x])=>{let non='';try{verifierDuree(E,X,k,i,S_MAX,now())}catch(e){non=e.message}
-  return`<div class="gagne" data-r="${i}">${maillot(k)}<h2>${T`${esc(nom(i))} est à toi !`}</h2><p>${T`Choisis la durée de son contrat pour l’ajouter à ton effectif. Sans réponse dans ${`<time data-f="${finChoix(x)}"></time>`}, il signe pour 1 saison.`}</p><div class="duo"><button data-s="${SAISON}"><b>${T`1 saison`}</b><span>${T`fin ${fin(SAISON)} · déjà payée`}</span></button><button data-s="${S_MAX}" ${non?'disabled':''}><b>${T`2 saisons`}</b><span>${T`fin ${fin(S_MAX)} · + ${eur(salaire(i))}`}</span></button></div>${non?`<small>${esc(non)}</small>`:''}</div>`}).join('');
+  return`<div class="gagne" data-r="${i}">${maillot(k)}<h2>${T`${esc(nom(i))+boutonFiche(i)} est à toi !`}</h2><p>${T`Choisis la durée de son contrat pour l’ajouter à ton effectif. Sans réponse dans ${`<time data-f="${finChoix(x)}"></time>`}, il signe pour 1 saison.`}</p><div class="duo"><button data-s="${SAISON}"><b>${T`1 saison`}</b><span>${T`fin ${fin(SAISON)} · déjà payée`}</span></button><button data-s="${S_MAX}" ${non?'disabled':''}><b>${T`2 saisons`}</b><span>${T`fin ${fin(S_MAX)} · + ${eur(salaire(i))}`}</span></button></div>${non?`<small>${esc(non)}</small>`:''}</div>`}).join('');
  if(choixVu!==h){$('e-choix').innerHTML=choixVu=h}
  const n=L.length+(k&&X?Object.values(X.l).filter(x=>etatDe(x)==='passe').length:0),b=$('n3').querySelector('i');b.hidden=!n;b.textContent=n;b.title=T`${n} enchère${pl(n)} à regarder`;
 }

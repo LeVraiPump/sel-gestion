@@ -2,6 +2,7 @@
 import {$,NOTES,esc,eur,nom,parId,teinte,pastille,grille} from './commun.js';
 import {T,pl} from './langue.js';
 import {avecMaillot} from './maillots.js';
+import {boutonFiche} from './fiche-coureur.js';
 import {epingle,comparateur} from './epingles.js';
 import {bilan,depuisPublic,fin} from './regles.js';
 const FIN='fin',K=[[T`Coureur`,1],['AVG',2,T`Moyenne générale`,56],...NOTES.map((s,i)=>[T(s[0]),i+4,s[1],42]),[T`Focus Tour`,18,'',58],[T`Focus classique`,19,'',72],[T`Salaire`,3,'',84],[T`Fin de contrat`,FIN,'',76]];
@@ -24,7 +25,7 @@ function draw(){
   const l=t.l.map(i=>[parId.get(i),P.r[i][1],i]).filter(x=>x[0]).sort((a,b)=>cmp(get(a[0],a[1]),get(b[0],b[1]))*rs[1]||b[0][2]-a[0][2]||cmp(a[0][1],b[0][1]));
   A+=`<tr class="t"><td>${avecMaillot(t.id,t.n)}</td></tr>`;
   B+=`<tr class="t"><td colspan="${K.length-1}">${t.b===null?'':`<b>${T`Budget total ${eur(t.b)}`}</b> · `}${T`${t.c} coureur${pl(t.c)} · salaires ${eur(l.reduce((a,x)=>a+x[0][3],0))} · ${l.filter(x=>x[1]===2).length} en S16, ${l.filter(x=>x[1]===3).length} en S17`}${t.need?` · ${T`${t.need} à recruter`}`:''}</td></tr>`;
-  for(const [x,s,i] of l){const n=esc(x[1]);A+=`<tr data-r="${esc(i)}"><td>${epingle(i)}${choisir?`<button data-r="${esc(i)}" title="${n}">${n}</button>`:`<span title="${n}">${n}</span>`}</td></tr>`;B+=`<tr aria-label="${n}">${K.slice(1).map(c=>cell(x,s,c[1])).join('')}</tr>`}
+  for(const [x,s,i] of l){const n=esc(x[1]);A+=`<tr data-r="${esc(i)}"><td>${epingle(i)}${choisir?`<button data-r="${esc(i)}" title="${n}">${n}</button>`:`<span title="${n}">${n}</span>`}${boutonFiche(i)}</td></tr>`;B+=`<tr aria-label="${n}">${K.slice(1).map(c=>cell(x,s,c[1])).join('')}</tr>`}
  }
  if(vu!==A+B){$('rn').innerHTML=A;$('rb').innerHTML=B;vu=A+B}
  comparaison.dessiner();
