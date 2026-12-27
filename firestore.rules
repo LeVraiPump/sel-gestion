@@ -44,6 +44,7 @@ service cloud.firestore {
 
     // Enchères. Un manager titulaire mise pour son équipe ou choisit la durée d'un contrat gagné, dans les limites
     // de son budget et de son effectif. Mêmes règles que js/regles-encheres.js : modifier les deux ensemble.
+    // Le salaire se paie en plus de la mise : une enchère en tête engage la mise et le salaire d'une saison.
     // d = dernière action {r coureur, t équipe, h heure}. Les admins ne la changent jamais : chaque mise passe donc par ces contrôles.
     match /public/encheres {
       allow get: if true;
@@ -91,7 +92,7 @@ service cloud.firestore {
       return a.on == true && !(r in etat().r)
         && mise(n.l[r], r, t) && n.l[r].m >= salaire(r) && n.l[r].p.keys().hasOnly([t])
         && n.e.diff(a.e).affectedKeys().hasOnly([t])
-        && assume(a, n, t, 1, n.l[r].m);
+        && assume(a, n, t, 1, n.l[r].m + salaire(r));
     }
     function surenchere(a, n, r, t) {
       let u = a.l[r];
@@ -99,8 +100,8 @@ service cloud.firestore {
         && mise(n.l[r], r, t) && n.l[r].m >= u.m + 500 && n.l[r].p.diff(u.p).affectedKeys().hasOnly([t])
         && n.e.diff(a.e).affectedKeys().hasOnly([t, u.t])
         && n.e[u.t].keys().hasOnly(['n', 's'])
-        && n.e[u.t].n == a.e[u.t].n - 1 && n.e[u.t].s == a.e[u.t].s - u.m
-        && assume(a, n, t, 1, n.l[r].m);
+        && n.e[u.t].n == a.e[u.t].n - 1 && n.e[u.t].s == a.e[u.t].s - u.m - salaire(r)
+        && assume(a, n, t, 1, n.l[r].m + salaire(r));
     }
     function duree(a, n, r, t) {
       let u = a.l[r];

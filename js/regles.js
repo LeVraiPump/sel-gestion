@@ -51,7 +51,7 @@ export function transferer(E,id,{r,t='',montant=0,r2='',ext=false,ext2=false},X)
 const solde=(E,i,v)=>{const t=E.t[i];if(t&&v)t.b=(typeof t.b==='number'?t.b:0)+v};
 export const annulable=(E,l)=>!l.x&&E.m[l.r]===l.id&&(!l.r2||E.m[l.r2]===l.id);
 // Seul cas où un budget peut devenir négatif : le vendeur rend l'argent même s'il l'a déjà dépensé.
-// Une enchère remportée (k = 'enchere') est un mouvement sans équipe de départ : l'annuler rend le coureur libre.
+// Une enchère remportée (k = 'enchere') est un mouvement sans équipe de départ, avec p = mise + salaires et e = salaires : l'annuler rend le coureur libre.
 export function annuler(E,l,X){
  if(l.x)no(T`Ce mouvement est déjà annulé.`);if(!annulable(E,l))no(T`Un des coureurs a bougé depuis : annule d’abord son mouvement le plus récent.`);
  for(const i of[l.r,l.r2])if(X?.l?.[i])no(T`${nom(i)} est aux enchères : supprime d’abord cette enchère.`);
@@ -64,6 +64,7 @@ export function annuler(E,l,X){
 }
 export function recit(l){
  const de=l.f?l.fn:T`Enchères`,vers=l.t?l.tn:T`Sans équipe`,m=l.p-(l.e||0);
+ if(l.k==='enchere')return`${de} → ${vers}`+T`, fin ${fin(l.s)}`+T` · mise de ${eur(m)} + ${eur(l.e||0)} de salaire`;
  return`${de} → ${vers}`+(l.t?T`, fin ${fin(l.s)}`:'')+(m?` · ${eur(m)}`:'')+(l.e?T` · prolongé, ${eur(l.e)} de salaire payés par ${vers}`:'')
   +(l.r2?T` · en échange de ${nom(l.r2)}, fin ${fin(l.s2)}`:'')+(l.e2?T`, prolongé, ${eur(l.e2)} de salaire payés par ${de}`:'');
 }
