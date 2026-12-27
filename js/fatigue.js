@@ -65,7 +65,7 @@ function parCourse(L,J){
   +`</ul>${k<S.M.length-1?`<p class="recup">${T`Récupération : −${m.r}`}</p>`:''}`).join(''));
 }
 // Colonnes du tableau : les courses, et après chaque mois la fatigue une fois la récupération faite.
-let largeurs='';const large=x=>x.c?92:56;
+let largeurs='';const large=x=>x.c?104:56;
 function tableau(L,J){
  const K=S.M.flatMap((m,k)=>[...m.c.map(c=>({c,m:k})),...(k<S.M.length-1?[{r:m.r,m:k}]:[])]),cols=K.map(x=>`<col style="width:${large(x)}px">`).join(''),libre=modifiable();
  if(largeurs!==cols){largeurs=cols;for(const g of $('x-g').querySelectorAll('colgroup'))g.innerHTML=cols;$('x-g').style.setProperty('--lt',K.reduce((a,x)=>a+large(x),0)+'px')}
@@ -80,7 +80,7 @@ function tableau(L,J){
    return`<td><button data-i="${esc(i)}" data-c="${esc(c.id)}" data-k="${esc(c.id+'/'+i)}" aria-pressed="${!!on}" class="${faux.has(c.id)?'faux':f>c.max?'rouge':non?'non':''}" aria-label="${esc(nom(i))}, ${esc(c.n)}${DP}${pts(f)}" ${libre?'':'disabled'}>${on?'P':f}</button></td>`}).join('')+'</tr>';
  }
  ecrire('x-tn',A);ecrire('x-tb',B);
- let x=0;ecrire('x-mois',S.M.map((m,k)=>{const g=x;x+=m.c.length*92+56;return`<button data-g="${g}" data-k="g${k}">${mois(k)}</button>`}).join(''));
+ let x=0;ecrire('x-mois',S.M.map((m,k)=>{const g=x;x+=m.c.length*104+56;return`<button data-g="${g}" data-k="g${k}">${mois(k)}</button>`}).join(''));
 }
 grille($('x-bs'),$('x-ht'),$('x-hd'));fiches($('x-corps'),equipe);
 $('x-corps').addEventListener('click',e=>{const f=e.target.closest('[data-f]'),g=e.target.closest('[data-g]');if(f)voirCourse(f.dataset.f);else if(g)$('x-bs').scrollTo({left:+g.dataset.g,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
