@@ -1,7 +1,7 @@
 // Règles du calendrier de la saison, sans affichage ni base de données : courses, étapes, soirées de jeu et leurs dates.
 // Document public/calendrier :
 //  v numéro de version, on visible par tous, d date de la première soirée (AAAA-MM-JJ, ou vide),
-//  c {course: {n nom, k catégorie (voir BAREME), nb nombre d'étapes, e {étape: {a départ, b arrivée, km, p profil, i capture (profils/{i})}}}},
+//  c {course: {n nom, k catégorie (voir BAREME), nb nombre d'étapes, w version du parcours, u adresse du parcours, e {étape: {a départ, b arrivée, km, p profil, i capture (profils/{i})}}}},
 //  m [mois de compétition: {i identifiant stable, l: [courses], r points de fatigue récupérés après ce mois}] : l'ordre officiel des courses, indépendant des soirées,
 //  s [soirée: {l: [{c course, a première étape, b dernière étape}], d date choisie à la main}], x {course retirée: comme c}, pour pouvoir la remettre.
 // Une classique est une course d'une seule étape. Les dates se comptent depuis la première soirée. Une date choisie à la main vaut pour sa soirée, et les suivantes repartent de là.
@@ -16,19 +16,22 @@ export const VIDE={v:0,on:false,d:'',c:{},m:[],s:[],x:{}};
 export const CATEGORIES={TDF:T`Tour de France`,GT:T`Grand Tour`,MAJ:T`Monument`,CA:T`Classique A`,CB:T`Classique B`,TA:T`Tour A`,TB:T`Tour B`};
 export const RELIEFS={plat:T`Plat`,vallon:T`Vallonné`,moyenne:T`Moyenne montagne`,montagne:T`Haute montagne`,paves:T`Pavés`,clm:T`Chrono individuel`,clme:T`Chrono par équipes`,prologue:T`Prologue`};
 export const ETAPES_MAX=30;
-// Mois de la saison 15, dans l'ordre du fichier de fatigue du propriétaire : points récupérés après le mois, puis IDrace, catégorie, étapes, nom si la course n'est pas dans js/courses.js.
-const S15=[
- [2,[302,'CB'],[98,'CB'],[31,'CB'],[404,'MAJ'],[403,'MAJ']],
- [2,[133,'TA',8],[139,'TA',7],[43,'CA'],[77,'MAJ'],[13,'CA'],[281,'CB',1,'Istrian Trophy']],
- [2,[11,'MAJ'],[12,'TA',7],[4,'MAJ'],[604,'CA'],[389,'TB',3]],
- [2,[167,'TB',11],[173,'CA'],[15,'CA'],[87,'MAJ']],
- [4,[44,'CA'],[135,'GT',21],[32,'CB'],[72,'CB']],
- [2,[599,'CB'],[552,'CB'],[74,'TA',8]],
- [4,[25,'TDF',21],[8,'TB',3],[348,'CA'],[186,'TB',4]],
- [4,[388,'CB'],[301,'TB',3],[18,'GT',21]],
- [2,[405,'CA'],[93,'TA',5]],
- [0,[419,'CB',1,'GP Solidarité'],[192,'CB'],[191,'CA'],[172,'MAJ']]];
-export const MODELE=S15.map(([r,...L])=>({r,l:L.map(([i,k,nb=1,n])=>({id:String(i),n:n||COURSES.find(c=>c[0]===i)[1],k,nb}))}));
+// Courses de la saison 16 : liste envoyée par le propriétaire le 27 décembre 2026 (« Parcours S16 V1 »). La répartition en mois est une proposition, à ajuster sur le site.
+// Points récupérés après le mois, puis : IDrace (0 si la course n'est pas dans la base du jeu), nom, catégorie, étapes, version du parcours, page du parcours sur pcmmod.com.
+// Le Tour de France, le Giro et la Vuelta ont été ajoutés à sa demande.
+const S16=[
+ [2,[0,'Vuelta al Táchira','TB',10,'2026','race.php?id_race_year=3572'],[0,'Saudi en Ligne by LeChien','CA',1,'','stage.php?id=7785'],[0,'Bahrein Sprint Challenge','CB',1,'','stage.php?id=7789'],[404,'Worlds ITT','MAJ',1,'Port of Spain','stage.php?id=5624'],[403,'Worlds','MAJ',1,'à voter']],
+ [2,[133,'Paris-Nice','TA',8,'Alexandre27','race.php?id_race_year=3972'],[139,'Tirreno-Adriatico','TA',7,'2020'],[43,'Strade Bianche','CA',1,'2026'],[163,'Milano-Torino','CA',1,'Alexandre27','stage.php?id=7620'],[77,'Milano-Sanremo','MAJ',1,'2026']],
+ [2,[39,'E3 Saxo Classic','CA',1,'2026'],[13,'In Flanders Fields','CA',1,'2026'],[11,'Ronde van Vlaanderen','MAJ',1,'2026'],[4,'Paris-Roubaix','MAJ',1,'2026']],
+ [2,[0,'Trophée d’Abidjan','CA',1,'','stage.php?id=7787'],[173,'Amstel Gold Race','CA',1,'2026'],[15,'Flèche Wallonne','CA',1,'2026'],[87,'Liège-Bastogne-Liège','MAJ',1,'Alexandre27','stage.php?id=7392']],
+ [4,[44,'Eschborn-Frankfurt','CA',1,'2026'],[135,"Giro d'Italia",'GT',21],[32,'Tro Bro Leon','CB',1,'comme en S15'],[72,'Grand Prix de Denain','CB',1,'comme en S15']],
+ [2,[0,'Tour de Yorkshire','CB',1,'','stage.php?id=7494'],[599,'Mercan’Tour Classic','CB',1,'comme en S15'],[552,'Andorra MoraBanc Clàssica','CB',1,'comme en S15'],[74,'Tour Auvergne Rhône-Alpes','TA',8,'Alexandre27','race.php?id_race_year=3971'],[5,'Tour de Suisse','TA',5,'2026']],
+ [4,[25,'Tour de France','TDF',21],[0,'Vuelta BANTRA','TB',3,'2026, étapes 1, 3 et 5','race.php?id=337&year=2026'],[186,'Tour of Magnificent Qinghai','TB',4,'2023'],[0,'Tour of Guyana','CB',1,'','stage.php?id=7781']],
+ [4,[388,'Clasica Jaen','CB',1,'comme en S15'],[301,'Trophée par Équipes','TB',3,'comme en S15, temps pris sur le 4e coureur'],[18,'La Vuelta','GT',21]],
+ [2,[0,'Renewi Tour','TA',5,'2026'],[28,'Bretagne Classic','CA',1,'Alexandre27','stage.php?id=7495'],[0,'Memorial Ercole Baldini','CB',1,'','stage.php?id=7678']],
+ [0,[0,'Tour du Lac Poyang','TA',5,'2023','race.php?id_race_year=1393'],[191,'Chrono des Nations','CA',1,'2022','stage.php?id=458'],[172,'Il Lombardia','MAJ',1,'2025','stage.php?id=7525']]];
+export const mois=L=>L.map(([r,...l])=>({r,l:l.map(([i,n,k,nb,w,u])=>({id:i?String(i):idAutre(n),n,k,nb,...(w?{w}:{}),...(u?{u:'https://pcmmod.com/race/'+u}:{})}))}));
+export const MODELE=mois(S16);
 
 // Dates : tous les mercredis, vendredis et dimanches à 20h35, heure de Paris.
 export const JOURS=[3,5,0];
@@ -57,12 +60,12 @@ const neufMois=(C,r)=>({i:'m'+(Math.max(0,...C.m.map(m=>+m.i.slice(1)))+1),l:[],
 // Les nouvelles courses vont à la fin du mois m, ou du dernier. Une course retirée revient avec ses étapes.
 export function ajouter(C,L,m=C.m.length-1){
  const c={...C.c},x={...C.x},neuf=[],M=C.m.length?[...C.m]:[neufMois(C,0)];m=Math.max(0,m);
- for(const {id,n,k,nb} of L)if(!c[id]){c[id]=x[id]||{n,k,nb:classique(k)?1:nb,e:{}};delete x[id];neuf.push(id)}
+ for(const {id,n,k,nb,w,u} of L)if(!c[id]){c[id]=x[id]||{n,k,nb:classique(k)?1:nb,...(w?{w}:{}),...(u?{u}:{}),e:{}};delete x[id];neuf.push(id)}
  M[m]={...M[m],l:[...M[m].l,...neuf]};return{...C,c,x,m:M};
 }
 export const manquantes=C=>MODELE.flatMap(m=>m.l).filter(x=>!C.c[x.id]);
-// Reprend les courses et les mois de la saison 15. Les courses déjà là restent où elles sont.
-export function reprendre(C){for(const {r,l} of MODELE){const L=l.filter(x=>!C.c[x.id]);if(L.length)C=ajouter({...C,m:[...C.m,neufMois(C,r)]},L)}return{...C,m:C.m.filter(m=>m.l.length)}}
+// Ajoute les courses et les mois du modèle. Les courses déjà là restent où elles sont.
+export function reprendre(C,modele=MODELE){for(const {r,l} of modele){const L=l.filter(x=>!C.c[x.id]);if(L.length)C=ajouter({...C,m:[...C.m,neufMois(C,r)]},L)}return{...C,m:C.m.filter(m=>m.l.length)}}
 
 // Mois de compétition
 const moisDe=(C,i)=>C.m[i]||no(T`Ce mois n’existe plus.`),sansCourse=(M,id)=>M.map(m=>m.l.includes(id)?{...m,l:m.l.filter(x=>x!==id)}:m);
@@ -79,7 +82,7 @@ export function nouvelle(C,n,k,nb){
 }
 function nombreEtapes(k,nb){if(classique(k))return 1;nb=+nb;if(!Number.isInteger(nb)||nb<2||nb>ETAPES_MAX)no(T`Une course à étapes a entre 2 et ${ETAPES_MAX} étapes.`);return nb}
 const connue=(C,id)=>C.c[id]||no(T`Cette course n’est plus dans le calendrier.`);
-// f = {n, k, nb, e {étape: {a, b, km, p}}}. Les captures, enregistrées à part, restent en place.
+// f = {n, k, nb, w, u, e {étape: {a, b, km, p}}}. Les captures, enregistrées à part, restent en place.
 export function changer(C,id,f){
  const y=connue(C,id),n=f.n.trim(),nb=nombreEtapes(f.k,f.nb),e={};if(!n)no(T`Donne un nom à la course.`);
  for(let j=1;j<=nb;j++){
@@ -89,7 +92,8 @@ export function changer(C,id,f){
   if(RELIEFS[z.p])r.p=z.p;if(y.e[j]?.i)r.i=y.e[j].i;
   if(Object.keys(r).length)e[j]=r;
  }
- return ranger({...C,c:{...C.c,[id]:{...y,n,k:f.k,nb,e}},s:liberer(C.s,id,nb+1,Infinity)});
+ const w=(f.w||'').trim().slice(0,80),u=(f.u||'').trim(),{w:_,u:_u,...z}=y;if(u&&!/^https:\/\/[^\s"<>]+$/.test(u))no(T`Le lien du parcours doit commencer par https://.`);
+ return ranger({...C,c:{...C.c,[id]:{...z,n,k:f.k,nb,...(w?{w}:{}),...(u?{u}:{}),e}},s:liberer(C.s,id,nb+1,Infinity)});
 }
 // i = identifiant de la capture, ou vide pour l'enlever.
 export function capturer(C,id,j,i){

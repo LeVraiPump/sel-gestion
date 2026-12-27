@@ -62,7 +62,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - On joue le mercredi, le vendredi et le dimanche à 20h35 (heure de Paris), depuis la première soirée choisie par un admin. Une date changée à la main décale les soirées d'après. Une soirée vide est une pause.
 - Une course à étapes peut se jouer sur plusieurs soirées.
 - Deux ordres séparés : les mois de compétition (`m`, avec la récupération de fatigue après chaque mois) et les soirées (`s`). Reporter une course ne change jamais les mois, dont dépend le fichier de fatigue.
-- Les courses de la S15 (`MODELE`) viennent du fichier de fatigue du propriétaire, avec son nombre d'étapes, parfois différent de celui de la base du jeu.
+- `MODELE` = liste « Parcours S16 V1 » du propriétaire (27 décembre 2026), avec ses catégories, parfois différentes de celles de la base du jeu. Les mois sont une proposition. Une course « x-… » n'est pas encore dans la base du jeu : lui donner son IDrace quand elle y sera. pcmmod.com interdit la lecture automatique : les étapes se saisissent à la main.
 - L'onglet reste caché aux joueurs tant qu'un admin ne l'a pas montré (`on`). Son contenu n'est pas secret pour autant.
 - Une course retirée garde ses étapes et peut être remise. Les captures sont dans Firestore, car Firebase Storage demande une carte bancaire.
 
