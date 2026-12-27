@@ -1,0 +1,56 @@
+// Fichier fatigue dans un navigateur, sur les émulateurs Firebase : ouverture par un admin, inscriptions d'un manager, limites, fermeture et export. CAPTURES = dossier des images.
+// CDB=<base du jeu> vérifie aussi l'export des listes de départ dans une vraie base.
+import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';
+import {COUREURS} from '../js/donnees.js';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const ROOT=path.resolve(import.meta.dirname,'..'),SORTIE=process.env.CAPTURES||fs.mkdtempSync('/tmp/sel-'),PORT=5059,U=`http://127.0.0.1:${PORT}/`,P='demo-sel';
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png'};
+http.createServer((q,r)=>{const p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));if(!fs.existsSync(p)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':types[path.extname(p)]||'text/plain'});r.end(p.endsWith('js/config.js')?`export const config={apiKey:'x',projectId:'${P}',authDomain:'x',appId:'1'};export const emulateurs={firestore:8085,auth:9099}`:fs.readFileSync(p))}).listen(PORT);
+const own={headers:{Authorization:'Bearer owner','content-type':'application/json'}},FS=`http://127.0.0.1:8085/v1/projects/${P}/databases/(default)/documents/`,AU=`http://127.0.0.1:9099/`;
+await fetch(`http://127.0.0.1:8085/emulator/v1/projects/${P}/databases/(default)/documents`,{method:'DELETE'});await fetch(AU+`emulator/v1/projects/${P}/accounts`,{method:'DELETE',...own});
+await fetch(FS+'admins/chef@x.fr',{method:'PATCH',...own,body:JSON.stringify({fields:{role:{stringValue:'owner'}}})});
+import {reprendre,VIDE} from '../js/regles-calendrier.js';
+import * as cdb from '../js/cdb.js';
+const S=COUREURS.slice(0,60),nom=r=>r[1],depart={r:Object.fromEntries(S.map((r,k)=>[r[0],['j0'+(k%3+1),2]])),t:{j01:{n:'Pump',b:900000},j02:{n:'Max',b:900000},j03:{n:'Leo',b:900000}},g:{min:20,price:8000}};
+const b=await chromium.launch();let bad=0;const ok=(l,c,d='')=>{console.log(c?'ok  ':'RATÉ',l,c?'':d);if(!c)bad++};
+const page=async(o={})=>{const c=await b.newContext({viewport:{width:1280,height:900},...o});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>{console.log('ERREUR PAGE',e.message);bad++});return p};
+const attend=async(l,f,re)=>{let t;for(let k=0;k<60;k++){try{t=await f()}catch(e){t=e.message}if(re.test(t))break;await new Promise(r=>setTimeout(r,100))}ok(l,re.test(t),t)};
+const txt=(p,s)=>p.locator(s).innerText({timeout:1000}).then(t=>t.replace(/\s/g,' '));
+try{
+const chef=await page();await chef.goto(U+'#suivi');await chef.fill('#a-mail','chef@x.fr');await chef.fill('#a-mdp','motdepasse1');await chef.click('#a-creer');await chef.waitForSelector('#a-verifier:visible');
+await fetch((await(await fetch(AU+`emulator/v1/projects/${P}/oobCodes`,own)).json()).oobCodes.at(-1).oobLink);await chef.click('#a-verifie');await chef.waitForSelector('#depart:visible');await chef.setInputFiles('#fichier',{name:'d.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(depart))});await chef.waitForSelector('#bord:visible');
+
+const compte=async(m,o)=>{const p=await page(o);await p.goto(U+'#suivi');await p.fill('#a-mail',m);await p.fill('#a-mdp','motdepasse1');await p.click('#a-creer');await p.waitForSelector('#a-verifier:visible');await fetch((await(await fetch(AU+`emulator/v1/projects/${P}/oobCodes`,own)).json()).oobCodes.at(-1).oobLink);await p.click('#a-verifie');await p.waitForSelector('#a-refuse:visible');return p};
+const m=await compte('pump@x.fr'),tel=await compte('max@x.fr',{viewport:{width:390,height:844},hasTouch:true,isMobile:true}),v=await page();await v.goto(U+'#fatigue');
+await attend('visiteur : pas encore ouvert',()=>txt(v,'#x-etat'),/n’est pas encore ouvert/);ok('onglet caché avant l’ouverture',!await v.isVisible('#n7')&&!await m.isVisible('#n7'));
+await chef.click('#n7');await attend('sans calendrier',()=>txt(chef,'#x-etat'),/calendrier de la saison n’est pas encore prêt/);await chef.click('#x-admin>summary');ok('ouverture bloquée sans calendrier',await chef.isDisabled('#x-ouvrir'));
+const val=x=>x===null?{nullValue:null}:Array.isArray(x)?{arrayValue:{values:x.map(val)}}:typeof x==='object'?{mapValue:{fields:champs(x)}}:typeof x==='number'?{integerValue:String(x)}:typeof x==='boolean'?{booleanValue:x}:{stringValue:x},champs=o=>Object.fromEntries(Object.entries(o).map(([k,x])=>[k,val(x)]));
+const poser=(p,o)=>fetch(FS+p,{method:'PATCH',...own,body:JSON.stringify({fields:champs(o)})});
+await poser('public/calendrier',{...reprendre(VIDE),v:1,on:true});await poser('comptes/pump@x.fr',{n:'P',at:1,titulaire:true,t:'j01'});await poser('comptes/max@x.fr',{n:'M',at:1,titulaire:true,t:'j02'});
+await attend('avancement des équipes',()=>txt(chef,'#x-equipes'),/Leo 0 \/ 40 courses.*Max.*Pump/);await chef.click('#x-ouvrir');await attend('ouvert',()=>txt(chef,'#x-etat'),/Ouvert aux managers/);
+await attend('visiteur : connexion demandée',()=>txt(v,'#x-etat'),/Connecte-toi/);ok('visiteur : rien d’autre',!await v.isVisible('#x-corps')&&!await v.isVisible('#x-admin'));
+// Manager sur PC, tableau
+const r=S[0][0],r2=S[3][0],case_=(i,c)=>`#x-tb [data-i="${i}"][data-c="${c}"]`;
+await m.click('#n7');await attend('manager : ouvert',()=>txt(m,'#x-etat'),/s’enregistre tout seul/);ok('manager : pas de panneau, 20 coureurs',!await m.isVisible('#x-admin')&&await m.locator('#x-tn tr').count()===20);
+for(const c of['133','135','25'])await m.click(case_(r,c));await attend('3 inscriptions',()=>m.locator('#x-tb [aria-pressed=true]').count().then(String),/^3$/);
+await attend('fatigue au départ de la Vuelta',()=>txt(m,case_(r,'18')),/^28$/);await m.click(case_(r,'18'));await attend('Vuelta refusée et expliquée',()=>txt(m,'#toast'),/28 points de fatigue au départ de La Vuelta, 19 au maximum/);
+await m.click(case_(r,'139'));await attend('chevauchement refusé',()=>txt(m,'#toast'),/Paris - Nice.*se chevauchent|se chevauchent/);
+await m.click(case_(r,'135'));await attend('retrait',()=>txt(m,case_(r,'18')),/^15$/);await m.click(case_(r,'18'));await attend('Vuelta acceptée',()=>txt(m,case_(r,'18')),/^P$/);
+await m.reload();await attend('gardé après rechargement',()=>m.locator('#x-tb [aria-pressed=true]').count().then(String),/^3$/);await m.screenshot({path:SORTIE+'/tableau.png'});
+// Manager sur téléphone, par course : l'équipe des autres reste invisible
+await tel.click('#n7');await attend('par course sur téléphone',()=>txt(tel,'#x-liste'),/Mois 1.*La Marseillaise.*0 \/ 5/);ok('inscriptions des autres invisibles',!(await txt(tel,'#x-liste')).includes(nom(S[0])));
+await tel.click('[data-o="404"]');for(const k of[1,4,7])await tel.click(`#x-liste [data-c="404"][data-i="${S[k][0]}"]`);await attend('course complète',()=>txt(tel,'[data-o="404"]'),/3 \/ 3/);await attend('4e coureur refusé d’avance',()=>txt(tel,`#x-liste [data-i="${S[10][0]}"]`),/3 places sont déjà prises/);await attend('compteur',()=>txt(tel,'#x-ok'),/1 \/ 40/);
+ok('pas de débordement sur téléphone',await tel.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await tel.screenshot({path:SORTIE+'/telephone.png'});
+// Admin : voit et corrige, règle une course
+await attend('admin : avancement en direct',()=>txt(chef,'#x-equipes'),/Max 1 \/ 40/);await chef.click('[data-e=j01]');await attend('admin : équipe de Pump',()=>chef.locator('#x-tb [aria-pressed=true]').count().then(String),/^3$/);
+await chef.click('#x-reglages>summary');await chef.fill('#x-courses [data-c="18"][data-q=x]','10');await chef.keyboard.press('Tab');await attend('plafond abaissé : problème signalé',()=>txt(chef,'#x-pb'),/15 points de fatigue au départ de La Vuelta, 10 au maximum/);await chef.screenshot({path:SORTIE+'/admin.png',fullPage:true});
+await chef.fill('#x-courses [data-c="18"][data-q=x]','');await chef.keyboard.press('Tab');await attend('valeur habituelle',()=>chef.inputValue('#x-courses [data-c="18"][data-q=x]'),/^19$/);await chef.fill('#x-courses [data-c="18"][data-q=n]','x');await chef.keyboard.press('Tab');await attend('réglage refusé',()=>txt(chef,'#toast'),/entre 1 et 30/);
+await chef.click('#x-courses [data-a="133"][data-b="139"]');await attend('chevauchement retiré',()=>chef.locator('#x-courses [data-a="133"][data-b="139"]').count().then(String),/^0$/);
+await chef.click('#x-fermer');await attend('fermé pour le manager',()=>txt(m,'#x-etat'),/Fermé/);ok('cases bloquées',await m.isDisabled(case_(r,'302')));await chef.click(case_(r,'302'));await attend('admin corrige, vu en direct',()=>txt(m,case_(r,'302')),/^P$/);
+if(process.env.CDB){
+ await chef.goto(U+'#suivi');await chef.waitForSelector('#p-equipes li');await chef.waitForTimeout(500);const[f]=await Promise.all([chef.waitForEvent('download',{timeout:20000}),chef.setInputFiles('#p-fichier',process.env.CDB)]);await attend('export annoncé',()=>txt(chef,'#msg'),/4 coureurs inscrits.*Fichier fatigue incomplet : Leo, Max, Pump|4 coureurs inscrits/);
+ const d=await cdb.ouvrir(new Uint8Array(fs.readFileSync(await f.path()))),c=cdb.lire(d,'STA_roster_listraces','fkIDcyclist'),l=cdb.lire(d,'STA_roster_listraces','gene_ilist_races');ok('listes de départ dans la base',c.length===4&&l[c.indexOf(r)].join()==='302,133,25,18',JSON.stringify([c,l]));
+}
+const en=await page();await en.goto(U+'?lang=en#fatigue');await attend('anglais',()=>txt(en,'#x-etat'),/Sign in/);
+}catch(e){console.log('ARRÊT',e.message);bad++}
+console.log(bad?bad+' échec(s)':'tout est bon');await b.close();process.exit(bad?1:0);

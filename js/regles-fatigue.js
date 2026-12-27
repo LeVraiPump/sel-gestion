@@ -2,25 +2,29 @@
 // Chaque course ajoute son coût à la fatigue du coureur, chaque fin de mois de compétition en retire. Elle ne descend jamais sous 0.
 // Le plafond porte sur la fatigue au départ de la course, avant d'ajouter son coût : un coureur à 22 peut encore prendre le départ.
 // Vérifié sur les 352 inscriptions de la saison 15 : aucune ne dépasse, et toutes suivent l'ordre du calendrier.
-// Réglages F (public/fatigue) : on = ouvert aux managers, at = première ouverture, max = plafond, r {mois: récupération},
-//  c {course: {p: coût, n: coureurs par équipe, x: plafond de cette course}}, h ['133-139'] = courses qui se chevauchent.
+// Réglages F (public/fatigue) : on = ouvert aux managers, at = première ouverture, max = plafond,
+//  c {course: {p: coût, n: coureurs par équipe, x: plafond de cette course}}, h ['133|139'] = courses qui se chevauchent.
+// Les courses, leur ordre et la récupération de chaque mois viennent du calendrier (js/regles-calendrier.js).
 // Inscriptions I (inscriptions/{équipe}) : {coureur: [courses]}.
 import {nom} from './commun.js';
 import {T,DP} from './langue.js';
 import {Refus} from './regles.js';
 const no=m=>{throw new Refus(m)};
-export const PLAFOND=22,RECUPERATION=2;
+export const PLAFOND=22;
 // Valeurs du tableau de la saison 15. Une course à étapes coûte son nombre d'étapes, 10 au plus.
 const COUTS={TDF:19,GT:17,MAJ:4,CA:3,CB:2};
-export const cout=(k,etapes)=>COUTS[k]??Math.min(10,Math.max(1,etapes));
+export const cout=(k,etapes)=>COUTS[k]??Math.min(10,etapes);
+// Exceptions de la saison 15 : Itzulia coûte 6 points pour 7 étapes, et la Vuelta a son propre plafond.
+const EXCEPTIONS={12:6};
 const places=(k,id)=>k==='TDF'||k==='GT'?6:id==='404'?3:5;
 const PLAFONDS={18:19};
-export const CHEVAUCHEMENTS=['133-139','13-281','167-173','15-167','87-167','32-135','72-135','74-599','74-552','8-25','25-348','25-186','18-405'];
-export const paire=(a,b)=>[String(a),String(b)].sort((x,y)=>x-y||x.localeCompare(y)).join('-');
-// Saison prête à calculer. mois = [{id, n, r, c: [{id, n, k, e}]}], dans l'ordre du calendrier.
-export function saison(mois,F){
- const h=new Map,H=F?.h||CHEVAUCHEMENTS;for(const x of H){const [a,b]=x.split('-');for(const [u,w] of[[a,b],[b,a]])h.set(u,[...(h.get(u)||[]),w])}
- const M=mois.map(m=>({...m,r:F?.r?.[m.id]??m.r??RECUPERATION,c:m.c.map(c=>{const id=String(c.id),f=F?.c?.[id]||{};return{...c,id,p:f.p??cout(c.k,c.e),q:f.n??places(c.k,id),max:f.x??PLAFONDS[id]??F?.max??PLAFOND,h:h.get(id)||[]}})})).filter(m=>m.c.length);
+export const CHEVAUCHEMENTS=['133|139','13|281','167|173','15|167','87|167','32|135','72|135','74|599','74|552','8|25','25|348','25|186','18|405'];
+export const paire=(a,b)=>[String(a),String(b)].sort((x,y)=>x-y||x.localeCompare(y)).join('|');
+// Saison prête à calculer, à partir du calendrier C : M = mois avec leurs courses, C = courses par identifiant.
+// Une course : id, n nom, k catégorie, nb étapes, p coût, q places, max plafond, h courses qui la chevauchent.
+export function saison(C,F){
+ const h={};for(const x of F?.h||CHEVAUCHEMENTS){const [a,b]=x.split('|');(h[a]??=[]).push(b);(h[b]??=[]).push(a)}
+ const M=(C?.m||[]).map(({i,l,r})=>({i,r,c:l.map(id=>{const c=C.c[id],f=F?.c?.[id]||{};return{id,n:c.n,k:c.k,nb:c.nb,p:f.p??EXCEPTIONS[id]??cout(c.k,c.nb),q:f.n??places(c.k,id),max:f.x??PLAFONDS[id]??F?.max??PLAFOND,h:(h[id]||[]).filter(o=>C.c[o])}})})).filter(m=>m.c.length);
  return{M,C:new Map(M.flatMap(m=>m.c.map(c=>[c.id,c])))};
 }
 // Parcours d'un coureur : a {course: fatigue au départ}, s [fatigue après la récupération de chaque mois], pb [courses refusées : {id, f} trop fatigué, {id, avec} chevauchement].
@@ -67,5 +71,10 @@ export function listes(S,equipes,tout){
  const R=[];for(const [t,l] of Object.entries(equipes))for(const i of l){const L=ordonner(S,tout[t]?.[i]||[]);if(L.length)R.push([+i,L])}
  return R;
 }
+// Change un réglage d'une course : p coût, n places, x plafond. Une valeur vide revient à la valeur habituelle.
+export function reglerCourse(F,id,q,v){
+ const c={...F.c?.[id]};if(String(v).trim()==='')delete c[q];else c[q]=valeur(v,...{p:[0,40],n:[1,30],x:[0,99]}[q]);return{...F,c:{...F.c,[id]:c}};
+}
+export function chevaucher(F,a,b,oui){const p=paire(a,b),h=(F.h||CHEVAUCHEMENTS).filter(x=>x!==p);return{...F,h:oui&&a!==b?[...h,p]:h}}
 // Contrôle un réglage saisi par un admin.
 export function valeur(v,min,max){v=String(v).trim();if(!/^\d{1,2}$/.test(v)||+v<min||+v>max)no(T`Choisis un nombre entre ${min} et ${max}.`);return+v}

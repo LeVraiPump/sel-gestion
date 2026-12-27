@@ -18,8 +18,8 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Pluriel : `pl(n)`. Montants : `eur`, `nombre`, et `montant` pour lire une saisie. Les abréviations des notes ont leur version anglaise, dictée par le propriétaire (PLA = FLA, BAR = FS…) : les afficher avec `T(abréviation)`.
 
 ## Tests
-- `npm test` (règles de la ligue), `npm run test:securite`, `npm run test:encheres` et `npm run test:resultats` (navigateur, ligue inventée), puis `DEPART=… npm run test:parcours` (navigateur, avec Playwright).
-- Ne pas lancer `test:securite`, `test:encheres`, `test:resultats` et `test:parcours` en même temps : chacun vide la base de l'émulateur.
+- `npm test` (règles de la ligue), `npm run test:securite`, `npm run test:encheres`, `npm run test:resultats` et `npm run test:fatigue` (navigateur, ligue inventée), puis `DEPART=… npm run test:parcours` (navigateur, avec Playwright).
+- Ne pas lancer `test:securite`, `test:encheres`, `test:resultats`, `test:fatigue` et `test:parcours` en même temps : chacun vide la base de l'émulateur.
 - `firebase-tools` 16 exige Java 25. Avec un Java plus ancien, la version 13.35.1 convient.
 - Version d'essai pour le propriétaire : `node demo/construire.mjs <effectifs.json> <sortie.html>` met tout le site dans un fichier, avec une fausse base. Si `js/base.js` utilise une nouvelle fonction Firebase, l'ajouter à `demo/firebase.js`.
 
@@ -57,6 +57,14 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Points, victoires et primes ne sont jamais enregistrés : tout est recalculé depuis les résultats, donc corriger ou retirer une course suffit.
 - Captures d'écran : lues dans le navigateur (Tesseract, dans `vendor/ocr`, chargé à la première capture). Toujours vérifiées par l'admin avant l'enregistrement.
 - `js/pays.js`, `js/courses.js` et `drapeaux.png` viennent de la base du jeu : `node outils/donnees-pcm.mjs <base.cdb> <dossier flag-icons>`. À relancer si un coureur ou une course est ajouté. L'identifiant d'une course est son IDrace, à garder pour le futur onglet Calendrier.
+
+## Fichier fatigue (codé dans `js/regles-fatigue.js`)
+- Règles tirées du Google Sheets du propriétaire et vérifiées sur les 352 inscriptions de la S15 : chaque course ajoute son coût, chaque fin de mois en retire, jamais sous 0.
+- Le plafond (22, Vuelta 19) porte sur la fatigue au départ de la course, avant d'ajouter son coût. Deux courses qui se chevauchent n'ont jamais le même coureur.
+- Coûts : TDF 19, Grand Tour 17, Monument 4, Classique A 3, Classique B 2, Tour = nombre d'étapes (10 au plus). Places : 5, sauf TDF et Grands Tours 6, Worlds ITT 3. Modifiables par les admins, course par course.
+- Mois, ordre des courses et récupération viennent du calendrier (`public/calendrier`). Reporter une soirée ne change donc pas la fatigue.
+- L'onglet n'apparaît qu'aux admins avant la première ouverture. Un manager titulaire ne voit que ses inscriptions, les admins les voient toutes. Les limites de fatigue sont contrôlées par le site, pas par `firestore.rules`.
+- Export : les inscriptions remplacent toute la table `STA_roster_listraces` (une ligne par coureur, courses dans l'ordre du calendrier), seulement si le fichier a déjà été ouvert.
 
 ## Export vers Pro Cycling Manager
 - Chaque équipe du site a un réglage `pcm` (IDteam, nom exact, abréviation du maillot), visible des admins seulement. Les valeurs de départ sont dans `js/regles-pcm.js`.

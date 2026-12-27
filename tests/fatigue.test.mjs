@@ -1,14 +1,15 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {saison,parcours,obstacle,basculer,suivi,listes,cout,paire,valeur} from '../js/regles-fatigue.js';
+import {saison,parcours,obstacle,basculer,suivi,listes,cout,paire,valeur,reglerCourse,chevaucher} from '../js/regles-fatigue.js';
+import {VIDE,reprendre} from '../js/regles-calendrier.js';
 import {Refus} from '../js/regles.js';import {COUREURS} from '../js/donnees.js';
 const ids=COUREURS.map(r=>String(r[0])),refuse=(f,m)=>assert.throws(f,e=>e instanceof Refus&&m.test(e.message));
-const c=(id,k,e=1)=>({id,n:'Course '+id,k,e});
-// Extrait du calendrier de la saison 15.
-const MOIS=[{id:'a',n:'1',c:[c(302,'CB'),c(404,'MAJ'),c(403,'MAJ')]},{id:'b',n:'2',c:[c(133,'TA',8),c(139,'TA',7)]},{id:'g',n:'3',r:4,c:[c(25,'TDF',21),c(8,'TB',3)]},{id:'h',n:'4',c:[c(301,'TB',3),c(18,'GT',21)]}];
+// Extrait du calendrier de la saison 15, avec les noms remplacés.
+const L=[[2,[302,'CB'],[404,'MAJ'],[403,'MAJ']],[2,[133,'TA',8],[139,'TA',7]],[4,[25,'TDF',21],[8,'TB',3]],[2,[301,'TB',3],[18,'GT',21]]];
+const MOIS={m:L.map(([r,...l],k)=>({i:'m'+(k+1),r,l:l.map(x=>String(x[0]))})),c:Object.fromEntries(L.flatMap(([,...l])=>l.map(([id,k,nb=1])=>[id,{n:'Course '+id,k,nb,e:{}}])))};
 const S=saison(MOIS,null);
 test('coûts, places et plafonds du tableau',()=>{
  assert.deepEqual([...S.C.values()].map(x=>[x.id,x.p,x.q,x.max]),[['302',2,5,22],['404',4,3,22],['403',4,5,22],['133',8,5,22],['139',7,5,22],['25',19,6,22],['8',3,5,22],['301',3,5,22],['18',17,6,19]]);
- assert.equal(cout('TB',11),10);assert.equal(paire(139,133),'133-139');
+ assert.equal(cout('TB',11),10);assert.equal(paire(139,133),'133|139');
 });
 test('la fatigue s’ajoute, récupère chaque mois et ne passe pas sous 0',()=>{
  const p=parcours(S,['302','133','25']);assert.deepEqual(p.a,{302:0,404:2,403:2,133:0,139:8,25:6,8:25,301:21,18:21});assert.deepEqual(p.s,[0,6,21,21]);assert.deepEqual(p.pb,[]);
@@ -17,7 +18,7 @@ test('le plafond porte sur la fatigue au départ',()=>{
  // 19 du Tour - 4 = 15 avant la Vuelta : permis. Avec 6 points de plus avant le Tour : 21, refusé (19 au plus).
  assert.deepEqual(parcours(S,['25','18']).pb,[]);assert.deepEqual(parcours(S,['133','25','18']).pb,[{id:'18',f:21}]);
  assert.deepEqual(parcours(saison(MOIS,{c:{18:{x:21}}}),['133','25','18']).pb,[]);
- const T=saison(MOIS,{max:7});assert.deepEqual(parcours(T,['404','403','133','8']).pb,[]);assert.deepEqual(parcours(saison(MOIS,{max:3}),['404','403']).pb,[{id:'403',f:4}]);
+ const T=saison(MOIS,{max:7});assert.deepEqual(parcours(T,['404','403','133']).pb,[]);assert.deepEqual(parcours(saison(MOIS,{max:3}),['404','403']).pb,[{id:'403',f:4}]);
 });
 test('chevauchement : une seule des deux courses',()=>{assert.deepEqual(parcours(S,['25','8']).pb.filter(p=>p.avec),[{id:'8',avec:'25'}]);assert.deepEqual(parcours(saison(MOIS,{h:[],max:40}),['25','8']).pb,[])});
 test('inscrire : obstacles et retrait',()=>{
@@ -37,4 +38,11 @@ test('suivi d’une équipe et listes pour le jeu',()=>{
  // Le coureur parti et la course retirée du calendrier ne sont pas exportés.
  assert.deepEqual(listes(S,{j1:eq,j2:[]},{j1:I}),[[+eq[0],['404']],[+eq[1],['404']],[+eq[2],['404']]]);
  for(const v of['','x','-1','99'])refuse(()=>valeur(v,0,40),/entre 0 et 40/);assert.equal(valeur(' 7 ',0,40),7);
+});
+test('réglages d’une course et chevauchements',()=>{
+ let F=reglerCourse({},'133','p','9');F=reglerCourse(F,'133','n','4');assert.deepEqual(F.c,{133:{p:9,n:4}});assert.deepEqual(reglerCourse(F,'133','p','').c,{133:{n:4}});refuse(()=>reglerCourse(F,'133','n','0'),/entre 1 et 30/);
+ F=chevaucher({},'139','133',false);assert.deepEqual(saison(MOIS,F).C.get('133').h,[]);assert.deepEqual(saison(MOIS,chevaucher(F,'404','403',true)).C.get('403').h,['404']);
+});
+test('calendrier de la saison 15 : mêmes coûts que le tableau du propriétaire',()=>{
+ const X=saison(reprendre(VIDE),null);assert.deepEqual(X.M.map(m=>m.c.map(c=>c.p).join(' ')+' | '+m.r),['2 2 2 4 4 | 2','8 7 3 4 3 2 | 2','4 6 4 3 3 | 2','10 3 3 4 | 2','3 17 2 2 | 4','2 2 8 | 2','19 3 3 4 | 4','2 3 17 | 4','3 5 | 2','2 2 3 4 | 0']);
 });
