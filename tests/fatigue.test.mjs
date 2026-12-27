@@ -1,0 +1,40 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {saison,parcours,obstacle,basculer,suivi,listes,cout,paire,valeur} from '../js/regles-fatigue.js';
+import {Refus} from '../js/regles.js';import {COUREURS} from '../js/donnees.js';
+const ids=COUREURS.map(r=>String(r[0])),refuse=(f,m)=>assert.throws(f,e=>e instanceof Refus&&m.test(e.message));
+const c=(id,k,e=1)=>({id,n:'Course '+id,k,e});
+// Extrait du calendrier de la saison 15.
+const MOIS=[{id:'a',n:'1',c:[c(302,'CB'),c(404,'MAJ'),c(403,'MAJ')]},{id:'b',n:'2',c:[c(133,'TA',8),c(139,'TA',7)]},{id:'g',n:'3',r:4,c:[c(25,'TDF',21),c(8,'TB',3)]},{id:'h',n:'4',c:[c(301,'TB',3),c(18,'GT',21)]}];
+const S=saison(MOIS,null);
+test('coûts, places et plafonds du tableau',()=>{
+ assert.deepEqual([...S.C.values()].map(x=>[x.id,x.p,x.q,x.max]),[['302',2,5,22],['404',4,3,22],['403',4,5,22],['133',8,5,22],['139',7,5,22],['25',19,6,22],['8',3,5,22],['301',3,5,22],['18',17,6,19]]);
+ assert.equal(cout('TB',11),10);assert.equal(paire(139,133),'133-139');
+});
+test('la fatigue s’ajoute, récupère chaque mois et ne passe pas sous 0',()=>{
+ const p=parcours(S,['302','133','25']);assert.deepEqual(p.a,{302:0,404:2,403:2,133:0,139:8,25:6,8:25,301:21,18:21});assert.deepEqual(p.s,[0,6,21,21]);assert.deepEqual(p.pb,[]);
+});
+test('le plafond porte sur la fatigue au départ',()=>{
+ // 19 du Tour - 4 = 15 avant la Vuelta : permis. Avec 6 points de plus avant le Tour : 21, refusé (19 au plus).
+ assert.deepEqual(parcours(S,['25','18']).pb,[]);assert.deepEqual(parcours(S,['133','25','18']).pb,[{id:'18',f:21}]);
+ assert.deepEqual(parcours(saison(MOIS,{c:{18:{x:21}}}),['133','25','18']).pb,[]);
+ const T=saison(MOIS,{max:7});assert.deepEqual(parcours(T,['404','403','133','8']).pb,[]);assert.deepEqual(parcours(saison(MOIS,{max:3}),['404','403']).pb,[{id:'403',f:4}]);
+});
+test('chevauchement : une seule des deux courses',()=>{assert.deepEqual(parcours(S,['25','8']).pb.filter(p=>p.avec),[{id:'8',avec:'25'}]);assert.deepEqual(parcours(saison(MOIS,{h:[],max:40}),['25','8']).pb,[])});
+test('inscrire : obstacles et retrait',()=>{
+ const eq=ids.slice(0,8),I={[eq[0]]:['133','25'],[eq[1]]:['404'],[eq[2]]:['404'],[eq[3]]:['404']};
+ assert.match(obstacle(S,I,eq,eq[0],'18'),/21 points de fatigue au départ de Course 18, 19 au maximum/);assert.match(obstacle(S,I,eq,eq[0],'139'),/se chevauchent/);
+ // Ajouter une course en début de saison peut bloquer une course déjà choisie plus tard.
+ assert.match(obstacle(S,{[eq[0]]:['25','18']},eq,eq[0],'133'),/au départ de Course 18/);
+ assert.match(obstacle(S,I,eq,eq[4],'404'),/3 places/);assert.match(obstacle(S,I,eq,ids[20],'302'),/plus dans cette équipe/);assert.match(obstacle(S,I,eq,eq[4],'999'),/calendrier/);
+ assert.equal(obstacle(S,I,eq,eq[4],'302'),'');refuse(()=>basculer(S,I,eq,eq[0],'18'),/21 points/);
+ assert.deepEqual(basculer(S,I,eq,eq[0],'302'),['302','133','25']);assert.deepEqual(basculer(S,I,eq,eq[0],'133'),['25']);
+ // Une liste déjà en défaut peut toujours être allégée, ou complétée si l'ajout ne crée rien de nouveau.
+ const D={[eq[0]]:['133','25','18']};assert.deepEqual(basculer(S,D,eq,eq[0],'18'),['133','25']);
+});
+test('suivi d’une équipe et listes pour le jeu',()=>{
+ const eq=ids.slice(0,8),I={[eq[0]]:['404'],[eq[1]]:['404'],[eq[2]]:['404','777'],[ids[30]]:['302']};
+ assert.deepEqual(suivi(S,I,eq),{ok:1,n:9,pb:[]});assert.equal(suivi(saison(MOIS,{c:{404:{n:2}}}),I,eq).pb.length,1);assert.equal(suivi(S,{[eq[0]]:['25','133','18']},eq).pb.length,1);
+ // Le coureur parti et la course retirée du calendrier ne sont pas exportés.
+ assert.deepEqual(listes(S,{j1:eq,j2:[]},{j1:I}),[[+eq[0],['404']],[+eq[1],['404']],[+eq[2],['404']]]);
+ for(const v of['','x','-1','99'])refuse(()=>valeur(v,0,40),/entre 0 et 40/);assert.equal(valeur(' 7 ',0,40),7);
+});
