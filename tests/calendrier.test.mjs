@@ -49,3 +49,7 @@ test('liste de la S16 : ajout, liens, courses manquantes',()=>{
  assert.equal(C.c['133'].u,'https://pcmmod.com/race/race.php?id_race_year=3972');C=c.retirer(C,'43');assert.equal(c.manquantes(C).length,1);assert.equal(c.rangees(c.reprendre(C)).at(-1).id,'43');
  const f={n:'x',k:'TA',nb:8,e:{}};C=c.changer(C,'133',{...f,w:' 2026 ',u:'https://a.fr/x'});assert.deepEqual([C.c['133'].w,C.c['133'].u],['2026','https://a.fr/x']);assert.ok(!('u'in c.changer(C,'133',f).c['133']));assert.throws(()=>c.changer(C,'133',{...f,u:'javascript:alert(1)'}),Refus);
 });
+test('sortir une course de son mois la garde dans la liste',()=>{
+ let C=c.reprendre(c.VIDE);C=c.placer(C,'43',1,1,0);const S=c.sortir(C,'43');
+ assert.ok(!c.aUnMois(S,'43'));assert.equal(c.rangees(S).length,40);assert.equal(c.rangees(S).at(-1).id,'43');assert.equal(c.soirees(S,'43').length,1);assert.equal(c.manquantes(S).length,0);assert.ok(c.aUnMois(c.classer(S,'43',0),'43'));
+});
