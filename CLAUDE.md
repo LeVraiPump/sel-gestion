@@ -72,7 +72,8 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Coûts : TDF 19, Grand Tour 17, Monument 4, Classique A 3, Classique B 2, Tour = nombre d'étapes (10 au plus). Places : 5, sauf TDF et Grands Tours 6, Worlds ITT 3. Modifiables par les admins, course par course.
 - Mois, ordre des courses et récupération viennent du calendrier (`public/calendrier`). Reporter une soirée ne change donc pas la fatigue.
 - L'onglet n'apparaît qu'aux admins avant la première ouverture. Un manager titulaire ne voit que ses inscriptions, les admins les voient toutes. Les limites de fatigue sont contrôlées par le site, pas par `firestore.rules`.
-- Export : les inscriptions remplacent toute la table `STA_roster_listraces` (une ligne par coureur, courses dans l'ordre du calendrier), seulement si le fichier a déjà été ouvert.
+- Export : les inscriptions remplacent toute la table `STA_roster_listraces` (une ligne par coureur, courses dans l'ordre du calendrier), seulement si le fichier a déjà été ouvert. Une course ajoutée à la main (`x-…`) est retrouvée par son nom exact dans `STA_race`, sinon elle est laissée de côté et signalée.
+- Les chevauchements préremplis sont ceux de la S15. Le propriétaire définit les autres dans Fatigue > Panneau admin (confirmé le 27 décembre 2026, avec le plafond au départ et le minimum de 0).
 
 ## Export vers Pro Cycling Manager
 - Chaque équipe du site a un réglage `pcm` (IDteam, nom exact, abréviation du maillot), visible des admins seulement. Les valeurs de départ sont dans `js/regles-pcm.js`.
