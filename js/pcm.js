@@ -40,7 +40,7 @@ $('p-fichier').addEventListener('change',async e=>{
  const f=e.target.files[0];if(!f)return;const p=E,x=X;
  await faire(async()=>{
   if(typeof CompressionStream==='undefined')throw new Refus(T`Ton navigateur est trop ancien : mets-le à jour, ou utilise le script SQL.`);
-  const P=plan(p,x,base.horloge()),D=departs(P),{sortie,bouges,retirees,inscrits,absentes}=await majCdb(await import('./cdb.js'),new Uint8Array(await f.arrayBuffer()),P,D?.L),nom=f.name.replace(/\.cdb$/i,'')+'-maj.cdb';
+  const P=plan(p,x,base.horloge()),D=departs(P),{sortie,bouges,retirees,inscrits,absentes}=await majCdb(await import('./cdb.js'),new Uint8Array(await f.arrayBuffer()),P,D?.L,D?.noms),nom=f.name.replace(/\.cdb$/i,'')+'-maj.cdb';
   donner(sortie,nom);const eq=retirees.join(T` et `),ote=!eq?'':retirees.length>1?T`, ${eq} supprimées`:T`, ${eq} supprimée`;
   const suite=D?' '+T`Listes de départ : ${inscrits} coureurs inscrits.`+(absentes.length?' '+T`Courses absentes de cette base, laissées de côté : ${absentes.map(c=>D.noms[c]).join(', ')}.`:'')+(D.retard.length?' '+T`Fichier fatigue incomplet : ${D.retard.join(', ')}.`:''):'';
   return(bouges>1?T`${nom} est téléchargé : ${bouges} coureurs ont changé d’équipe${ote}. Ton fichier d’origine n’a pas bougé.`:T`${nom} est téléchargé : ${bouges} coureur a changé d’équipe${ote}. Ton fichier d’origine n’a pas bougé.`)+suite;

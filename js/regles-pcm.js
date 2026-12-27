@@ -1,6 +1,6 @@
 // Export vers Pro Cycling Manager, sans affichage ni base de données : relie chaque manager à une équipe du jeu et écrit le script SQL.
 // Réglage d'une équipe, dans E.t[id].pcm : id = IDteam, nom = nom exact, tag = abréviation du maillot (jersey_sz_abbreviation).
-import {parId,nom as nomCoureur} from './commun.js';
+import {parId,plain,nom as nomCoureur} from './commun.js';
 import {T,pl} from './langue.js';
 import {Refus} from './regles.js';
 import {phase} from './regles-encheres.js';
@@ -75,15 +75,19 @@ export function supprimer(cdb,d,X){
 }
 // Table des listes de départ : une ligne par coureur inscrit, avec ses courses dans l'ordre du calendrier.
 export const LISTES='STA_roster_listraces';
-// inscrits = [[coureur, [courses]]]. Une course absente du jeu est laissée de côté et signalée. Renvoie {d, absentes}.
-export function inscrire(cdb,d,inscrits){
- const connues=new Set(cdb.lire(d,'STA_race','IDrace')),coureurs=new Set(cdb.lire(d,'DYN_cyclist','IDcyclist')),absentes=new Set;
- const L=inscrits.filter(([i])=>coureurs.has(i)).map(([i,l])=>[i,l.flatMap(c=>connues.has(+c)?[+c]:(absentes.add(c),[]))]).filter(([,l])=>l.length);
+// inscrits = [[coureur, [courses]]]. noms = {course: nom}. Une course ajoutée à la main (« x-… ») est cherchée par son nom dans la base.
+// Une course absente du jeu, ou dont le nom est porté par deux courses, est laissée de côté et signalée. Renvoie {d, absentes}.
+const simple=s=>plain(s).replace(/[^a-z0-9]+/g,' ').trim();
+export function inscrire(cdb,d,inscrits,noms={}){
+ const R=cdb.lire(d,'STA_race','IDrace'),connues=new Set(R),aNommer=[...new Set(inscrits.flatMap(x=>x[1]))].filter(c=>!/^\d+$/.test(c)&&noms[c]),N=aNommer.length?cdb.lire(d,'STA_race','gene_sz_race_name').map(simple):[];
+ const parNom=new Map(aNommer.map(c=>[c,R.filter((_,k)=>N[k]===simple(noms[c]))]).filter(x=>x[1].length===1).map(([c,l])=>[c,l[0]])),numero=c=>parNom.get(c)??(connues.has(+c)?+c:0);
+ const coureurs=new Set(cdb.lire(d,'DYN_cyclist','IDcyclist')),absentes=new Set;
+ const L=inscrits.filter(([i])=>coureurs.has(i)).map(([i,l])=>[i,l.flatMap(c=>numero(c)?[numero(c)]:(absentes.add(c),[]))]).filter(([,l])=>l.length);
  const C={IDroster_listraces:L.map((_,k)=>k+1),fkIDcyclist:L.map(x=>x[0]),gene_ilist_races:L.map(x=>x[1])};
  return{d:cdb.remplir(d,LISTES,C),C,absentes:[...absentes]};
 }
 // Applique le plan à une base .cdb. cdb = js/cdb.js, chargé seulement au moment de l'export. inscrits = listes de départ du fichier fatigue, absentes si elles ne doivent pas changer. Renvoie le nouveau fichier et ce qui a changé.
-export async function majCdb(cdb,octets,{T:liste,libres},inscrits){
+export async function majCdb(cdb,octets,{T:liste,libres},inscrits,courses){
  let d=await cdb.ouvrir(octets);
  const ids=cdb.lire(d,'DYN_team','IDteam'),absentes=[...liste.map(x=>x.id),SANS].filter(i=>!ids.includes(i));
  if(absentes.length)no(T`Équipe absente de cette base : ID ${absentes.join(', ')}.`);
@@ -100,7 +104,7 @@ export async function majCdb(cdb,octets,{T:liste,libres},inscrits){
  const deja=new Set(perdues(cdb,d)),retirees=ids.map((id,k)=>({id,nom:noms[k]})).filter(x=>!par.has(x.id)&&SUPPRIMEES.includes(x.nom));
  d=supprimer(cdb,d,retirees.map(x=>x.id));const casse=perdues(cdb,d).filter(x=>!deja.has(x));if(casse.length)no(T`Références cassées : ${casse.slice(0,3).join(', ')}. Rien n’a été téléchargé.`);
  const F=new Set(retirees.map(x=>x.id)),places=voulu.map(i=>F.has(i)?SANS:i);for(const c in neuf)neuf[c]=neuf[c].filter((_,k)=>!F.has(ids[k]));
- const R=inscrits&&inscrire(cdb,d,inscrits);if(R)d=R.d;
+ const R=inscrits&&inscrire(cdb,d,inscrits,courses);if(R)d=R.d;
  // Relit le fichier produit avant de le donner.
  const sortie=await cdb.fermer(d),v=await cdb.ouvrir(sortie),pareil=(t,c,L)=>{const l=cdb.lire(v,t,c);return l.length===L.length&&l.every((x,i)=>String(x)===String(L[i]))};
  if(!pareil('DYN_cyclist','fkIDteam',places)||!Object.keys(neuf).every(c=>pareil('DYN_team',c,neuf[c]))||R&&!Object.keys(R.C).every(c=>pareil(LISTES,c,R.C[c])))no(T`Le fichier produit n’est pas bon : rien n’a été téléchargé.`);
