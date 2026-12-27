@@ -4,14 +4,15 @@ import {config,emulateurs} from './config.js';
 import {T,anglais} from './langue.js';
 import {Refus,S_MAX,vuePublique,effectifsParEquipe} from './regles.js';
 import {solder,aSolder,lancer,sansEncheres,verifierMise,verifierDuree,salaire} from './regles-encheres.js';
+import {poser,oter,remplacer,resumer,SAISON_UCI} from './regles-uci.js';
 import {COUREURS} from './donnees.js';
 export const pret=!!config;
-let db,auth,ETAT,PUBLIC,MVT,ENCH,SAL;
+let db,auth,ETAT,PUBLIC,MVT,ENCH,SAL,UCI;
 if(pret){
  const app=fb.initializeApp(config);db=fb.getFirestore(app);auth=fb.getAuth(app);auth.languageCode=anglais?'en':'fr';
  if(emulateurs){fb.connectFirestoreEmulator(db,'127.0.0.1',emulateurs.firestore);fb.connectAuthEmulator(auth,'http://127.0.0.1:'+emulateurs.auth,{disableWarnings:true})}
  ETAT=fb.doc(db,'prive/etat');PUBLIC=fb.doc(db,'public/effectifs');MVT=fb.collection(db,'mouvements');
- ENCH=fb.doc(db,'public/encheres');SAL=fb.doc(db,'prive/salaires');
+ ENCH=fb.doc(db,'public/encheres');SAL=fb.doc(db,'prive/salaires');UCI=fb.doc(db,'public/uci');
 }
 const lire=(ref,ok,ko)=>fb.onSnapshot(ref,s=>{if(s.exists()||!s.metadata.fromCache)ok(s.data()??null)},ko);
 export const suivrePublic=(ok,ko)=>lire(PUBLIC,ok,ko);
@@ -79,6 +80,22 @@ export async function choisirDuree(E,X,t,r,s){
  verifierDuree(E,X,t,r,s,horloge());
  await fb.updateDoc(ENCH,{d:{r,t,h:horloge()},[`l.${r}.s`]:s,...(s===S_MAX?{[`e.${t}.s`]:fb.increment(salaire(r))}:{})});
 }
+
+// Résultats : resultats/{course} garde le détail d'une course, public/uci le résumé de toutes, d'où viennent les classements.
+export const suivreUci=(ok,ko)=>lire(UCI,ok,ko);
+export const suivreCourse=(id,ok,ko)=>lire(fb.doc(db,'resultats',id),ok,ko);
+// L = [{id, f(course ou null) → course, ou null pour la supprimer}]. Une seule transaction : le détail et le résumé restent toujours d'accord.
+const changerCourses=L=>fb.runTransaction(db,async tx=>{
+ const ref=i=>fb.doc(db,'resultats',i),ids=[...new Set(L.map(x=>x.id))],U=(await tx.get(UCI)).data(),C=new Map;
+ for(const i of ids)C.set(i,(await tx.get(ref(i))).data()??null);
+ for(const {id,f} of L)C.set(id,f(C.get(id)));
+ const c={...U?.c};for(const [i,x] of C)if(x){c[i]=resumer(x);tx.set(ref(i),x)}else{delete c[i];tx.delete(ref(i))}
+ tx.set(UCI,{s:SAISON_UCI,c});
+});
+export const enregistrerResultats=(L,E)=>changerCourses(L.map(b=>({id:b.course,f:C=>poser(C,b,E,horloge())})));
+export const corrigerResultat=(id,etape,q,avant,apres)=>changerCourses([{id,f:C=>remplacer(C,etape,q,avant,apres)}]);
+// etape absente : toute la course.
+export const retirerResultat=(id,etape)=>changerCourses([{id,f:C=>etape?oter(C,etape):null}]);
 
 // Comptes : chacun s'inscrit à sa première connexion, un admin le nomme ensuite manager titulaire d'une équipe.
 export function suivreCompte(mail,cb){

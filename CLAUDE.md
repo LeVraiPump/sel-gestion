@@ -7,7 +7,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Le dépôt est **public** : jamais d'adresse e-mail, ni le fichier `effectifs-depart.json`.
 - Le site doit rester gratuit : GitHub Pages et Firebase offre Spark, sans carte bancaire.
 - `main` est mise en ligne automatiquement par GitHub Pages : tester avant de pousser.
-- GitHub Pages sert les fichiers tels quels. Seul `vendor/firebase.js` est généré.
+- GitHub Pages sert les fichiers tels quels. Seuls `vendor/`, `js/pays.js`, `js/courses.js` et `drapeaux.png` sont générés.
 - Changer `firestore.rules` ici ne suffit pas : le propriétaire doit recopier les règles dans la console Firebase. Le lui dire.
 - `sw.js` fait qu'un simple rechargement montre la dernière version, malgré les 10 minutes de cache de GitHub Pages. Rien à y changer lors d'une mise à jour, et pas de numéro de version à ajouter aux fichiers.
 - Des onglets ouverts gardent l'ancien code : ajouter des champs aux documents Firestore plutôt que changer le format de ceux qui existent.
@@ -18,8 +18,8 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Pluriel : `pl(n)`. Montants : `eur`, `nombre`, et `montant` pour lire une saisie. Les abréviations des notes ont leur version anglaise, dictée par le propriétaire (PLA = FLA, BAR = FS…) : les afficher avec `T(abréviation)`.
 
 ## Tests
-- `npm test` (règles de la ligue), `npm run test:securite`, `npm run test:encheres` (navigateur, ligue inventée), puis `DEPART=… npm run test:parcours` (navigateur, avec Playwright).
-- Ne pas lancer `test:securite`, `test:encheres` et `test:parcours` en même temps : chacun vide la base de l'émulateur.
+- `npm test` (règles de la ligue), `npm run test:securite`, `npm run test:encheres` et `npm run test:resultats` (navigateur, ligue inventée), puis `DEPART=… npm run test:parcours` (navigateur, avec Playwright).
+- Ne pas lancer `test:securite`, `test:encheres`, `test:resultats` et `test:parcours` en même temps : chacun vide la base de l'émulateur.
 - `firebase-tools` 16 exige Java 25. Avec un Java plus ancien, la version 13.35.1 convient.
 - Version d'essai pour le propriétaire : `node demo/construire.mjs <effectifs.json> <sortie.html>` met tout le site dans un fichier, avec une fausse base. Si `js/base.js` utilise une nouvelle fonction Firebase, l'ajouter à `demo/firebase.js`.
 
@@ -44,6 +44,20 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Pas de serveur (offre Spark) : une enchère est gagnée par la seule heure de sa dernière mise. Les écrans la comptent aussitôt, et le premier admin connecté l'enregistre dans l'effectif.
 - « Manager titulaire » est un statut du compte (`comptes/{adresse}`), donné par un admin dans l'onglet Suivi. Il est indépendant des enchères, qui ne font que l'utiliser.
 
+## Résultats et classement UCI (codés dans `js/regles-uci.js`)
+- L'onglet Résultats est caché en ligne (`resultatsOuverts=false` dans `js/config.js`) jusqu'à ce que le propriétaire demande son ouverture, au début de la saison. Ce jour-là : publier `firestore.rules` dans la console Firebase, puis enlever cette ligne.
+- Barème (`BAREME`) : celui envoyé par le propriétaire le 27 décembre 2026, qui l'emporte sur celui de sa présentation « La Réforme ». Tous les points se cumulent. Général, points et montagne ne comptent qu'à la dernière étape.
+- Classement par équipes = somme des points des coureurs, comptés pour l'équipe du jour de la course.
+- Classement du cycle = points des saisons terminées (`TERMINEES`, écrits dans le code) + saison en cours. À la fin d'une saison, y recopier son classement final avant de changer `SAISON_UCI`. Le successeur d'un manager garde les points de l'équipe reprise. T-Mobile et La Pulga, parties, restent affichées sans rang.
+- Chrono par équipes : chaque équipe a le temps de son premier coureur dans le classement individuel. Points de l'étape, victoire et prime vont à l'équipe, rien aux coureurs.
+- Un admin peut retirer ou déplacer un coureur dans un classement enregistré. L'original est gardé dans `o` et peut être remis.
+- Victoires d'un coureur : étapes, classiques et classements généraux. Jamais les classements annexes ni les chronos par équipes. « Victoires hors classements généraux » désigne le champion de chaque pays et le champion d'Europe (premier Européen). À égalité : points UCI.
+- Primes d'une course à étapes : une seule par équipe, la plus grosse. Bonus par étape gagnée (3 au plus), sauf si la prime gardée est celle des étapes. Primes d'une classique : une par coureur classé.
+- Primes notées, jamais versées toutes seules : elles vont aux budgets en fin de saison, multipliées par 1 + 0,1 × (rang UCI − 1).
+- Points, victoires et primes ne sont jamais enregistrés : tout est recalculé depuis les résultats, donc corriger ou retirer une course suffit.
+- Captures d'écran : lues dans le navigateur (Tesseract, dans `vendor/ocr`, chargé à la première capture). Toujours vérifiées par l'admin avant l'enregistrement.
+- `js/pays.js`, `js/courses.js` et `drapeaux.png` viennent de la base du jeu : `node outils/donnees-pcm.mjs <base.cdb> <dossier flag-icons>`. À relancer si un coureur ou une course est ajouté. L'identifiant d'une course est son IDrace, à garder pour le futur onglet Calendrier.
+
 ## Export vers Pro Cycling Manager
 - Chaque équipe du site a un réglage `pcm` (IDteam, nom exact, abréviation du maillot), visible des admins seulement. Les valeurs de départ sont dans `js/regles-pcm.js`.
 - Dans la base du jeu : `DYN_cyclist.fkIDteam` donne l'équipe d'un coureur, `DYN_team.jersey_sz_abbreviation` le maillot. Les IDcyclist sont ceux du site. Équipe 119 = sans équipe.
@@ -52,8 +66,8 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Le sigle affiché (`abbreviation`), le pays et la couleur de l'équipe ne sont pas modifiés.
 
 ## Décisions
-- Public, sans compte : onglets Enchères (lecture seule, page d'accueil), Liste des coureurs (toute la SEL) et Effectifs (budgets totaux compris).
-- Admins seulement : saisie des transferts, modification des budgets, historique, budget transferts max.
+- Public, sans compte : onglets Enchères (lecture seule, page d'accueil), Liste des coureurs (toute la SEL) et Effectifs (budgets totaux compris), Résultats et Classement UCI (primes comprises).
+- Admins seulement : saisie des transferts et des résultats, modification des budgets, historique, budget transferts max.
 - Épingles : la même liste « Comparer les coureurs » au-dessus des trois tableaux de coureurs, gardée dans le navigateur. Un coureur épinglé reste aussi dans la grande liste.
 - Marque-page : seulement dans l'onglet Enchères, à droite de l'épingle. La liste « Suivis » est gardée dans le navigateur, et dans `suivis/{adresse}` pour une personne connectée. Personne d'autre ne peut la lire, pas même un admin. Un coureur y reste jusqu'à ce qu'on enlève le marque-page.
 - Connexion admin par Google ou par e-mail et mot de passe. Le propriétaire gère la liste depuis l'onglet Suivi.
