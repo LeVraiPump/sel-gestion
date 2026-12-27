@@ -4,6 +4,7 @@ import {$,NOTES,PROFILS,esc,plain,eur,nombre as f0,montant,nom,parId,lettre,tein
 import {T,pl} from './langue.js';
 import {maillot,avecMaillot} from './maillots.js';
 import {epingle,comparateur} from './epingles.js';
+import {suivis,marque,majMarque,auChangement} from './suivis.js';
 import {Refus,EFFECTIF_MAX,S_MAX,depuisPublic,equipe,fin} from './regles.js';
 import {JOUR,PAS,SAISON,salaire,phase,finEnchere,finChoix,total,miseMin,miseMax,situation,disponible,verifierMise,verifierDuree} from './regles-encheres.js';
 import * as base from './base.js';
@@ -19,16 +20,19 @@ const NOM=['nom',T`Coureur`,nom,null,0,'',1],PRIX=['prix',T`Salaire`,salaire,i=>
 const etatDe=l=>{const p=phase(l,now());return p==='cours'?l.t===t()?'tete':t()&&l.p?.[t()]?'passe':'':'gagne'};
 const ENCOURS=[NOM,['mise',T`Mise`,i=>X.l[i].m,i=>`<td class="mise">${f0(X.l[i].m)}</td>`,72,T`Mise la plus haute`,-1],['temps',T`Temps`,i=>X.l[i].at,i=>`<td><time data-f="${finEnchere(X.l[i])}"></time></td>`,68,T`Temps restant`,1],['tete',T`En tête`,i=>equipe(E,X.l[i].t),i=>`<td class="qui ${etatDe(X.l[i])}">${l(X.l[i])}</td>`,158,T`Manager en tête`,1],...NOTE,PRIX];
 const l=x=>avecMaillot(x.t,x.t===t()?T`Toi`:equipe(E,x.t));
+// Coureur suivi : enchère en cours, sinon équipe qui l'a (t) et prix payé (m), sinon disponible à son salaire.
+const ouEnEst=i=>{const x=X?.l?.[i];if(x&&phase(x,now())==='cours')return{x,t:x.t,m:x.m,o:x.at};const g=x||X?.g?.[i]?gagne(i):null,c=E.r[i]?.[0]||g?.t;return c?{t:c,m:g?.t===c?g.p:0,o:9e15}:{m:salaire(i),o:8e15}};
 const VUES={
  cours:{n:T`En cours`,C:ENCOURS,tri:[['temps',1]],ids:()=>Object.keys(X?.l||{}).filter(i=>phase(X.l[i],now())==='cours'),vide:T`Aucune enchère en cours. Ouvre « Disponibles » pour en lancer une.`},
  libres:{n:T`Disponibles`,C:[NOM,['prix',T`Prix`,salaire,i=>`<td class="mise">${f0(salaire(i))}</td>`,74,T`Mise minimum : le salaire annuel`,1],...NOTE,['s2',T`Salaire 2 saisons`,i=>2*salaire(i),i=>`<td>${f0(2*salaire(i))}</td>`,84],['vq',T`Vainqueur enchère`,i=>parId.get(i)[20]||'',i=>`<td>${esc(parId.get(i)[20]||'–')}</td>`,140,T`Dernière enchère connue sur PCM Multi`,1],['ve',T`Enchère`,i=>parId.get(i)[21]||0,i=>`<td>${parId.get(i)[21]?f0(parId.get(i)[21]):'–'}</td>`,72,T`Montant de cette enchère`]],tri:[['AVG',-1],['nom',1]],ids:()=>E?IDS.filter(i=>disponible(E,X,i)):[],vide:T`Aucun coureur disponible.`},
  miennes:{n:T`Mes enchères`,C:ENCOURS,tri:[['temps',1]],ids:()=>t()?Object.keys(X?.l||{}).filter(i=>phase(X.l[i],now())==='cours'&&X.l[i].p?.[t()]):[],vide:T`Tu n’as misé sur aucune enchère en cours.`},
- finies:{n:T`Remportées`,C:[NOM,['paye',T`Payé`,i=>gagne(i).p,i=>`<td class="mise">${f0(gagne(i).p)}</td>`,74,T`Total payé, contrat compris`,-1],['a',T`Équipe`,i=>equipe(E,gagne(i).t),i=>`<td class="qui">${l(gagne(i))}</td>`,158,'',1],['fin',T`Contrat`,i=>gagne(i).s||SAISON,i=>`<td>${gagne(i).s?`<span class="end s${gagne(i).s}">${fin(gagne(i).s)}</span>`:T`en attente`}</td>`,76,T`Fin de contrat`,1],...NOTE],tri:[['quand',-1]],ids:()=>[...Object.keys(X?.l||{}).filter(i=>phase(X.l[i],now())!=='cours'),...Object.keys(X?.g||{}).filter(i=>!X.l[i])],vide:T`Aucune enchère remportée pour l’instant.`}
+ finies:{n:T`Remportées`,C:[NOM,['paye',T`Payé`,i=>gagne(i).p,i=>`<td class="mise">${f0(gagne(i).p)}</td>`,74,T`Total payé, contrat compris`,-1],['a',T`Équipe`,i=>equipe(E,gagne(i).t),i=>`<td class="qui">${l(gagne(i))}</td>`,158,'',1],['fin',T`Contrat`,i=>gagne(i).s||SAISON,i=>`<td>${gagne(i).s?`<span class="end s${gagne(i).s}">${fin(gagne(i).s)}</span>`:T`en attente`}</td>`,76,T`Fin de contrat`,1],...NOTE],tri:[['quand',-1]],ids:()=>[...Object.keys(X?.l||{}).filter(i=>phase(X.l[i],now())!=='cours'),...Object.keys(X?.g||{}).filter(i=>!X.l[i])],vide:T`Aucune enchère remportée pour l’instant.`},
+ suivis:{n:T`Suivis`,C:[NOM,['mise',T`Mise`,i=>ouEnEst(i).m,i=>{const s=ouEnEst(i);return`<td class="${s.x?'mise':''}">${s.m?f0(s.m):'–'}</td>`},72,T`Mise la plus haute, mise minimum ou prix payé`,-1],['temps',T`Temps`,i=>ouEnEst(i).o,i=>{const s=ouEnEst(i);return`<td>${s.x?`<time data-f="${finEnchere(s.x)}"></time>`:s.t?T`terminé`:'–'}</td>`},68,T`Temps restant`,1],['tete',T`Situation`,i=>{const s=ouEnEst(i);return s.t?equipe(E,s.t):''},i=>{const s=ouEnEst(i);return`<td class="qui ${s.x?etatDe(s.x):''}">${s.t?l(s):T`Disponible`}</td>`},158,T`Manager en tête, ou équipe du coureur`,1],...NOTE,PRIX],tri:[['temps',1]],ids:()=>E?suivis():[],vide:T`Tu ne suis aucun coureur. Touche le marque-page à côté d’un nom pour le retrouver ici.`}
 };
 const gagne=i=>{const x=X.l[i];return x?{t:x.t,s:x.s||(phase(x,now())==='fini'?SAISON:0),p:total(i,x),at:finEnchere(x)}:X.g[i]};
 // Manager lié à un coureur : en tête ou vainqueur, sinon dernier vainqueur connu sur PCM Multi pour un coureur disponible.
-const managerDe=i=>{const x=X?.l[i]||X?.g?.[i];return x?equipe(E,x.t):parId.get(i)[20]||''};
-const MANAGER={cours:T`Manager en tête`,miennes:T`Manager en tête`,libres:T`Dernier vainqueur connu`,finies:T`Remporté par`},ANCIENS=COUREURS.map(r=>r[20]).filter(Boolean);
+const managerDe=i=>{const s=vue==='suivis'&&ouEnEst(i).t;if(s)return equipe(E,s);const x=X?.l[i]||X?.g?.[i];return x?equipe(E,x.t):parId.get(i)[20]||''};
+const MANAGER={cours:T`Manager en tête`,miennes:T`Manager en tête`,libres:T`Dernier vainqueur connu`,finies:T`Remporté par`,suivis:T`Manager`},ANCIENS=COUREURS.map(r=>r[20]).filter(Boolean);
 function managers(){
  const w=$('e-mg'),L=[...new Set([...Object.values(E.t).map(t=>t.n),...ANCIENS])].sort((a,b)=>a.localeCompare(b,'fr')),h=`<option value="">${T`Tous`}</option>`+L.map(n=>`<option>${esc(n)}</option>`).join('');
  if(w.dataset.h!==h){const v=w.value;w.innerHTML=w.dataset.h=h;w.value=L.includes(v)?v:''}
@@ -61,17 +65,17 @@ function draw(){
  if(tete!==H){tete=H;$('e-hn').innerHTML=h[0];$('e-hd').innerHTML=h.slice(1).join('');const w=C.slice(1).reduce((a,c)=>a+c[4],0);for(const g of $('e-g').querySelectorAll('colgroup')){g.innerHTML=C.slice(1).map(c=>`<col style="width:${c[4]}px">`).join('');g.parentNode.style.minWidth=w+'px'}}
  for(const i of ids){
   const html=C.slice(1).map(c=>c[3](i)).join('');let L=lignes.get(i);
-  if(!L){const a=document.createElement('tr'),b=document.createElement('tr'),n=esc(nom(i));a.dataset.r=b.dataset.r=i;a.innerHTML=`<td>${epingle(i)}<button title="${n}">${n}</button></td>`;b.setAttribute('aria-label',nom(i));lignes.set(i,L={a,b,h:''})}
+  if(!L){const a=document.createElement('tr'),b=document.createElement('tr'),n=esc(nom(i));a.dataset.r=b.dataset.r=i;a.innerHTML=`<td>${epingle(i)}${marque(i)}<button title="${n}">${n}</button></td>`;b.setAttribute('aria-label',nom(i));lignes.set(i,L={a,b,h:''})}
   if(L.h!==html){L.b.innerHTML=html;L.h=html}
-  const x=X?.l[i],c=x&&vue!=='finies'?etatDe(x):'';if(L.c!==c){L.a.className=L.c=c}
+  majMarque(L.a,i);const x=X?.l[i],c=x&&vue!=='finies'&&phase(x,now())==='cours'?etatDe(x):'';if(L.c!==c){L.a.className=L.c=c}
  }
  // Le coureur ouvert a quitté la liste (enchère ouverte par un autre, par exemple) : sa ligne de mise se ferme.
  if(r0&&!ids.includes(r0))r0=null;if(!r0&&!D.hidden){D.hidden=true;GARAGE.append(D)}
  for(const[i,L]of lignes)if(L.a.classList.contains('choisi')!==(i===r0)){L.a.classList.toggle('choisi',i===r0);L.b.classList.toggle('choisi',i===r0)}
- const o=vue+r0+'|'+ids.join();if(ordre!==o){ordre=o;const f=document.activeElement?.closest?.('#e-tn tr')?.dataset.r;const champ=document.activeElement?.closest?.('#mise')&&document.activeElement;ranger(ids.flatMap(i=>i===r0?[lignes.get(i),LM]:[lignes.get(i)]));if(champ?.isConnected)champ.focus({preventScroll:true});if(f)$('e-tn').querySelector(`[data-r="${f}"] button:not(.ep)`)?.focus({preventScroll:true})}
+ const o=vue+r0+'|'+ids.join();if(ordre!==o){ordre=o;const f=document.activeElement?.closest?.('#e-tn tr')?.dataset.r;const champ=document.activeElement?.closest?.('#mise')&&document.activeElement;ranger(ids.flatMap(i=>i===r0?[lignes.get(i),LM]:[lignes.get(i)]));if(champ?.isConnected)champ.focus({preventScroll:true});if(f)$('e-tn').querySelector(`[data-r="${f}"] button:not(.ep,.mq)`)?.focus({preventScroll:true})}
  if(filtre)$('e-dett').textContent+=' · '+T`${ids.length} coureur${pl(ids.length)}`;
  if(r0){if(D.hidden){LM.a.firstChild.append(D);D.hidden=false}panneau()}
- $('e-vide').hidden=ids.length>0;const ailleurs=!ids.length&&filtre?Object.keys(VUES).map(v=>[v,VUES[v].ids().filter(passe).length]).filter(x=>x[1]):[];
+ $('e-vide').hidden=ids.length>0;const ailleurs=!ids.length&&filtre?Object.keys(VUES).filter(v=>v!=='suivis').map(v=>[v,VUES[v].ids().filter(passe).length]).filter(x=>x[1]):[];
  const vide=!filtre?esc(V.vide):ailleurs.length?`${T`Rien dans « ${V.n} » pour cette recherche, mais il y a des coureurs ailleurs :`} ${ailleurs.map(([v,n])=>`<button data-v="${v}">${VUES[v].n} (${n})</button>`).join(' ')}`:T`Aucun coureur ne correspond à ta recherche.`;if($('e-vide').dataset.h!==vide)$('e-vide').innerHTML=$('e-vide').dataset.h=vide;$('e-g').hidden=!ids.length;
  for(const b of $('e-vues').children){const v=b.dataset.v,n=VUES[v].ids().filter(passe).length;b.hidden=v==='miennes'&&!t();b.setAttribute('aria-pressed',v===vue);const s=`${VUES[v].n} <b>${n}</b>`;if(b.innerHTML!==s)b.innerHTML=s}
  comparaison.dessiner();entete();aChoisir();chronos();
@@ -170,4 +174,5 @@ try{const s=JSON.parse(localStorage.getItem(KEY));for(const v in VUES)if(Array.i
 grille($('e-bs'),$('e-ht'),$('e-hd'));
 // Comparaison : colonnes de la liste affichée. Celles d'une enchère restent vides pour un coureur qui n'est pas dans cette liste.
 const PROPRES=['mise','temps','tete','paye','a','fin'];
-const comparaison=comparateur({avant:$('e-g'),grille,ligne:i=>lignes.get(i)?.a,suite:chronos,colonnes:()=>{const V=VUES[vue==='miennes'?'cours':vue],dedans=new Set(E?V.ids():[]),a=(k,i)=>!PROPRES.includes(k)||dedans.has(i);return V.C.map(([k,n,v,h,l,t,d])=>({k,n,t,l,d,v:i=>a(k,i)?v(i)||null:null,h:h&&(i=>a(k,i)?h(i):'<td>–</td>')}))}});
+const comparaison=comparateur({avant:$('e-g'),grille,plus:marque,ligne:i=>lignes.get(i)?.a,suite:chronos,colonnes:()=>{const V=VUES[vue==='miennes'?'cours':vue],dedans=new Set(E?V.ids():[]),a=(k,i)=>vue==='suivis'||!PROPRES.includes(k)||dedans.has(i);return V.C.map(([k,n,v,h,l,t,d])=>({k,n,t,l,d,v:i=>a(k,i)?v(i)||null:null,h:h&&(i=>a(k,i)?h(i):'<td>–</td>')}))}});
+auChangement(draw);

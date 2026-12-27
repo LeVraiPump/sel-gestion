@@ -54,6 +54,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Public, sans compte : onglets Enchères (lecture seule, page d'accueil), Liste des coureurs (toute la SEL) et Effectifs (budgets totaux compris).
 - Admins seulement : saisie des transferts, modification des budgets, historique, budget transferts max.
 - Épingles : la même liste « Comparer les coureurs » au-dessus des trois tableaux de coureurs, gardée dans le navigateur. Un coureur épinglé reste aussi dans la grande liste.
+- Marque-page : seulement dans l'onglet Enchères, à droite de l'épingle. La liste « Suivis » est gardée dans le navigateur, et dans `suivis/{adresse}` pour une personne connectée. Personne d'autre ne peut la lire, pas même un admin. Un coureur y reste jusqu'à ce qu'on enlève le marque-page.
 - Connexion admin par Google ou par e-mail et mot de passe. Le propriétaire gère la liste depuis l'onglet Suivi.
 
 ## Style « Le vestiaire » (choisi par le propriétaire)

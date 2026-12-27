@@ -16,6 +16,7 @@ Le site est hébergé par GitHub Pages, sans étape de construction. Les donnée
 | `js/regles.js` | Règles de la ligue : budgets, échanges, prolongations, annulation |
 | `js/regles-encheres.js` | Règles des enchères : mises, délais, contrats, remise à zéro |
 | `js/epingles.js` | Épingles et liste « Comparer les coureurs », communes aux trois onglets |
+| `js/suivis.js` | Marque-page et liste « Suivis » de l'onglet Enchères |
 | `js/base.js` | Accès à Firebase, écritures en transaction |
 | `js/coureurs.js`, `js/effectifs.js`, `js/encheres.js`, `js/encheres-admin.js`, `js/suivi.js`, `js/managers.js`, `js/acces.js` | Les onglets et la connexion |
 | `js/pcm.js`, `js/regles-pcm.js` | Export vers PCM : réglages des équipes, contenu de l’export |
@@ -37,6 +38,7 @@ Les textes sont écrits en français dans `index.html` et dans le code, avec ``T
 - `public/encheres` : enchères en cours et remportées, lisibles par tous.
 - `prive/salaires` : salaires déposés au lancement, lus par les règles de sécurité.
 - `comptes/{adresse en minuscules}` : créé à la première connexion. `titulaire` et `t` (équipe) sont donnés par un admin.
+- `suivis/{adresse en minuscules}` : coureurs suivis aux enchères, lisibles par la personne seule.
 - `mouvements/*` : historique. Un mouvement s'annule mais ne s'efface pas.
 - `admins/{adresse en minuscules}` : `role` vaut `owner` ou `admin`. Le premier propriétaire se crée à la main dans la console, les autres admins s'ajoutent depuis le site.
 
