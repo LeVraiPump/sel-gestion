@@ -5,6 +5,7 @@ Site de la ligue SEL (PCM Multi), saison 16 : https://levraipump.github.io/sel-g
 - **Liste des coureurs** : tous les coureurs de la SEL, sous contrat ou non, avec filtres (public).
 - **Effectifs** : l'effectif et le budget total de chaque joueur, mis à jour en direct (public).
 - **Enchères** : enchères en direct (lecture publique, mises réservées aux managers titulaires, panneau pour les admins).
+- **Calendrier** : courses par soirée de jeu et par catégorie, étapes et captures (public une fois ouvert par un admin).
 - **Résultats** : classements de chaque course, ajoutés par les admins à partir des exports du jeu ou de captures d'écran (public).
 - **Classement UCI** : équipes et primes, coureurs et victoires, champions provisoires (public).
 - **Suivi** : transferts, budgets, historique et export vers Pro Cycling Manager (admins connectés seulement).
@@ -25,6 +26,8 @@ Le site est hébergé par GitHub Pages, sans étape de construction. Les donnée
 | `js/cdb.js` | Lecture et modification d’une base .cdb du jeu, dans le navigateur |
 | `js/regles-uci.js` | Résultats : barème, points, victoires, primes, champions, lecture d'un export |
 | `js/resultats.js`, `js/saisie.js`, `js/uci.js` | Onglets Résultats et Classement UCI, ajout d'un résultat |
+| `js/regles-calendrier.js` | Calendrier : courses, étapes, mois de compétition, soirées et dates |
+| `js/calendrier.js`, `js/calendrier-admin.js` | Onglet Calendrier, et sa modification par les admins |
 | `js/capture.js`, `js/regles-capture.js`, `vendor/ocr` | Lecture d'une capture d'écran, dans le navigateur |
 | `js/pays.js`, `js/courses.js`, `js/drapeaux.js`, `drapeaux.png` | Pays des coureurs et courses, tirés de la base du jeu par `outils/donnees-pcm.mjs` |
 | `js/maillots.js` | Un maillot dessiné par équipe, et ceux de l’en-tête |
@@ -48,9 +51,11 @@ Les textes sont écrits en français dans `index.html` et dans le code, avec ``T
 - `suivis/{adresse en minuscules}` : coureurs suivis aux enchères, lisibles par la personne seule.
 - `public/uci` : résumé de toutes les courses, d'où sont calculés les classements, lisible par tous.
 - `resultats/{IDrace}` : tous les classements d'une course, lisibles par tous.
+- `public/calendrier` : courses, étapes, mois et soirées, lisible par tous. Son format est décrit au début de `js/regles-calendrier.js`.
+- `profils/{course-étape-…}` : capture d'une étape, réduite dans le navigateur (700 Ko au plus).
 - `mouvements/*` : historique. Un mouvement s'annule mais ne s'efface pas.
 - `admins/{adresse en minuscules}` : `role` vaut `owner` ou `admin`. Le premier propriétaire se crée à la main dans la console, les autres admins s'ajoutent depuis le site.
 
 ## Tests
 
-`npm test` vérifie les règles de la ligue. `npm run test:securite` vérifie `firestore.rules` avec l'émulateur Firebase (après `npm install`, avec Java). `npm run test:encheres` déroule des enchères complètes dans un navigateur. `npm run test:resultats` ajoute, corrige et retire des résultats. `npm run test:fraicheur` vérifie qu'un simple rechargement montre la dernière version.
+`npm test` vérifie les règles de la ligue. `npm run test:securite` vérifie `firestore.rules` avec l'émulateur Firebase (après `npm install`, avec Java). `npm run test:encheres` déroule des enchères complètes dans un navigateur. `npm run test:resultats` ajoute, corrige et retire des résultats. `npm run test:calendrier` prépare une saison, à la souris et au doigt. `npm run test:fraicheur` vérifie qu'un simple rechargement montre la dernière version.
