@@ -48,8 +48,17 @@ await chef.fill('#x-courses [data-c="18"][data-q=x]','');await chef.keyboard.pre
 await chef.click('#x-courses [data-a="133"][data-b="139"]');await attend('chevauchement retiré',()=>chef.locator('#x-courses [data-a="133"][data-b="139"]').count().then(String),/^0$/);
 await chef.click('#x-fermer');await attend('fermé pour le manager',()=>txt(m,'#x-etat'),/Fermé/);ok('cases bloquées',await m.isDisabled(case_(r,'302')));await chef.click(case_(r,'302'));await attend('admin corrige, vu en direct',()=>txt(m,case_(r,'302')),/^P$/);
 if(process.env.CDB){
- await chef.goto(U+'#suivi');await chef.waitForSelector('#p-equipes li');await chef.waitForTimeout(500);const[f]=await Promise.all([chef.waitForEvent('download',{timeout:20000}),chef.setInputFiles('#p-fichier',process.env.CDB)]);await attend('export annoncé',()=>txt(chef,'#msg'),/4 coureurs inscrits.*Fichier fatigue incomplet : Leo, Max, Pump|4 coureurs inscrits/);
+ await chef.goto(U+'#suivi');await chef.waitForSelector('#p-equipes li');await chef.waitForTimeout(500);
+ // Rappel : une course du calendrier manque dans la base. Annuler ne télécharge rien.
+ const saison=saison15();await poser('public/calendrier',{...saison,v:2,on:true,c:{...saison.c,'x-pump':{n:'Tour de Pump',k:'CB',nb:1,e:{}}},m:saison.m.map((x,k)=>k?x:{...x,l:[...x.l,'x-pump']})});await attend('course ajoutée',()=>chef.locator('#x-courses [data-c="x-pump"]').count().then(String),/^3$/);
+ let recus=0;chef.on('download',()=>recus++);await chef.setInputFiles('#p-fichier',process.env.CDB);await chef.waitForSelector('#p-rappel[open]');ok('rappel des courses absentes',(await txt(chef,'#p-r-titre')).startsWith('1 course')&&await txt(chef,'#p-r-liste')==='Tour de Pump',await txt(chef,'#p-rappel'));
+ await chef.screenshot({path:SORTIE+'/rappel.png'});await chef.click('#p-rappel [value=non]');await attend('export annulé',()=>txt(chef,'#msg'),/Export annulé/);await chef.waitForTimeout(500);ok('rien de téléchargé',!recus);
+ await chef.setInputFiles('#p-fichier',process.env.CDB);await chef.waitForSelector('#p-rappel[open]');const[f]=await Promise.all([chef.waitForEvent('download',{timeout:20000}),chef.click('#p-rappel [value=oui]')]);await attend('export annoncé',()=>txt(chef,'#msg'),/4 coureurs inscrits.*Fichier fatigue incomplet : Leo, Max, Pump|4 coureurs inscrits/);
  const d=await cdb.ouvrir(new Uint8Array(fs.readFileSync(await f.path()))),c=cdb.lire(d,'STA_roster_listraces','fkIDcyclist'),l=cdb.lire(d,'STA_roster_listraces','gene_ilist_races');ok('listes de départ dans la base',c.length===4&&l[c.indexOf(r)].join()==='302,133,25,18',JSON.stringify([c,l]));
+}
+if(process.env.CDB){
+ // Toutes les courses sont dans la base : pas de rappel.
+ await poser('public/calendrier',{...saison15(),v:3,on:true});await attend('course enlevée',()=>chef.locator('#x-courses [data-c="x-pump"]').count().then(String),/^0$/);await Promise.all([chef.waitForEvent('download',{timeout:20000}),chef.setInputFiles('#p-fichier',process.env.CDB)]);ok('pas de rappel si rien ne manque',!await chef.locator('#p-rappel[open]').count());
 }
 const en=await page();await en.goto(U+'?lang=en#fatigue');await attend('anglais',()=>txt(en,'#x-etat'),/Sign in/);
 }catch(e){console.log('ARRÊT',e.message);bad++}

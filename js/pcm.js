@@ -1,11 +1,11 @@
 // Export vers Pro Cycling Manager, dans l'onglet Suivi : réglages de chaque équipe, mise à jour d'un fichier .cdb et script SQL de secours.
-import {$,esc} from './commun.js';
+import {$,esc,say} from './commun.js';
 import {T,pl} from './langue.js';
 import {avecMaillot} from './maillots.js';
 import {Refus} from './regles.js';
-import {reglage,regler,manques,enCours,plan,majCdb,script} from './regles-pcm.js';
-import {faire} from './actions.js';
-import {pourExport} from './fatigue.js';
+import {reglage,regler,manques,enCours,plan,majCdb,coursesAbsentes,script} from './regles-pcm.js';
+import {faire,echec} from './actions.js';
+import {pourExport,nomsCourses} from './fatigue.js';
 import * as base from './base.js';
 let E=null,X=null;
 const CHAMPS=[['id','ID','numeric',6],['nom',T`Nom exact de l’équipe`,'text',60],['tag',T`Maillot`,'text',3]];
@@ -36,15 +36,26 @@ const departs=P=>pourExport(Object.fromEntries(P.T.map(x=>[x.t,x.l.map(String)])
 const donner=(contenu,nom)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([contenu],{type:'application/octet-stream'}));a.download=nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
 // Le fichier est lu et modifié dans le navigateur ; l'original n'est jamais touché.
 $('p-go').addEventListener('click',()=>$('p-fichier').click());
+// Rappel avant l'export : courses de la saison absentes de la base choisie. Renvoie false si l'admin préfère compléter sa base d'abord.
+function rappeler(absentes,noms){
+ const n=absentes.length,R=$('p-rappel');if(!n)return true;
+ $('p-r-titre').textContent=n>1?T`${n} courses manquent dans cette base`:T`1 course manque dans cette base`;
+ $('p-r-liste').innerHTML=absentes.map(c=>`<li>${esc(noms[c])}${/^\d+$/.test(c)?` (ID ${c})`:''}</li>`).join('');
+ R.returnValue='';R.showModal();return new Promise(r=>R.addEventListener('close',()=>r(R.returnValue==='oui'),{once:true}));
+}
 $('p-fichier').addEventListener('change',async e=>{
- const f=e.target.files[0];if(!f)return;const p=E,x=X;
- await faire(async()=>{
+ const f=e.target.files[0];if(!f)return;let cdb,octets;
+ try{
   if(typeof CompressionStream==='undefined')throw new Refus(T`Ton navigateur est trop ancien : mets-le à jour, ou utilise le script SQL.`);
-  const P=plan(p,x,base.horloge()),D=departs(P),{sortie,bouges,retirees,inscrits,absentes}=await majCdb(await import('./cdb.js'),new Uint8Array(await f.arrayBuffer()),P,D?.L,D?.noms),nom=f.name.replace(/\.cdb$/i,'')+'-maj.cdb';
+  cdb=await import('./cdb.js');octets=new Uint8Array(await f.arrayBuffer());const noms=nomsCourses();
+  if(!await rappeler(await coursesAbsentes(cdb,octets,noms),noms)){say(T`Export annulé : rien n’a été téléchargé.`);return}
+ }catch(x){echec(x);return}finally{e.target.value=''}
+ const p=E,x=X;
+ await faire(async()=>{
+  const P=plan(p,x,base.horloge()),D=departs(P),{sortie,bouges,retirees,inscrits,absentes}=await majCdb(cdb,octets,P,D?.L,D?.noms),nom=f.name.replace(/\.cdb$/i,'')+'-maj.cdb';
   donner(sortie,nom);const eq=retirees.join(T` et `),ote=!eq?'':retirees.length>1?T`, ${eq} supprimées`:T`, ${eq} supprimée`;
   const suite=D?' '+T`Listes de départ : ${inscrits} coureurs inscrits.`+(absentes.length?' '+T`Courses absentes de cette base, laissées de côté : ${absentes.map(c=>D.noms[c]).join(', ')}.`:'')+(D.retard.length?' '+T`Fichier fatigue incomplet : ${D.retard.join(', ')}.`:''):'';
   return(bouges>1?T`${nom} est téléchargé : ${bouges} coureurs ont changé d’équipe${ote}. Ton fichier d’origine n’a pas bougé.`:T`${nom} est téléchargé : ${bouges} coureur a changé d’équipe${ote}. Ton fichier d’origine n’a pas bougé.`)+suite;
  });
- e.target.value='';
 });
 $('p-sql').addEventListener('click',()=>faire(async()=>{donner(script(E,X,base.horloge(),departs(plan(E,X,base.horloge()))?.L),'sel-effectifs-pcm.sql');return T`Script téléchargé : sel-effectifs-pcm.sql.`}));

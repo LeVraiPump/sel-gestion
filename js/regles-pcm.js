@@ -75,12 +75,19 @@ export function supprimer(cdb,d,X){
 }
 // Table des listes de départ : une ligne par coureur inscrit, avec ses courses dans l'ordre du calendrier.
 export const LISTES='STA_roster_listraces';
-// inscrits = [[coureur, [courses]]]. noms = {course: nom}. Une course ajoutée à la main (« x-… ») est cherchée par son nom dans la base.
-// Une course absente du jeu, ou dont le nom est porté par deux courses, est laissée de côté et signalée. Renvoie {d, absentes}.
+// Une course ajoutée à la main (« x-… ») est cherchée par son nom dans la base. Si deux courses portent ce nom, elle compte comme absente.
 const simple=s=>plain(s).replace(/[^a-z0-9]+/g,' ').trim();
+// Renvoie la fonction qui donne l'IDrace d'une course du site dans la base d, ou 0.
+function numeros(cdb,d,courses,noms){
+ const R=cdb.lire(d,'STA_race','IDrace'),connues=new Set(R),aNommer=[...new Set(courses)].filter(c=>!/^\d+$/.test(c)&&noms[c]),N=aNommer.length?cdb.lire(d,'STA_race','gene_sz_race_name').map(simple):[];
+ const parNom=new Map(aNommer.map(c=>[c,R.filter((_,k)=>N[k]===simple(noms[c]))]).filter(x=>x[1].length===1).map(([c,l])=>[c,l[0]]));
+ return c=>parNom.get(c)??(connues.has(+c)?+c:0);
+}
+// Courses du site introuvables dans une base .cdb, pour le rappel avant l'export. noms = {course: nom}.
+export async function coursesAbsentes(cdb,octets,noms){const L=Object.keys(noms),numero=numeros(cdb,await cdb.ouvrir(octets),L,noms);return L.filter(c=>!numero(c))}
+// inscrits = [[coureur, [courses]]]. noms = {course: nom}. Une course absente du jeu est laissée de côté et signalée. Renvoie {d, C, absentes}.
 export function inscrire(cdb,d,inscrits,noms={}){
- const R=cdb.lire(d,'STA_race','IDrace'),connues=new Set(R),aNommer=[...new Set(inscrits.flatMap(x=>x[1]))].filter(c=>!/^\d+$/.test(c)&&noms[c]),N=aNommer.length?cdb.lire(d,'STA_race','gene_sz_race_name').map(simple):[];
- const parNom=new Map(aNommer.map(c=>[c,R.filter((_,k)=>N[k]===simple(noms[c]))]).filter(x=>x[1].length===1).map(([c,l])=>[c,l[0]])),numero=c=>parNom.get(c)??(connues.has(+c)?+c:0);
+ const numero=numeros(cdb,d,inscrits.flatMap(x=>x[1]),noms);
  const coureurs=new Set(cdb.lire(d,'DYN_cyclist','IDcyclist')),absentes=new Set;
  const L=inscrits.filter(([i])=>coureurs.has(i)).map(([i,l])=>[i,l.flatMap(c=>numero(c)?[numero(c)]:(absentes.add(c),[]))]).filter(([,l])=>l.length);
  const C={IDroster_listraces:L.map((_,k)=>k+1),fkIDcyclist:L.map(x=>x[0]),gene_ilist_races:L.map(x=>x[1])};
