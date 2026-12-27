@@ -1,7 +1,7 @@
 // Version d'essai : remplace le SDK Firebase par une base gardée dans le navigateur, avec les seules fonctions utilisées par js/base.js.
 // Les règles de firestore.rules n'y sont pas appliquées : seuls les contrôles du site jouent (elles sont testées par test:securite).
-const CLE='sel-essai-v1',MOI='sel-essai-moi',vrai=Date.now.bind(Date),{depart,comptes}=globalThis.ESSAI;
-const vide=()=>({z:0,docs:{'admins/toi@essai':{role:'owner'},'prive/etat':{...depart,m:{},c:compter(depart)},'public/effectifs':publier(depart),...Object.fromEntries(comptes.map(c=>['comptes/'+c.mail,{n:c.n,at:1,...(c.t?{titulaire:true,t:c.t}:{})}]))}});
+const CLE='sel-essai-v2',MOI='sel-essai-moi',vrai=Date.now.bind(Date),{depart,comptes,docs={}}=globalThis.ESSAI;
+const vide=()=>({z:0,docs:{'admins/toi@essai':{role:'owner'},'prive/etat':{...depart,m:{},c:compter(depart)},'public/effectifs':publier(depart),...structuredClone(docs),...Object.fromEntries(comptes.map(c=>['comptes/'+c.mail,{n:c.n,at:1,...(c.t?{titulaire:true,t:c.t}:{})}]))}});
 const compter=E=>{const c=Object.fromEntries(Object.keys(E.t).map(i=>[i,0]));for(const [t] of Object.values(E.r))c[t]++;return c};
 const publier=E=>({r:E.r,t:Object.fromEntries(Object.entries(E.t).map(([i,t])=>[i,t.n])),b:Object.fromEntries(Object.entries(E.t).map(([i,t])=>[i,t.b])),min:E.g.min,prix:E.g.price,c:compter(E)});
 let B=null;const lireB=()=>{try{return JSON.parse(localStorage.getItem(CLE))}catch{return null}};
@@ -12,7 +12,7 @@ const ecouteurs=new Set,prevenir=()=>queueMicrotask(()=>{for(const f of [...ecou
 const garder=()=>{try{localStorage.setItem(CLE,JSON.stringify(B))}catch{}prevenir()};
 // Une autre fenêtre de l'essai a écrit : cette fenêtre se met à jour, comme avec la vraie base.
 addEventListener('storage',e=>{if(e.key===CLE){B=lireB()||vide();prevenir()}});
-export const essai={avancer(h){B.z+=h*36e5;garder()},recommencer(){B=vide();garder();location.reload()},choisir(m){sessionStorage.setItem(MOI,m);connecter()},get moi(){return sessionStorage.getItem(MOI)??'toi@essai'}};
+export const essai={vider(){for(const p in B.docs)if(p.startsWith('resultats/')||p==='public/uci')delete B.docs[p];garder()},avancer(h){B.z+=h*36e5;garder()},recommencer(){B=vide();garder();location.reload()},choisir(m){sessionStorage.setItem(MOI,m);connecter()},get moi(){return sessionStorage.getItem(MOI)??'toi@essai'}};
 // Les dates sont gardées sous la forme {$t: millisecondes}.
 export class Timestamp{constructor(t){this.$t=t}toMillis(){return this.$t}static fromMillis(t){return new Timestamp(t)}}
 const sortir=x=>x&&typeof x==='object'?'$t'in x?new Timestamp(x.$t):Array.isArray(x)?x.map(sortir):Object.fromEntries(Object.entries(x).map(([k,v])=>[k,sortir(v)])):x;
@@ -32,7 +32,7 @@ export const getDoc=async r=>lire(r),getDocs=getDoc;
 export const onSnapshot=(r,ok)=>{let v;const f=()=>{const s=lire(r),n=B.z+JSON.stringify(r.c?s.docs.map(d=>[d.id,B.docs[d.ref.p]]):B.docs[r.p]??null);if(n!==v){v=n;ok(s)}};ecouteurs.add(f);queueMicrotask(f);return()=>ecouteurs.delete(f)};
 const relire=()=>{B=lireB()||B},pause=()=>new Promise(r=>setTimeout(r,120));
 export const setDoc=async(r,d,o)=>{await pause();relire();mettre(r.p,d,o);garder()},updateDoc=async(r,d)=>{await pause();relire();changer(r.p,d);garder()},deleteDoc=async r=>{await pause();relire();delete B.docs[r.p];garder()};
-export const runTransaction=async(_,f)=>{await pause();relire();const L=[];const v=await f({get:async r=>photo(r.p),set:(r,d)=>L.push(()=>mettre(r.p,d)),update:(r,d)=>L.push(()=>changer(r.p,d))});for(const w of L)w();garder();return v};
+export const runTransaction=async(_,f)=>{await pause();relire();const L=[];const v=await f({get:async r=>photo(r.p),set:(r,d)=>L.push(()=>mettre(r.p,d)),update:(r,d)=>L.push(()=>changer(r.p,d)),delete:r=>L.push(()=>{delete B.docs[r.p]})});for(const w of L)w();garder();return v};
 // Connexion : on choisit qui on est dans la barre du bas, sans mot de passe.
 const auth={currentUser:null};const suivis=new Set;
 function connecter(){const m=essai.moi,c=comptes.find(c=>c.mail===m);auth.currentUser=m?{email:m,emailVerified:true,displayName:c?.n||null,reload:async()=>{},getIdToken:async()=>{}}:null;for(const f of suivis)f(auth.currentUser)}

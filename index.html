@@ -9,12 +9,12 @@
 <link rel="icon" type="image/svg+xml" href="icone.svg"><link rel="icon" type="image/png" sizes="180x180" href="icone.png"><link rel="apple-touch-icon" href="icone.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap">
 <link rel="stylesheet" href="style.css">
-<link rel="modulepreload" href="js/donnees.js"><link rel="modulepreload" href="js/langue.js"><link rel="modulepreload" href="js/en.js"><link rel="modulepreload" href="js/commun.js"><link rel="modulepreload" href="js/maillots.js"><link rel="modulepreload" href="js/regles.js"><link rel="modulepreload" href="js/regles-encheres.js"><link rel="modulepreload" href="js/config.js"><link rel="modulepreload" href="js/base.js"><link rel="modulepreload" href="js/encheres.js"><link rel="modulepreload" href="js/suivi.js"><link rel="modulepreload" href="js/managers.js"><link rel="modulepreload" href="js/pcm.js"><link rel="modulepreload" href="js/regles-pcm.js"><link rel="modulepreload" href="vendor/firebase.js">
+<link rel="modulepreload" href="js/donnees.js"><link rel="modulepreload" href="js/langue.js"><link rel="modulepreload" href="js/en.js"><link rel="modulepreload" href="js/commun.js"><link rel="modulepreload" href="js/maillots.js"><link rel="modulepreload" href="js/regles.js"><link rel="modulepreload" href="js/regles-encheres.js"><link rel="modulepreload" href="js/config.js"><link rel="modulepreload" href="js/base.js"><link rel="modulepreload" href="js/encheres.js"><link rel="modulepreload" href="js/regles-uci.js"><link rel="modulepreload" href="js/pays.js"><link rel="modulepreload" href="js/courses.js"><link rel="modulepreload" href="js/drapeaux.js"><link rel="modulepreload" href="js/resultats.js"><link rel="modulepreload" href="js/saisie.js"><link rel="modulepreload" href="js/uci.js"><link rel="modulepreload" href="js/suivi.js"><link rel="modulepreload" href="js/managers.js"><link rel="modulepreload" href="js/pcm.js"><link rel="modulepreload" href="js/regles-pcm.js"><link rel="modulepreload" href="vendor/firebase.js">
 <script type="module" src="js/app.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </head><body>
 <header><div class="titre"><h1>Saisons en Ligne</h1><p>Saison 16</p><button type="button" id="langue"></button><a class="discord" href="https://discord.gg/bVM4xhFzG2" target="_blank" rel="noopener" aria-label="Rejoindre le Discord de la ligue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><span>Discord</span></a></div><ul id="cintres" aria-hidden="true"></ul></header>
-<nav aria-label="Onglets"><a href="#encheres" id="n3">Enchères<i hidden></i></a><a href="#coureurs" id="n0">Liste des coureurs</a><a href="#effectifs" id="n2">Effectifs</a><a href="#suivi" id="n1">Suivi<span> (admins)</span></a></nav>
+<nav aria-label="Onglets"><a href="#encheres" id="n3">Enchères<i hidden></i></a><a href="#resultats" id="n4">Résultats</a><a href="#uci" id="n5">Classement UCI</a><a href="#coureurs" id="n0">Liste des coureurs</a><a href="#effectifs" id="n2">Effectifs</a><a href="#suivi" id="n1">Suivi<span> (admins)</span></a></nav>
 <main>
 <section id="v0" hidden>
 <p id="c-intro"></p>
@@ -64,6 +64,27 @@
 <div id="f-admin" class="row" hidden><span>Admin</span><button id="f-retirer">Retirer la dernière mise</button><button id="f-suppr">Supprimer l’enchère</button></div></div>
 <p class="note">Touche un coureur pour miser. Une enchère est gagnée après 24 heures sans nouvelle mise. Le gagnant paie sa mise, plus le salaire du coureur pour chaque saison de contrat. Touche un en-tête pour trier.</p></div>
 <dialog id="accord" aria-labelledby="o-titre"><h2 id="o-titre"></h2><p id="o-texte"></p><form method="dialog" class="row"><button value="non">Annuler</button><button value="oui" class="danger" id="o-oui"></button></form></dialog>
+</section>
+
+<section id="v4" hidden>
+<details id="r-admin" hidden><summary>Ajouter un résultat</summary>
+<p class="note">Choisis les exports du jeu (.xls), un ou plusieurs à la fois. En cas d’oubli, choisis des captures de la page de résultats : l’étape, et le dernier jour le général, les points et la montagne. Tu peux aussi coller une capture avec Ctrl + V. Rien n’est enregistré avant ta vérification.</p>
+<div class="row"><button class="go" id="r-choisir">Choisir des fichiers</button><input id="r-fichiers" type="file" multiple accept=".xls,.xml,image/*" aria-label="Exports ou captures" hidden><button id="r-main">Saisir à la main</button></div>
+<p id="r-lu" role="status"></p><div id="r-brouillons"></div><div class="row"><button class="go" id="r-tout" hidden></button></div><datalist id="r-noms"></datalist></details>
+<p id="r-etat" role="status">Chargement des résultats…</p>
+<ul id="r-liste"></ul><div id="r-course" hidden></div>
+</section>
+
+<section id="v5" hidden>
+<p id="u-etat" role="status">Chargement du classement…</p>
+<div id="u-corps" hidden>
+<div class="vues" id="u-vues" role="group" aria-label="Classement affiché"><button data-v="equipes">Équipes</button><button data-v="coureurs">Coureurs</button><button data-v="champions">Champions</button></div>
+<div id="u-equipes"><table class="clt"><thead><tr><th>Rang</th><th>Équipe</th><th class="r">Points</th><th class="r pc">Victoires</th><th class="r">Primes</th><th class="r"><abbr title="Multiplicateur selon le rang UCI">Mult.</abbr></th><th class="r">Primes × mult.</th></tr></thead><tbody id="u-eq"></tbody></table>
+<p class="note">Touche une équipe pour voir ce que rapporte chaque coureur. Les primes sont seulement notées : elles seront versées aux budgets en fin de saison, multipliées selon le rang UCI de l’équipe (× 1 pour la première, puis + 0,1 par place). Le dernier montant est donc une estimation à ce jour. Dans une course à étapes, une équipe touche une seule prime, la plus grosse, une fois la course terminée. Un bonus par étape gagnée s’y ajoute, sauf si cette prime est déjà celle des étapes.</p></div>
+<div id="u-coureurs" hidden><div class="top"><label>Nom du coureur<input id="u-q" type="search" placeholder="Rechercher" autocomplete="off"></label><label>Équipe<select id="u-t"></select></label><label>Pays<select id="u-p"></select></label></div>
+<table class="clt"><thead><tr id="u-hc"></tr></thead><tbody id="u-co"></tbody></table><p id="u-vide" hidden>Aucun coureur classé avec ces filtres.</p>
+<p class="note">Touche un coureur pour voir le détail de ses points. Une victoire est une étape, une classique ou un classement général. Les classements par points et de la montagne, et les chronos par équipes, n’en sont pas. La dernière colonne ne compte que les étapes et les classiques : elle désigne les champions.</p></div>
+<div id="u-champions" hidden><p class="note">Champions si la saison s’arrêtait aujourd’hui. Le coureur qui gagne le plus d’étapes et de classiques dans chaque pays portera le maillot de champion national la saison prochaine. L’Européen qui en gagne le plus sera champion d’Europe. À égalité de victoires, les points UCI départagent.</p><div id="u-europe"></div><ul id="u-pays"></ul></div></div>
 </section>
 
 <section id="v1" hidden>

@@ -111,6 +111,9 @@ service cloud.firestore {
         && (v.s == 2 ? n.e == a.e
           : v.s == 3 && n.e.diff(a.e).affectedKeys().hasOnly([t]) && assume(a, n, t, 0, salaire(r)));
     }
+    // Résultats des courses et classement UCI : lisibles par tous, écrits par les admins.
+    match /public/uci { allow get: if true; allow write: if admin(); }
+    match /resultats/{course} { allow get: if true; allow write: if admin(); }
     // Historique : on ajoute ou on annule, on n'efface jamais.
     match /mouvements/{id} {
       allow read: if admin();

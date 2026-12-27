@@ -16,6 +16,8 @@ export function T(s,...v){
 export const DP=anglais?': ':' : ';
 // Marque du pluriel : « 0 coureur » en français, « 0 riders » en anglais.
 export const pl=n=>n>1||anglais&&n!==1?'s':'';
+// Rang : « 1er, 2e » en français, « 1st, 2nd » en anglais.
+export const ieme=n=>anglais?n+(/1\d$/.test(n)?'th':['th','st','nd','rd'][n%10]||'th'):n+(n===1?'er':'e');
 
 if(page){
  if(anglais){
