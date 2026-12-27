@@ -5,7 +5,7 @@ import {classique} from './regles-uci.js';
 import {VIDE,CATEGORIES,RELIEFS,rangees,soirees,dates,colonne,aujourdhui} from './regles-calendrier.js';
 import * as atelier from './calendrier-admin.js';
 import * as base from './base.js';
-let C=null,lisible=true,pret=false,admin=false,vue='',ouverte='',vu='',vuF='',image='';
+let C=null,lisible=true,pret=false,admin=false,vue='',ouverte='',vu='',vuF='';const ouvertes=new Set;
 // null = pas encore de calendrier, undefined = illisible (règles de sécurité pas encore publiées).
 export function donnees(c){pret=true;lisible=c!==undefined;atelier.recevoir(c||VIDE)}
 atelier.relier(c=>{C=c;dessiner()});
@@ -49,25 +49,32 @@ function parCategorie(L){
  return Object.keys(CATEGORIES).map(k=>{const l=L.filter(c=>c.k===k).sort((a,b)=>tot1(a.id)-tot1(b.id));return l.length?`<section class="kcat"><h3>${badge(k)}<small>${l.length}</small></h3><ul>${l.map(c=>`<li><button data-c="${esc(c.id)}" data-k="c${esc(c.id)}"><b>${esc(c.n)}</b><span>${[classique(k)?'':T`${c.nb} étapes`,tot(c)?T`${nombre(Math.round(tot(c)))} km`:''].filter(Boolean).join(' · ')}</span><small>${esc(jours(c.id,D))}</small></button></li>`).join('')}</ul></section>`:''}).join('');
 }
 // Fiche d'une course, dans une fenêtre.
+const captures=c=>Object.values(c.e).map(e=>e.i).filter(Boolean),toutOuvert=c=>captures(c).every(i=>ouvertes.has(i));
 function fiche(){
  const c=C.c[ouverte],F=$('k-fiche');if(!ouverte)return;if(!c||!lisible){F.close();return}
  const D=dates(C),S=soirees(C,ouverte),cl=classique(c.k);
- const h=`<button class="fermer" data-fermer data-k="x" aria-label="${T`Fermer`}">✕</button>${badge(c.k)}<h2 id="k-nom">${esc(c.n)}</h2><p>${esc(cl||!S.length?jours(ouverte,D):S.map(m=>`${quand(m.s,D)}${DP}${tranche(c,m.a,m.b).toLowerCase()}`).join(' · '))}</p>${c.w||c.u?`<p class="version">${c.w?`${T`Parcours`}${DP}${esc(c.w)} `:''}${c.u&&/^https:/.test(c.u)?`<a href="${esc(c.u)}" target="_blank" rel="noopener">${T`Voir le parcours`}</a>`:''}</p>`:''}<ol class="etapes">`+Array.from({length:c.nb},(_,q)=>{
-  const j=q+1,e=c.e[j]||{},m=S.find(x=>x.a<=j&&x.b>=j),nom=[e.a,e.b].filter(Boolean).map(esc).join(' → '),d=[e.km?T`${nombre(e.km)} km`:'',e.p?RELIEFS[e.p]:'',!cl&&m?esc(quand(m.s,D)):''].filter(Boolean).join(' · '),o=image===e.i&&e.i;
-  return`<li class="${!cl&&m&&S.indexOf(m)%2?'autre':''}">${cl?'':`<b>${j}</b>`}${dessin(e.p)}<span>${nom||T`Parcours à venir`}${d?`<small>${d}</small>`:''}</span>${e.i?`<button data-i="${esc(e.i)}" data-k="i${j}" aria-expanded="${!!o}">${o?T`Masquer`:T`Voir le profil`}</button>`:''}${o?`<div class="capture">${IMAGES.has(e.i)?IMAGES.get(e.i)?`<img src="${esc(IMAGES.get(e.i))}" alt="${cl?T`Profil de la course`:T`Profil de l’étape ${j}`}">`:T`Cette image n’a pas pu être chargée.`:T`Chargement…`}</div>`:''}</li>`}).join('')+'</ol>';
- if(h!==vuF){const f=document.activeElement?.dataset?.k;$('k-detail').innerHTML=vuF=h;if(f)$('k-detail').querySelector(`[data-k="${f}"]`)?.focus({preventScroll:true})}
+ const h=`<button class="fermer" data-fermer data-k="x" aria-label="${T`Fermer`}">✕</button>${badge(c.k)}<h2 id="k-nom">${esc(c.n)}</h2><p>${esc(cl||!S.length?jours(ouverte,D):S.map(m=>`${quand(m.s,D)}${DP}${tranche(c,m.a,m.b).toLowerCase()}`).join(' · '))}</p>${c.w||c.u?`<p class="version">${c.w?`${T`Parcours`}${DP}${esc(c.w)} `:''}${c.u&&/^https:/.test(c.u)?`<a href="${esc(c.u)}" target="_blank" rel="noopener">${T`Voir le parcours`}</a>`:''}</p>`:''}${captures(c).length>1?`<button class="tout" data-tout data-k="tout" aria-expanded="${toutOuvert(c)}">${toutOuvert(c)?T`Replier tout`:T`Déplier tout`}</button>`:''}<ol class="etapes">`+Array.from({length:c.nb},(_,q)=>{
+  const j=q+1,e=c.e[j]||{},m=S.find(x=>x.a<=j&&x.b>=j),nom=[e.a,e.b].filter(Boolean).map(esc).join(' → '),d=[e.km?T`${nombre(e.km)} km`:'',e.p?RELIEFS[e.p]:'',!cl&&m?esc(quand(m.s,D)):''].filter(Boolean).join(' · '),o=e.i&&ouvertes.has(e.i);
+  return`<li class="${!cl&&m&&S.indexOf(m)%2?'autre':''}">${cl?'':`<b>${j}</b>`}${dessin(e.p)}<span>${nom||T`Parcours à venir`}${d?`<small>${d}</small>`:''}</span>${e.i?`<button data-i="${esc(e.i)}" data-k="i${j}" aria-expanded="${!!o}">${o?T`Masquer`:T`Voir le profil`}</button>`:''}${o?`<div class="capture" data-capture="${esc(e.i)}" data-alt="${cl?T`Profil de la course`:T`Profil de l’étape ${j}`}">${T`Chargement…`}</div>`:''}</li>`}).join('')+'</ol>';
+ if(h!==vuF){const f=document.activeElement?.dataset?.k;$('k-detail').innerHTML=vuF=h;if(f)$('k-detail').querySelector(`[data-k="${f}"]`)?.focus({preventScroll:true});montrerImages()}
  if(!F.open)F.showModal();
 }
 const IMAGES=new Map;
-async function charger(i){
- if(!IMAGES.has(i)){let u='';try{u=await base.lireProfil(i)}catch(e){console.error(e)}IMAGES.set(i,/^data:image\/(webp|jpeg|png);base64,/.test(u)?u:'');if(image===i)fiche();if(!IMAGES.get(i))IMAGES.delete(i)}
+// Les images arrivent une par une : chacune se place sans redessiner les autres.
+function montrerImages(){
+ for(const x of $('k-detail').querySelectorAll('[data-capture]')){const u=IMAGES.get(x.dataset.capture);if(u===undefined||x.firstElementChild)continue;if(!u){x.textContent=T`Cette image n’a pas pu être chargée.`;continue}const g=new Image;g.alt=x.dataset.alt;g.src=u;x.replaceChildren(g)}
 }
-export const voir=id=>{ouverte=id;image='';fiche();$('k-fiche').scrollTop=0};
+async function charger(i){
+ if(!IMAGES.has(i)){let u='';try{u=await base.lireProfil(i)}catch(e){console.error(e)}IMAGES.set(i,/^data:image\/(webp|jpeg|png);base64,/.test(u)?u:'');montrerImages();if(!IMAGES.get(i))IMAGES.delete(i)}
+}
+export const voir=id=>{ouverte=id;ouvertes.clear();fiche();$('k-fiche').scrollTop=0};
 $('k-corps').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)voir(b.dataset.c)});
 $('k-vues').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){vue=v;dessiner()}});
 $('k-fiche').addEventListener('click',e=>{
  // Un clic à côté de la fenêtre la ferme.
  if(e.target===$('k-fiche')||e.target.closest('[data-fermer]'))return $('k-fiche').close();
- const b=e.target.closest('[data-i]');if(b){image=image===b.dataset.i?'':b.dataset.i;fiche();if(image)charger(image)}
+ const c=C.c[ouverte],b=e.target.closest('[data-i]');if(!c)return;
+ if(e.target.closest('[data-tout]')){const L=captures(c),oui=!toutOuvert(c);ouvertes.clear();if(oui)L.forEach(i=>ouvertes.add(i));fiche();if(oui)L.forEach(charger)}
+ else if(b){const i=b.dataset.i;if(ouvertes.delete(i))return fiche();ouvertes.add(i);fiche();charger(i)}
 });
-$('k-fiche').addEventListener('close',()=>{ouverte=image=vuF='';$('k-detail').innerHTML=''});
+$('k-fiche').addEventListener('close',()=>{ouverte=vuF='';ouvertes.clear();$('k-detail').innerHTML=''});
