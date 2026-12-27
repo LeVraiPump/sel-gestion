@@ -36,7 +36,7 @@ const bud=(p,n)=>p.evaluate(n=>[...document.querySelectorAll('#teams li')].find(
 await mv(a,'pogacar','Pump','700 000',{ext:true});ok('transfert + prolongation',await msg(a,/Pogacar.*max → Pump, fin S17 · 700.000 € · prolongé, 157.000 €/),await txt(a,'#msg'));
 ok('budgets',await bud(a,'Pump')==='198460'&&await bud(a,'max')==='1878600',await bud(a,'Pump')+' '+await bud(a,'max'));
 await j.waitForFunction(()=>{const r=[...document.querySelectorAll('#rn tr')];const i=r.findIndex(x=>/Pogacar/.test(x.textContent));let k=i;while(!r[k].classList.contains('t'))k--;return r[k].textContent==='Pump'});ok('joueur voit Pogacar chez Pump',true);
-await c.waitForFunction(()=>/Pogacar/.test(document.getElementById('log').textContent));ok('auteur affiché',/· chef/.test(await txt(c,'#log')),await txt(c,'#log'));
+await c.waitForFunction(()=>/Pogacar/.test(document.getElementById('log').textContent));ok('historique replié',!await c.locator('#log').isVisible());for(const p of[a,c])await p.click('#histo>summary');ok('auteur affiché',/· chef/.test(await txt(c,'#log')),await txt(c,'#log'));
 await mv(c,'pogacar','Rizzy','900 000');ok('refus budget',await msg(c,/n’a pas le budget/));
 await attend('budget acheteur en direct','Pump',/^Budget total 198 460 € · 13/);await attend('budget vendeur en direct','max',/^Budget total 1 878 600 €/);
 // achats simultanés : 1 seul des deux gros achats de Pump doit passer
