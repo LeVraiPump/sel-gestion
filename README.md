@@ -23,6 +23,7 @@ Le site est hébergé par GitHub Pages, sans étape de construction. Les donnée
 | `js/cdb.js` | Lecture et modification d’une base .cdb du jeu, dans le navigateur |
 | `js/maillots.js` | Un maillot dessiné par équipe, et ceux de l’en-tête |
 | `js/donnees.js` | Notes et salaires des coureurs |
+| `sw.js` | Fait vérifier au navigateur que ses fichiers sont à jour à chaque chargement |
 | `js/config.js` | Configuration web du projet Firebase (pas un secret) |
 | `firestore.rules` | Qui peut lire et écrire quoi, à copier dans la console Firebase |
 | `vendor/firebase.js` | SDK Firebase regroupé en un fichier avec `npm run vendor` |
@@ -44,4 +45,4 @@ Les textes sont écrits en français dans `index.html` et dans le code, avec ``T
 
 ## Tests
 
-`npm test` vérifie les règles de la ligue. `npm run test:securite` vérifie `firestore.rules` avec l'émulateur Firebase (après `npm install`, avec Java). `npm run test:encheres` déroule des enchères complètes dans un navigateur.
+`npm test` vérifie les règles de la ligue. `npm run test:securite` vérifie `firestore.rules` avec l'émulateur Firebase (après `npm install`, avec Java). `npm run test:encheres` déroule des enchères complètes dans un navigateur. `npm run test:fraicheur` vérifie qu'un simple rechargement montre la dernière version.
