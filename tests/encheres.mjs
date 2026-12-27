@@ -1,4 +1,5 @@
 // Parcours des enchères dans un navigateur, sur les émulateurs Firebase, avec une ligue inventée. CAPTURES = dossier des images.
+import {surveiller} from './contraste.mjs';
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';
 import {COUREURS} from '../js/donnees.js';
 const {chromium}=createRequire(import.meta.url)('playwright');
@@ -17,7 +18,7 @@ await patch('admins/chef@x.fr',null,{role:V('owner')});
 const tries=[...COUREURS].sort((a,b)=>a[3]-b[3]),pas=tries.slice(100,161).map(r=>String(r[0])),libres=tries.filter(r=>!pas.includes(String(r[0]))),[A,B,C,X1]=libres.filter(r=>/^[a-z ]+$/i.test(r[1])&&r[3]===4000),nom=r=>r[1],id=r=>String(r[0]);
 const depart={r:Object.fromEntries(pas.map((i,k)=>[i,[k<19?'j1':k<48?'j2':'j3',k%3?2:3]])),t:{j1:{n:'Pump',b:100000},j2:{n:'Max',b:900000},j3:{n:'Leo',b:500000}},g:{min:20,price:8000}};
 const b=await chromium.launch();let bad=0;const ok=(l,c,d='')=>{console.log(c?'ok  ':'RATÉ',l,c?'':d);if(!c)bad++};
-const page=async(o={})=>{const c=await b.newContext({viewport:{width:1280,height:900},...o});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>{console.log('ERREUR PAGE',e.message);bad++});p.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED|fonts/.test(m.text()))console.log('console',m.text().slice(0,200))});return p};
+const page=async(o={})=>{const c=await b.newContext({viewport:{width:1280,height:900},...o});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>{console.log('ERREUR PAGE',e.message);bad++});p.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED|fonts/.test(m.text()))console.log('console',m.text().slice(0,200))});return surveiller(p,ok)};
 const tel={viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2};
 const attend=async(l,f,re)=>{let t;for(let k=0;k<60;k++){try{t=await f()}catch(e){t=e.message}if(re.test(t))break;await new Promise(r=>setTimeout(r,100))}ok(l,re.test(t),t)};
 const txt=(p,s)=>p.locator(s).innerText({timeout:1000}).then(t=>t.replace(/\s/g,' ')),toast=(p,l,re)=>attend(l,()=>txt(p,'#toast'),re);

@@ -20,6 +20,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 ## Tests
 - `npm test` (règles de la ligue), `npm run test:securite`, `npm run test:encheres`, `npm run test:resultats`, `npm run test:calendrier` et `npm run test:fatigue` (navigateur, ligue inventée), puis `DEPART=… npm run test:parcours` (navigateur, avec Playwright).
 - Ne pas lancer `test:securite`, `test:encheres`, `test:resultats`, `test:calendrier`, `test:fatigue` et `test:parcours` en même temps : chacun vide la base de l'émulateur.
+- `tests/contraste.mjs` : les tests dans un navigateur mesurent le contraste de chaque texte, au repos et au survol, en clair et en sombre, à chaque capture d'écran. Un `button:hover` général change le fond : donner aussi un fond au survol à tout bouton dont le texte a une couleur fixe.
 - `firebase-tools` 16 exige Java 25. Avec un Java plus ancien, la version 13.35.1 convient.
 - Version d'essai pour le propriétaire : `node demo/construire.mjs <effectifs.json> <sortie.html>` met tout le site dans un fichier, avec une fausse base. Si `js/base.js` utilise une nouvelle fonction Firebase, l'ajouter à `demo/firebase.js`.
 
