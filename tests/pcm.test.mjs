@@ -73,7 +73,7 @@ test('.cdb : La Pulga et T-Mobile supprimées sans référence cassée',async()=
  const d=new Uint8Array(bloc(0,'x',bloc(1,'',u32(0xDDDDDDDD,2),table('DYN_team',{IDteam:[11,119]}),table('GAM_user',{fkIDteam_duplicate:[11]}))));refuse(()=>supprimer(cdb,d,[11]),/GAM_user/);
 });
 test('.cdb : listes de départ du fichier fatigue',async()=>{
- const cdb=await import('../js/cdb.js'),{plan,majCdb,LISTES}=await import('../js/regles-pcm.js'),P=plan(etat(),X,T0),I=[[+ids[0],['302','x-autre','25']],[+ids[1],['18']],[+ids[2],['999']]];
+ const cdb=await import('../js/cdb.js'),{plan,majCdb,coursesAbsentes,LISTES}=await import('../js/regles-pcm.js'),P=plan(etat(),X,T0),I=[[+ids[0],['302','x-autre','25']],[+ids[1],['18']],[+ids[2],['999']]];
  // Table pleine ou vide au départ : le résultat est le même, et une table vide n'a pas de bloc 23.
  const base=(A,B,L)=>new Uint8Array(bloc(0,'cyanide database',bloc(1,'',u32(0xDDDDDDDD,4),table('DYN_team',{IDteam:[6,12,119],gene_sz_shortname:['a','b','-'],gene_sz_name:['a','b','-'],jersey_sz_abbreviation:['a','b','c']}),table('DYN_cyclist',{IDcyclist:ids.map(Number),fkIDteam:ids.map(()=>119)}),table('STA_race',{IDrace:[302,25,18],gene_sz_race_name:['Marseillaise','Double','Double']}),
   grande(LISTES,A.length,col('IDroster_listraces',A),col('fkIDcyclist',B),brute('gene_ilist_races',11,...(L.length?listes(L):[u32()]))))));
@@ -83,6 +83,8 @@ test('.cdb : listes de départ du fichier fatigue',async()=>{
  assert.deepEqual(['IDroster_listraces','fkIDcyclist','gene_ilist_races'].map(c=>cdb.lire(d,LISTES,c)),[[1,2],[+ids[0],+ids[1]],[[302,25],[18]]]);
  // Course ajoutée à la main : reconnue à son nom, sauf si deux courses le portent.
  const h=await majCdb(cdb,await cdb.fermer(vide),P,[[+ids[0],['x-m','x-d','18']]],{'x-m':'marseillaise','x-d':'Double'});assert.deepEqual(h.absentes,['x-d']);assert.deepEqual(cdb.lire(await cdb.ouvrir(h.sortie),LISTES,'gene_ilist_races'),[[302,18]]);
+ // Rappel avant l'export : seulement les courses introuvables.
+ assert.deepEqual(await coursesAbsentes(cdb,await cdb.fermer(vide),{302:'Autre nom',999:'Z','x-m':'La Marseillaise','x-n':'marseillaise','x-d':'Double'}),['999','x-m','x-d']);
  // Fichier fatigue jamais ouvert : la table ne change pas.
  const s=await majCdb(cdb,await cdb.fermer(plein),P);assert.equal(s.inscrits,undefined);assert.deepEqual(cdb.lire(await cdb.ouvrir(s.sortie),LISTES,'gene_ilist_races'),[[1],[2,3],[4]]);
  assert.match(script(etat(),X,T0,I),/VALUES \(1, \d+, '\(302,25\)'\);/);assert.doesNotMatch(script(etat(),X,T0),/roster/);

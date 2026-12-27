@@ -64,7 +64,7 @@ await l(a).locator('[data-k=tag]').fill('x');await l(a).locator('[data-k=tag]').
 await l(a).locator('[data-k=id]').fill('1');await l(a).locator('[data-k=id]').blur();await a.waitForFunction(()=>document.getElementById('p-go').disabled);ok('pcm : ID en double signalé',/même ID/.test(await txt(a,'#p-info')));
 await l(a).locator('[data-k=id]').fill('6');await l(a).locator('[data-k=id]').blur();await a.waitForFunction(()=>!document.getElementById('p-go').disabled);
 const [d]=await Promise.all([a.waitForEvent('download'),a.evaluate(()=>document.getElementById('p-sql').click())]),s=fs.readFileSync(await d.path(),'utf8');ok('pcm : script téléchargé',/L''équipe d''essai/.test(s)&&s.match(/UPDATE DYN_team/g).length===14,s.slice(0,300));
-if(process.env.CDB){const [f]=await Promise.all([a.waitForEvent('download'),a.setInputFiles('#p-fichier',process.env.CDB)]);await f.saveAs(SORTIE+'/maj.cdb');ok('pcm : .cdb à jour',await msg(a,/changé d’équipe/)&&/-maj\.cdb$/.test(f.suggestedFilename()),await txt(a,'#msg'))}
+if(process.env.CDB){const [f]=await Promise.all([a.waitForEvent('download'),a.setInputFiles('#p-fichier',process.env.CDB).then(()=>a.click('#p-rappel [value=oui]'))]);await f.saveAs(SORTIE+'/maj.cdb');ok('pcm : .cdb à jour',await msg(a,/changé d’équipe/)&&/-maj\.cdb$/.test(f.suggestedFilename()),await txt(a,'#msg'))}
 await a.setInputFiles('#p-fichier',{name:'x.cdb',mimeType:'application/octet-stream',buffer:Buffer.from('rien')});ok('pcm : mauvais fichier refusé',await msg(a,/pas une base .cdb/),await txt(a,'#msg'));
 const pub=await(await fetch(FS+'public/effectifs',own)).text();ok('pcm : réglages non publics',!/essai/.test(pub));await a.locator('#pcm').screenshot({path:SORTIE+'/pcm.png'})}
 // retrait admin en direct + déconnexion

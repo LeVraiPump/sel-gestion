@@ -4,7 +4,7 @@ import {T,DP,pl} from './langue.js';
 import {avecMaillot} from './maillots.js';
 import {faire} from './actions.js';
 import {Refus} from './regles.js';
-import {CATEGORIES} from './regles-calendrier.js';
+import {CATEGORIES,VIDE,reprendre} from './regles-calendrier.js';
 import {saison,parcours,obstacle,basculer,inscrits,suivi,listes,reglerCourse,chevaucher,valeur,PLAFOND} from './regles-fatigue.js';
 import * as base from './base.js';
 // F = undefined tant que rien n'est arrivé, false si les règles Firebase ne sont pas publiées. TOUT = inscriptions de toutes les équipes, pour les admins.
@@ -110,6 +110,8 @@ $('x-courses').addEventListener('change',async e=>{
 });
 $('x-courses').addEventListener('click',e=>{const {a,b}=e.target.dataset;if(b)changer(f=>chevaucher(f,a,b,false),T`Chevauchement retiré.`)});
 
+// Noms des courses de la saison, pour le rappel avant l'export. Calendrier encore vide : celles de la liste du propriétaire.
+export const nomsCourses=()=>Object.fromEntries([...(S.C.size?S:saison(reprendre(VIDE),null)).C].map(([i,c])=>[i,c.n]));
 // Pour l'export vers le jeu : null tant que le fichier n'a jamais été ouvert. equipes = {équipe: coureurs}.
 export function pourExport(equipes){
  if(F===undefined||F&&F.at&&(!TOUT||!S.C.size))throw new Refus(T`Les inscriptions du fichier fatigue ne sont pas encore chargées. Réessaie dans un instant.`);
