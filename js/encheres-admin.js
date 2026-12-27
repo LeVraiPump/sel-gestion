@@ -16,7 +16,7 @@ function draw(){
  $('g-info').textContent=lance?T`Lancées le ${new Date(X.at).toLocaleString(LOC,{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}.`:'';
 }
 const A=$('accord');let repondre=null;
-function demander(titre,texte,oui){$('o-titre').textContent=titre;$('o-texte').textContent=texte;$('o-oui').textContent=oui;A.showModal();return new Promise(r=>{repondre=r})}
+export function demander(titre,texte,oui){$('o-titre').textContent=titre;$('o-texte').textContent=texte;$('o-oui').textContent=oui;A.showModal();return new Promise(r=>{repondre=r})}
 A.addEventListener('close',()=>{repondre?.(A.returnValue==='oui');A.returnValue=''});
 $('g-lancer').addEventListener('click',async()=>{if(await demander(T`Lancer les enchères ?`,T`Les managers titulaires pourront miser tout de suite.`,T`Lancer`))faire(()=>base.lancerEncheres())});
 $('g-clore').addEventListener('click',async()=>{if(await demander(T`Clôturer les enchères ?`,T`Plus aucun coureur ne pourra être mis aux enchères. Celles déjà ouvertes continuent, surenchères comprises, jusqu’à 24 heures sans nouvelle mise. Tu pourras rouvrir.`,T`Clôturer`))faire(()=>base.agir((e,_,l,x)=>ouvrir(e,x,false)))});

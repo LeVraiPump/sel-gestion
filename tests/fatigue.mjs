@@ -68,6 +68,9 @@ if(process.env.CDB){
 }
 // Aucun texte illisible, au repos ou sous le curseur, dans tous les onglets d'un admin.
 for(const h of['encheres','calendrier','resultats','uci','fatigue','coureurs','effectifs','suivi']){await chef.evaluate(x=>{location.hash=x},h);await chef.waitForTimeout(400);await chef.evaluate(()=>{for(const d of document.querySelectorAll('details'))d.open=true});if(h==='fatigue'&&await chef.isVisible('#x-vues'))await contraste(chef,ok,'fatigue par course');await contraste(chef,ok,'onglet '+h)}
-const en=await page();await en.goto(U+'?lang=en#fatigue');await attend('anglais',()=>txt(en,'#x-etat'),/Sign in/);
+// Fin des essais : tout s'efface, sauf les réglages. Annuler ne change rien.
+await chef.evaluate(()=>{location.hash='fatigue'});await chef.click('#x-vider');await chef.waitForSelector('#accord[open]');await chef.screenshot({path:SORTIE+'/vider.png'});await chef.click('#accord [value=non]');ok('effacement annulé',/Max 1 \/ 40/.test(await txt(chef,'#x-equipes')));
+await chef.click('#x-vider');await chef.click('#o-oui');await attend('inscriptions effacées',()=>txt(chef,'#x-equipes'),/Leo 0 \/ 40.*Max 0 \/ 40.*Pump 0 \/ 40/);await attend('onglet de nouveau caché au manager',()=>m.isVisible('#n7').then(String),/false/);ok('chevauchements gardés',!await chef.locator('#x-courses [data-a="133"][data-b="139"]').count());ok('bouton caché, réouverture possible',!await chef.isVisible('#x-vider')&&await chef.isVisible('#x-ouvrir'));
+const en=await page();await en.goto(U+'?lang=en#fatigue');await attend('anglais',()=>txt(en,'#x-etat'),/not open yet/);
 }catch(e){console.log('ARRÊT',e.message);bad++}
 console.log(bad?bad+' échec(s)':'tout est bon');await b.close();process.exit(bad?1:0);
