@@ -35,7 +35,9 @@ const meme=(x,y)=>!!x&&!!y&&x.c===y.c&&x.a===y.a&&x.b===y.b;
 function choisir(x){pris=meme(pris,x)?null:x;dessiner()}
 export function montrer(v){if(v!==vue){vue=v;pris=null}dessiner()}
 const ecrire=(id,h)=>{
- if(vus[id]===h)return;vus[id]=h;const f=document.activeElement?.dataset?.k,o=$(id);o.innerHTML=h;
+ if(vus[id]===h)return;vus[id]=h;const f=document.activeElement?.dataset?.k,o=$(id),y=o.querySelector('.reserve ul')?.scrollTop;o.innerHTML=h;
+ // La liste de gauche reste où elle était.
+ if(y)o.querySelector('.reserve ul').scrollTop=y;
  if(f)o.querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus({preventScroll:true});
 };
 function dessiner(){
@@ -71,10 +73,16 @@ function courses(){
  const et=L.reduce((a,c)=>a+c.nb,0),o=(i,n)=>`<option value="${esc(i)}" ${ajout.id===i?'selected':''}>${esc(n)}</option>`;
  let h=reste.length?`<div class="encart"><p>${L.length?T`Une partie des courses de la saison 16 n’est pas dans la liste.`:T`Pour aller vite, pars de la liste « Parcours S16 V1 », avec les catégories, les étapes et les liens des parcours. La répartition en mois est une proposition, à ajuster.`}</p><button data-s15 data-k="s15" class="${L.length?'':'go'}">${T`Ajouter ${reste.length} course${pl(reste.length)} de la S16`}</button></div>`:'';
  h+=`<form id="k-ajout"><label>${T`Ajouter une course`}<select data-n="id" data-k="aid"><option value="">${T`Choisir`}</option><option value="+" ${autre?'selected':''}>${T`Autre course`}</option>${Object.keys(C.x).length?`<optgroup label="${T`Courses retirées`}">${Object.entries(C.x).map(([i,c])=>o(i,c.n)).join('')}</optgroup>`:''}${Object.entries(R.CATEGORIES).map(([k,n])=>`<optgroup label="${n}">${dispo.filter(c=>c[2]===k).map(c=>o(String(c[0]),c[1])).join('')}</optgroup>`).join('')}</select></label>${autre?`<label>${T`Nom de la course`}<input data-n="n" data-k="an" value="${esc(ajout.n)}" maxlength="60" required></label><label>${T`Catégorie`}<select data-n="k" data-k="ak">${categories(ajout.k)}</select></label>${classique(ajout.k)?'':`<label>${T`Nombre d’étapes`}<input data-n="nb" data-k="anb" type="number" min="2" max="${R.ETAPES_MAX}" value="${ajout.nb}"></label>`}`:''}<button class="go" ${ajout.id?'':'disabled'}>${T`Ajouter`}</button></form>`;
- if(L.length)h+=`<p class="note">${T`${L.length} course${pl(L.length)}, ${et} étape${pl(et)}. Touche une course pour remplir ses étapes. Glisse-la par ses points, ou touche-les, pour la changer de mois. L’ordre des mois est celui du fichier de fatigue : reporter une soirée n’y change rien.`}</p>`;
+ if(L.length)h+=`<p class="note">${T`${L.length} course${pl(L.length)}, ${et} étape${pl(et)}. Touche une course pour remplir ses étapes. Pour la changer de mois, glisse-la depuis la liste « Toutes les courses » ou par ses points. Tu peux aussi toucher la course dans la liste, puis le mois. L’ordre des mois est celui du fichier de fatigue : reporter une soirée n’y change rien.`}</p>`;
+ if(L.length)h+=`<div class="rangement">${mini()}<div class="lesmois">`;
  h+=C.m.map((m,i)=>`<section class="mois ${pris?'cible':''}" data-mois="${i}"><header><h3>${T`Mois ${i+1}`}</h3>${pris?`<button data-ici data-k="ici${i}">${T`Placer ici`}</button>`:''}${m.l.length?'':`<button data-otermois data-k="om${i}">${T`Retirer ce mois`}</button>`}</header><ul>${m.l.map(id=>ligne(id)).join('')||`<li class="rien">${T`Aucune course dans ce mois.`}</li>`}</ul><label class="recup">${T`Récupération après ce mois`}<input type="number" min="0" max="50" value="${m.r}" data-recup="${i}" data-k="r${m.i}"></label></section>`).join('');
- if(L.length)h+=`<div class="row"><button data-plusmois data-k="pm">${T`Ajouter un mois`}</button></div>`;
+ if(L.length)h+=`<div class="row"><button data-plusmois data-k="pm">${T`Ajouter un mois`}</button></div></div></div>`;
  ecrire('k-courses',h);
+}
+// Toutes les courses en petit, par catégorie : la même course s'y prend sans avoir à la chercher dans les mois.
+function mini(){
+ const L=C.m.flatMap((m,i)=>m.l.map(id=>({id,i,...C.c[id]})));
+ return`<div class="reserve mini"><h3>${T`Toutes les courses`}<small>${L.length}</small></h3><ul>${Object.entries(R.CATEGORIES).map(([k,n])=>{const l=L.filter(c=>c.k===k).sort((a,b)=>a.n.localeCompare(b.n,LOC));return l.length?`<li class="titre-cat">${n}</li>`+l.map(c=>`<li data-mini="${esc(c.id)}" draggable="true" class="${pris?.c===c.id?'pris':''}"><button data-saisir data-k="z${esc(c.id)}" aria-pressed="${pris?.c===c.id}"><b>${esc(c.n)}</b><small>${T`Mois ${c.i+1}`}</small></button></li>`).join(''):''}).join('')}</ul></div>`;
 }
 function ligne(id){
  const c=C.c[id],E=Object.values(c.e),faites=E.filter(e=>e.a&&e.b&&e.km&&e.p).length,im=E.filter(e=>e.i).length,cl=classique(c.k),o=B?.id===id;
@@ -120,6 +128,7 @@ K.addEventListener('click',async e=>{
  if('otermois'in d)return modifier(c=>R.retirerMois(c,i));
  // Une course est en main : la touche suivante lui donne sa place.
  if(pris&&('ici'in d||id&&id!==pris.c&&('prendre'in d||'ouvrir'in d))){const c=pris.c;pris=null;return modifier(x=>R.classer(x,c,i,id))}
+ if('saisir'in d)return choisir({c:b.parentNode.dataset.mini});
  if('prendre'in d)return choisir({c:id});
  if('ouvrir'in d)return ouvrir(B?.id===id?'':id);
  if('voir'in d)return voir(B.id);
@@ -191,7 +200,7 @@ P.addEventListener('change',e=>{
 let glisse=null,marque=null;
 const marquer=x=>{if(x===marque)return;marque?.classList.remove('dessus');marque=x;x?.classList.add('dessus')};
 for(const Z of[K,P]){
- Z.addEventListener('dragstart',e=>{const x=e.target.closest?.('[draggable]');if(!x)return;glisse=Z===P?lireM(x):{c:x.closest('[data-course]').dataset.course};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',C.c[glisse.c].n)});
+ Z.addEventListener('dragstart',e=>{const x=e.target.closest?.('[draggable]');if(!x)return;glisse=Z===P?lireM(x):{c:x.dataset.mini||x.closest('[data-course]').dataset.course};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',C.c[glisse.c].n)});
  const place=e=>e.target.closest?.(Z===P?'.planning .morceau,[data-soir],.reserve':'[data-course],[data-mois]');
  Z.addEventListener('dragover',e=>{if(!glisse)return;const x=place(e);marquer(x);if(x){e.preventDefault();e.dataTransfer.dropEffect='move'}});
  Z.addEventListener('drop',e=>{
