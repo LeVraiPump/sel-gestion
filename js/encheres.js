@@ -13,7 +13,7 @@ const MINS=[['AVG',T`Moyenne générale`,2],...NOTES.map(([k,n],j)=>[k,n,j+4]),[
 const now=base.horloge,t=()=>moi?.titulaire&&E?.t[moi.t]?moi.t:'';
 
 // Une colonne : [clé, titre, valeur de tri, affichage, largeur, titre complet, sens du premier tri].
-const NOTE=[['AVG','AVG',i=>parId.get(i)[2],i=>note(i,2),46,T`Moyenne générale`],...NOTES.map(([k,n],j)=>[k,k,i=>parId.get(i)[j+4],i=>note(i,j+4),42,n]),['FT',T`Focus Tour`,i=>parId.get(i)[18],i=>`<td>${pastille(parId.get(i)[18])}</td>`,58],['FC',T`Focus classique`,i=>parId.get(i)[19],i=>`<td>${pastille(parId.get(i)[19])}</td>`,72]];
+const NOTE=[['AVG','AVG',i=>parId.get(i)[2],i=>note(i,2),46,T`Moyenne générale`],...NOTES.map(([k,n],j)=>[k,T(k),i=>parId.get(i)[j+4],i=>note(i,j+4),42,n]),['FT',T`Focus Tour`,i=>parId.get(i)[18],i=>`<td>${pastille(parId.get(i)[18])}</td>`,58],['FC',T`Focus classique`,i=>parId.get(i)[19],i=>`<td>${pastille(parId.get(i)[19])}</td>`,72]];
 const note=(i,k)=>{const v=parId.get(i)[k];return`<td class="${teinte(v)}">${v}</td>`};
 const NOM=['nom',T`Coureur`,nom,null,0,'',1],PRIX=['prix',T`Salaire`,salaire,i=>`<td>${f0(salaire(i))}</td>`,72,T`Salaire annuel, et mise minimum`,1];
 const etatDe=l=>{const p=phase(l,now());return p==='cours'?l.t===t()?'tete':t()&&l.p?.[t()]?'passe':'':'gagne'};
@@ -160,7 +160,7 @@ export const actuel=()=>r0;
 $('e-vues').innerHTML=Object.keys(VUES).map(v=>`<button data-v="${v}"></button>`).join('');
 $('e-profil').insertAdjacentHTML('beforeend',Object.keys(PROFILS).map(p=>`<option value="${p}">${T(p)}</option>`).join(''));
 for(const z of['e-vues','e-vide'])$(z).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const garder=z==='e-vide';vue=b.dataset.v;r0=null;if(!garder)$('e-q').value='';$('e-bs').scrollLeft=0;refaire()});
-$('e-mins').innerHTML=`<label><span id="e-mgt">Manager</span><select id="e-mg"><option value="">${T`Tous`}</option></select></label><label>${T`Salaire maximum`}<input id="e-px" type="number" inputmode="numeric" min="0" step="500"></label>`+MINS.map(([k,n,c])=>c>17?`<label>${n}<select id="e-m${k}"><option value="">${T`Toutes`}</option><option value="5">A</option>${[4,3,2,1].map(v=>`<option value="${v}">${T`${lettre(v)} ou mieux`}</option>`).join('')}</select></label>`:`<label>${k} · ${n}<input id="e-m${k}" type="number" inputmode="numeric" min="50" max="90" placeholder="${T`min.`}"></label>`).join('');
+$('e-mins').innerHTML=`<label><span id="e-mgt">Manager</span><select id="e-mg"><option value="">${T`Tous`}</option></select></label><label>${T`Salaire maximum`}<input id="e-px" type="number" inputmode="numeric" min="0" step="500"></label>`+MINS.map(([k,n,c])=>c>17?`<label>${n}<select id="e-m${k}"><option value="">${T`Toutes`}</option><option value="5">A</option>${[4,3,2,1].map(v=>`<option value="${v}">${T`${lettre(v)} ou mieux`}</option>`).join('')}</select></label>`:`<label>${T(k)} · ${n}<input id="e-m${k}" type="number" inputmode="numeric" min="50" max="90" placeholder="${T`min.`}"></label>`).join('');
 $('e-mins').addEventListener('input',refaire);
 $('e-raz').addEventListener('click',()=>{for(const e of $('v3').querySelectorAll('.mins input,.mins select,#e-q,#e-profil'))e.value='';refaire()});
 for(const i of['e-q','e-profil'])$(i).addEventListener('input',refaire);

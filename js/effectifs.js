@@ -4,7 +4,7 @@ import {T,pl} from './langue.js';
 import {avecMaillot} from './maillots.js';
 import {epingle,comparateur} from './epingles.js';
 import {bilan,depuisPublic,fin} from './regles.js';
-const FIN='fin',K=[[T`Coureur`,1],['AVG',2,T`Moyenne générale`,56],...NOTES.map((s,i)=>[s[0],i+4,s[1],42]),[T`Focus Tour`,18,'',58],[T`Focus classique`,19,'',72],[T`Salaire`,3,'',84],[T`Fin de contrat`,FIN,'',76]];
+const FIN='fin',K=[[T`Coureur`,1],['AVG',2,T`Moyenne générale`,56],...NOTES.map((s,i)=>[T(s[0]),i+4,s[1],42]),[T`Focus Tour`,18,'',58],[T`Focus classique`,19,'',72],[T`Salaire`,3,'',84],[T`Fin de contrat`,FIN,'',76]];
 let P=null,choisir=null,rs=[2,-1],vu='',opts='';
 $('v2').querySelectorAll('colgroup').forEach(g=>g.innerHTML=K.slice(1).map(c=>`<col style="width:${c[3]}px">`).join(''));
 const cell=(x,s,c)=>c===FIN?`<td><span class="end s${s}">${fin(s)}</span></td>`:c===3?`<td>${eur(x[3])}</td>`:c>17?`<td>${pastille(x[c])}</td>`:`<td class="${teinte(x[c])}">${x[c]}</td>`;

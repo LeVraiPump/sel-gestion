@@ -9,13 +9,13 @@ const $=i=>document.getElementById('c-'+i),vue=document.getElementById('v0');
 const D=COUREURS,NOM=1,AVG=2,PRIX=3,FT=18,FC=19,VAINQ=20,ENCH=21,S2='s2',EQ='eq',CT='ct',SANS=T`Sans équipe`,AUX=T`Aux enchères`;
 const KEY='coureurs-v3',F=['q','own','fin','price'],DEFAUT=()=>[[AVG,-1],[NOM,1]];
 const M=[['AVG',T`Moyenne générale`,AVG],...NOTES.map((s,i)=>[...s,i+4]),['FT',T`Focus Tour`,FT],['FC',T`Focus classique`,FC]];
-const C=[[T`Coureur`,NOM],['AVG',AVG,T`Moyenne générale`],[T`Équipe`,EQ],[T`Fin de contrat`,CT],...NOTES.map((s,i)=>[s[0],i+4,s[1]]),[T`Focus Tour`,FT],[T`Focus classique`,FC],[T`Salaire`,PRIX,T`Salaire annuel, et mise minimum aux enchères`],[T`Salaire 2 saisons`,S2],[T`Vainqueur enchère`,VAINQ,T`Dernière enchère connue sur PCM Multi`],[T`Enchère`,ENCH,T`Montant de cette enchère`]];
+const C=[[T`Coureur`,NOM],['AVG',AVG,T`Moyenne générale`],[T`Équipe`,EQ],[T`Fin de contrat`,CT],...NOTES.map((s,i)=>[T(s[0]),i+4,s[1]]),[T`Focus Tour`,FT],[T`Focus classique`,FC],[T`Salaire`,PRIX,T`Salaire annuel, et mise minimum aux enchères`],[T`Salaire 2 saisons`,S2],[T`Vainqueur enchère`,VAINQ,T`Dernière enchère connue sur PCM Multi`],[T`Enchère`,ENCH,T`Montant de cette enchère`]];
 const W={[EQ]:158,[CT]:62,[AVG]:56,[PRIX]:70,[S2]:84,[VAINQ]:148,[ENCH]:72,[FT]:58,[FC]:72};
 let sort=DEFAUT(),rows=[];const el=new Map;
 // Équipe et fin de contrat de chaque coureur, vides tant que les effectifs n'ont pas été reçus.
 let OU=new Map,recu=false,voulu='';
 $('intro').textContent=T`Les ${D.length} coureurs de la SEL, avec leurs notes PCM Multi.`;
-$('mins').innerHTML=M.map(([k,n,c])=>c===FT||c===FC?`<label>${n}<select id="c-m${k}"><option value="">${T`Toutes`}</option><option value="5">A</option>${[4,3,2,1].map(v=>`<option value="${v}">${T`${lettre(v)} ou mieux`}</option>`).join('')}</select></label>`:`<label>${k} · ${n}<input id="c-m${k}" type="number" inputmode="numeric" min="50" max="90" placeholder="${T`min.`}"></label>`).join('');
+$('mins').innerHTML=M.map(([k,n,c])=>c===FT||c===FC?`<label>${n}<select id="c-m${k}"><option value="">${T`Toutes`}</option><option value="5">A</option>${[4,3,2,1].map(v=>`<option value="${v}">${T`${lettre(v)} ou mieux`}</option>`).join('')}</select></label>`:`<label>${T(k)} · ${n}<input id="c-m${k}" type="number" inputmode="numeric" min="50" max="90" placeholder="${T`min.`}"></label>`).join('');
 $('pre').insertAdjacentHTML('beforeend',Object.keys(PROFILS).map(p=>`<button data-p="${p}">${T(p)}</button>`).join(''));
 vue.querySelectorAll('colgroup').forEach(g=>g.innerHTML=C.slice(1).map(c=>`<col style="width:${W[c[1]]||44}px">`).join(''));
 const val=(r,c)=>c===S2?r[PRIX]*2:c===EQ?OU.get(r)?.[0]||'':c===CT?OU.get(r)?.[1]||0:r[c]??(c===VAINQ?'':0);

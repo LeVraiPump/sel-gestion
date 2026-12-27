@@ -5,9 +5,10 @@ export const EN={
 // En-tête et onglets
 'SEL saison 16':'SEL season 16','Saison 16':'Season 16','Coureurs et effectifs de la ligue SEL sur PCM Multi, saison 16.':'Riders and squads of the SEL league on PCM Multi, season 16.',
 'Rejoindre le Discord de la ligue':'Join the league’s Discord','Onglets':'Tabs','Enchères':'Auctions','Liste des coureurs':'Riders','Effectifs':'Squads','Suivi':'Manage','(admins)':'(admins)',
-// Notes et profils
-'Plaine':'Flat','Montagne':'Mountain','Moy. montagne':'Medium mountain','Vallon':'Hills','Chrono':'Time trial','Prologue':'Prologue','Pavés':'Cobbles','Sprint':'Sprint','Accélération':'Acceleration','Descente':'Downhill','Baroudeur':'Baroudeur','Endurance':'Stamina','Résistance':'Resistance','Récupération':'Recovery','Moyenne générale':'Overall average','Focus Tour':'Tour focus','Focus classique':'Classics focus',
-'Grimpeur':'Climber','Puncheur':'Puncheur','Sprinteur':'Sprinter','CLM':'Time trial','Rouleur':'Rouleur','Courses par étapes':'Stage races','Profils':'Rider types','Profil':'Rider type','Tous les profils':'All rider types',
+// Notes et profils. Abréviations choisies par le propriétaire.
+'PLA':'FLA','MON':'MO','MM':'MM','VAL':'HIL','CLM':'TT','PRL':'PRL','PAV':'COB','SPR':'SPR','ACC':'ACC','DES':'DH','BAR':'FS','END':'STA','RES':'RES','REC':'REC',
+'Plaine':'Flat','Montagne':'Mountain','Moy. montagne':'Medium mountain','Vallon':'Hills','Chrono':'Time trial','Prologue':'Prologue','Pavés':'Cobbles','Sprint':'Sprint','Accélération':'Acceleration','Descente':'Downhill','Baroudeur':'Fighting spirit','Endurance':'Stamina','Résistance':'Resistance','Récupération':'Recovery','Moyenne générale':'Overall average','Focus Tour':'Tour focus','Focus classique':'Classics focus',
+'Grimpeur':'Climber','Puncheur':'Puncheur','Sprinteur':'Sprinter','Rouleur':'Rouleur','Courses par étapes':'Stage races','Profils':'Rider types','Profil':'Rider type','Tous les profils':'All rider types',
 // Listes de coureurs
 'Coureur':'Rider','Équipe':'Team','Fin de contrat':'Contract ends','Salaire':'Salary','Salaire 2 saisons':'2-season salary','Salaire maximum':'Maximum salary','Salaire annuel, et mise minimum aux enchères':'Yearly salary, and minimum bid at auction','Salaire annuel, et mise minimum':'Yearly salary, and minimum bid','Vainqueur enchère':'Auction winner','Dernière enchère connue sur PCM Multi':'Last known auction on PCM Multi','Enchère':'Auction','Montant de cette enchère':'Price in that auction',
 'Sans équipe':'No team','Aux enchères':'In auction','Sans contrat':'No contract','Fin S16':'Ends S16','Fin S17':'Ends S17','Toutes':'All','Tous':'All','min.':'min.','{0} ou mieux':'{0} or better',

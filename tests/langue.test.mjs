@@ -1,6 +1,6 @@
 // Chaque texte du site a sa traduction anglaise, avec les mêmes valeurs à insérer.
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'fs';import path from 'path';
-import {EN} from '../js/en.js';import {cle} from '../js/langue.js';import {PROFILS} from '../js/commun.js';
+import {EN} from '../js/en.js';import {cle} from '../js/langue.js';import {NOTES,PROFILS} from '../js/commun.js';
 const R=path.resolve(import.meta.dirname,'..');
 // Lit un gabarit à partir de son guillemet inversé : texte avec {0}, {1}… et position de fin. Les gabarits emboîtés sont sautés.
 function gabarit(s,i){
@@ -12,7 +12,7 @@ function gabarit(s,i){
  return[t,i];
 }
 function code(s,i){for(let p=1;;i++){const c=s[i];if(c==='`')i=gabarit(s,i)[1];else if(c==="'"||c==='"'){for(i++;s[i]!==c;i++)if(s[i]==='\\')i++}else if(c==='{')p++;else if(c==='}'&&!--p)return i}}
-const textes=new Map(Object.keys(PROFILS).map(p=>[p,'commun.js']));
+const textes=new Map([...Object.keys(PROFILS),...NOTES.map(n=>n[0])].map(p=>[p,'commun.js']));
 for(const f of fs.readdirSync(R+'/js').filter(f=>f!=='langue.js'&&f!=='en.js')){const s=fs.readFileSync(R+'/js/'+f,'utf8');for(const m of s.matchAll(/(?<![\w$.])(?:T|texte)`/g))textes.set(cle(gabarit(s,m.index+m[0].length-1)[0]),f)}
 const html=fs.readFileSync(R+'/index.html','utf8').replace(/<(script|svg)\b.*?<\/\1>/gs,'');
 const entites=s=>s.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');

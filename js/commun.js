@@ -1,5 +1,6 @@
 import {COUREURS} from './donnees.js';
 import {T,LOC,anglais} from './langue.js';
+// Les abréviations servent aussi d'identifiants : à afficher avec T(abréviation).
 export const NOTES=[['PLA',T`Plaine`],['MON',T`Montagne`],['MM',T`Moy. montagne`],['VAL',T`Vallon`],['CLM',T`Chrono`],['PRL',T`Prologue`],['PAV',T`Pavés`],['SPR',T`Sprint`],['ACC',T`Accélération`],['DES',T`Descente`],['BAR',T`Baroudeur`],['END',T`Endurance`],['RES',T`Résistance`],['REC',T`Récupération`]];
 // Les clés servent aussi d'identifiants : à afficher avec T(clé).
 export const PROFILS={Grimpeur:{MON:75},Puncheur:{VAL:75,ACC:73,RES:73},Sprinteur:{SPR:76,ACC:75},Pavés:{PAV:75},CLM:{CLM:75},Rouleur:{PLA:75},'Courses par étapes':{MON:76,MM:76,CLM:69,REC:70}};
