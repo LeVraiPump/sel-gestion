@@ -45,6 +45,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - « Manager titulaire » est un statut du compte (`comptes/{adresse}`), donné par un admin dans l'onglet Suivi. Il est indépendant des enchères, qui ne font que l'utiliser.
 
 ## Résultats et classement UCI (codés dans `js/regles-uci.js`)
+- L'onglet Résultats est caché en ligne (`resultatsOuverts=false` dans `js/config.js`) jusqu'à ce que le propriétaire demande son ouverture, au début de la saison. Ce jour-là : publier `firestore.rules` dans la console Firebase, puis enlever cette ligne.
 - Barème (`BAREME`) : celui envoyé par le propriétaire le 27 décembre 2026, qui l'emporte sur celui de sa présentation « La Réforme ». Tous les points se cumulent. Général, points et montagne ne comptent qu'à la dernière étape.
 - Classement par équipes = somme des points des coureurs, comptés pour l'équipe du jour de la course.
 - Classement du cycle = points des saisons terminées (`TERMINEES`, écrits dans le code) + saison en cours. À la fin d'une saison, y recopier son classement final avant de changer `SAISON_UCI`. Le successeur d'un manager garde les points de l'équipe reprise. T-Mobile et La Pulga, parties, restent affichées sans rang.

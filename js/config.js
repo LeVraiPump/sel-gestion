@@ -9,3 +9,5 @@ export const config={
 };
 // Réservé aux tests : adresses des émulateurs Firebase.
 export const emulateurs=null;
+// L'onglet Résultats reste caché jusqu'à l'ouverture de la saison, quand le propriétaire le demandera. Publier d'abord firestore.rules dans la console Firebase.
+export const resultatsOuverts=false;

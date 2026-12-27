@@ -7,7 +7,10 @@ import {avecGagnes,echeance,aSolder} from './regles-encheres.js';
 import {depuisPublic,vuePublique} from './regles.js';
 import {relier} from './suivis.js';
 import * as base from './base.js';
+import * as reglages from './config.js';
 const VUES={'#coureurs':['v0','n0'],'#effectifs':['v2','n2'],'#encheres':['v3','n3'],'#resultats':['v4','n4'],'#uci':['v5','n5'],'#suivi':['v1','n1']};
+// Absent des réglages des tests et de la version d'essai : l'onglet y est visible.
+const resultatsOuverts=reglages.resultatsOuverts!==false;if(!resultatsOuverts)delete VUES['#resultats'];$('n4').hidden=!resultatsOuverts;
 let apres=()=>{};
 function vue(){
  const h=VUES[location.hash]?location.hash:'#encheres';for(const [k,[v,n]] of Object.entries(VUES)){$(v).hidden=k!==h;$(n).toggleAttribute('aria-current',k===h)}$('toast').hidden=true;
@@ -37,7 +40,8 @@ else{
  base.suivreEncheres(x=>{X=x;recues=true;montrer()},()=>{recues=true;montrer()});
  const [{afficherAcces},suivi,ench,panneau,managers,resultats,uci]=await accueil;
  // Illisibles tant que les nouvelles règles ne sont pas publiées dans Firebase : le reste du site continue.
- base.suivreUci(u=>{resultats.donnees(u||{c:{}});uci.donnees(u||{c:{}})},()=>{resultats.donnees(null);uci.donnees(null)});
+ if(!resultatsOuverts)uci.donnees({c:{}});
+ else base.suivreUci(u=>{resultats.donnees(u||{c:{}});uci.donnees(u||{c:{}})},()=>{resultats.donnees(null);uci.donnees(null)});
  apres=ench.chronos;vue();
  let avant='',compte=null,mail='';
  base.session(s=>{

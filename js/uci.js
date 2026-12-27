@@ -21,7 +21,7 @@ function equipes(){
 }
 // Une saison pas encore jouée n'a pas de colonne.
 function cycle(){
- const S=CYCLE.filter(s=>TERMINEES[s]||s===SAISON_UCI),L=classerCycle(E,K?.Q||{});
+ const S=CYCLE.filter(s=>TERMINEES[s]||s===SAISON_UCI&&Object.keys(U?.c||{}).length),L=classerCycle(E,K?.Q||{});
  ecrire('u-hy',`<th>${T`Rang`}</th><th>${T`Équipe`}</th>`+S.map(s=>`<th class="r">S${s}</th>`).join('')+`<th class="r">${T`Total`}</th><th class="r pc">${T`Victoires`}</th>`);
  ecrire('u-cy',L.map(x=>{const o='y'+(x.t||x.n),bouton=x.t?avecMaillot(x.t,x.n):`<i class="maillot"></i>${esc(x.n)}`;
   return`<tr class="${x.t?x.rang<4&&x.pts?'p'+x.rang:'':'partie'}"><td>${x.rang||'–'}</td><td><button data-o="${esc(o)}" data-k="${esc(o)}" aria-expanded="${ouvert===o}">${bouton}</button></td>`+S.map(s=>`<td class="r">${x.s[s]?nombre(x.s[s].pts):'–'}</td>`).join('')+`<td class="r"><b>${nombre(x.pts)}</b></td><td class="r pc">${x.v}</td></tr>`+(ouvert===o?`<tr class="det"><td colspan="${S.length+4}">${x.t?'':`<p>${T`Équipe qui a quitté la ligue.`}</p>`}${S.filter(s=>x.s[s]).map(s=>saison(s,x.s[s])).join('')}</td></tr>`:'')}).join(''));

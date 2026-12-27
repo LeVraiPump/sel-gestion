@@ -20,6 +20,10 @@ try{
 const chef=await page();await chef.goto(U+'#suivi');await chef.fill('#a-mail','chef@x.fr');await chef.fill('#a-mdp','motdepasse1');await chef.click('#a-creer');await chef.waitForSelector('#a-verifier:visible');
 await fetch((await(await fetch(AU+`emulator/v1/projects/${P}/oobCodes`,own)).json()).oobCodes.at(-1).oobLink);await chef.click('#a-verifie');await chef.waitForSelector('#depart:visible');await chef.setInputFiles('#fichier',{name:'d.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(depart))});await chef.waitForSelector('#bord:visible');
 const v=await page({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await v.goto(U+'#resultats');await attend('aucune course',()=>txt(v,'#r-etat'),/Aucune course jouée/);await v.click('#n5');await attend('avant la première course : le cycle',()=>txt(v,'#u-cy'),/SpaceX Cycling Team/);await v.click('#n4');ok('visiteur : pas d’ajout',!await v.isVisible('#r-admin'));
+// Réglage du site en ligne avant l'ouverture de la saison : Résultats caché, cycle visible
+const cache=await page({viewport:{width:390,height:844}});await cache.route('**/js/config.js',async r=>{const x=await r.fetch();await r.fulfill({response:x,body:await x.text()+';export const resultatsOuverts=false'})});
+await cache.goto(U+'#resultats');await attend('Résultats caché : retour à l’accueil',async()=>[await cache.isVisible('#v3'),await cache.isVisible('#n4'),await cache.isVisible('#v4')].join(),/^true,false,false$/);
+await cache.click('#n5');await attend('cycle seul avec la S15',()=>txt(cache,'#u-cycle'),/S15 Total.*T-Mobile Team 266 266/);await cache.click('[data-v=equipes]');await attend('pas encore de course',()=>txt(cache,'#u-etat'),/commencera avec le premier résultat/);
 // Deux exports d'un coup : étape 1 puis dernière étape
 await chef.click('#n4');await chef.click('#r-admin>summary');
 await chef.setInputFiles('#r-fichiers',[xls('La Vuelta',21,21,[S[1],S[0],S[2]],S.slice(0,20)),xls('La Vuelta',1,21,S.slice(0,20).reverse(),S.slice(0,20)),{name:'faux.xls',mimeType:'application/vnd.ms-excel',buffer:Buffer.from('PK')}]);
