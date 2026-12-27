@@ -3,8 +3,8 @@ import {$,esc,plain,nombre,eur,nom} from './commun.js';
 import {T,LOC,pl,ieme} from './langue.js';
 import {avecMaillot,maillot} from './maillots.js';
 import {drapeau,drapeauDe,nomPays} from './drapeaux.js';
-import {calculer,classerCoureurs,classerEquipes,champions,paysDe,BAREME,TITRES,classique,classerCycle,CYCLE,TERMINEES,SAISON_UCI} from './regles-uci.js';
-import {detailPrime} from './resultats.js';
+import {calculer,classerCoureurs,classerEquipes,champions,paysDe,BAREME,TITRES,classique,classerCycle,CYCLE,TERMINEES,SAISON_UCI,coefficient} from './regles-uci.js';
+import {detailPrime,categorie} from './resultats.js';
 let E=null,U=null,K=null,choix='',pret=false,ouvert='',tri='pts',vu={};
 export function etat(e){E=e;dessiner()}
 export function donnees(u){pret=true;U=u;K=u&&calculer(u);dessiner()}
@@ -12,12 +12,22 @@ const ecrire=(id,h)=>{if(vu[id]===h)return;vu[id]=h;const f=document.activeEleme
 const eq=t=>E.t[t]?avecMaillot(t,E.t[t].n):'–',fois=k=>'× '+k.toLocaleString(LOC,{minimumFractionDigits:1}),COL=[['pts',T`Points`],['v',T`Victoires`],['vh',T`Victoires hors classements généraux`]];
 function dessiner(){
  if(!E||!pret)return;const vide=!Object.keys(U?.c||{}).length,vue=choix||(vide?'cycle':'equipes');
- $('u-etat').hidden=!vide||vue==='cycle';$('u-etat').textContent=U?T`Aucune course jouée pour l’instant : le classement commencera avec le premier résultat.`:T`Les résultats seront bientôt en ligne.`;$('u-corps').hidden=false;
- for(const b of $('u-vues').children){const on=b.dataset.v===vue;b.setAttribute('aria-pressed',on);$('u-'+b.dataset.v).hidden=!on||(vide&&b.dataset.v!=='cycle')}
- if(!vide||vue==='cycle')({cycle,equipes,coureurs,champions:titres})[vue]();
+ const seule=v=>v==='cycle'||v==='baremes';$('u-etat').hidden=!vide||seule(vue);$('u-etat').textContent=U?T`Aucune course jouée pour l’instant : le classement commencera avec le premier résultat.`:T`Les résultats seront bientôt en ligne.`;$('u-corps').hidden=false;
+ for(const b of $('u-vues').children){const on=b.dataset.v===vue;b.setAttribute('aria-pressed',on);$('u-'+b.dataset.v).hidden=!on||(vide&&!seule(b.dataset.v))}
+ if(!vide||seule(vue))({cycle,baremes,equipes,coureurs,champions:titres})[vue]();
 }
 function equipes(){
  ecrire('u-eq',classerEquipes(E,K.Q).map(x=>`<tr class="${x.rang<4&&x.pts?'p'+x.rang:''}"><td>${x.rang}</td><td><button data-o="${esc(x.t)}" data-k="${esc(x.t)}" aria-expanded="${ouvert===x.t}">${avecMaillot(x.t,x.n)}</button></td><td class="r"><b>${nombre(x.pts)}</b></td><td class="r pc">${x.v}</td><td class="r">${eur(x.prime)}</td><td class="r">${fois(x.k)}</td><td class="r"><b>${eur(x.gain)}</b></td></tr>`+(ouvert===x.t?`<tr class="det"><td colspan="7">${(x.p.length?`<h4>${T`Primes`}</h4>`+[...x.p].reverse().map(p=>`<div><span><b>${esc(U.c[p.c].n)}</b> · ${detailPrime(p,U.c[p.c].k)}</span><span>${eur(p.m)}</span></div>`).join(''):'')+(x.pts?`<h4>${T`Points`}</h4>`+Object.entries(x.c).sort((a,b)=>b[1]-a[1]).map(([i,n])=>`<div><span>${i?drapeauDe(i)+esc(nom(i)):T`Chronos par équipes`}</span><span>${T`${nombre(n)} pts`}</span></div>`).join(''):'')||T`Aucun point pour l’instant.`}</td></tr>`:'')).join(''));
+}
+// Barèmes de la saison, tirés de BAREME : ce qui est affiché est toujours ce qui est compté.
+function baremes(){
+ const tours=['TDF','GT','TA','TB'],jours=['MAJ','CA','CB'],suite=(a,b)=>a===b?ieme(a):b===a+1?T`${ieme(a)} et ${ieme(b)}`:T`${ieme(a)} à ${ieme(b)}`;
+ // groupes = [titre, [[ligne, valeur selon la catégorie]]].
+ const table=(titre,K,groupes,f)=>`<table class="clt bareme"><caption>${titre}</caption><thead><tr><th>${T`Place`}</th>${K.map(k=>`<th class="r">${categorie(k)}</th>`).join('')}</tr></thead>${groupes.map(([g,L])=>`<tbody>${g?`<tr class="grp"><th colspan="${K.length+1}">${g}</th></tr>`:''}${L.map(([n,v])=>`<tr><td>${n}</td>${K.map(k=>`<td class="r">${f(v(BAREME[k]))}</td>`).join('')}</tr>`).join('')}</tbody>`).join('')}</table>`;
+ const rangs=(n,v)=>Array.from({length:n},(_,r)=>[ieme(r+1),b=>v(b)[r]]),B=BAREME.TDF,n=Object.keys(E.t).length;
+ ecrire('u-tables',`<h3>${T`Courses à étapes`}</h3><div class="paire">${table(T`Points UCI`,tours,[[T`Général`,rangs(B.g.length,b=>b.g)],[T`Étape`,rangs(B.e.length,b=>b.e)],[T`Points et montagne`,rangs(B.a.length,b=>b.a)]],nombre)}<div>${table(T`Primes`,tours,[[T`Général`,[[1,1],[2,2],[3,3],[4,5],[6,10]].map(([a,z],r)=>[suite(a,z),b=>b.P.g[r]])],[T`Points ou montagne`,[[1,1],[2,3]].map(([a,z],r)=>[suite(a,z),b=>b.P.a[r]])],[T`Étapes gagnées`,B.P.e.map((_,r)=>[r===2?T`3 ou plus`:r+1,b=>b.P.e[r]])],[T`Bonus`,[[T`Par étape`,b=>b.P.b]]]],eur)}<p class="note">${T`Une équipe touche une seule prime par course : la plus grosse. Le bonus s’ajoute pour chaque étape gagnée, 3 au plus, sauf si cette prime est déjà celle des étapes.`}</p></div></div>
+<h3>${T`Classiques`}</h3><div class="paire">${table(T`Points UCI`,jours,[['',rangs(BAREME.MAJ.c.length,b=>b.c)]],nombre)}<div>${table(T`Primes`,jours,[['',rangs(BAREME.MAJ.P.length,b=>b.P)]],eur)}<p class="note">${T`Chaque coureur classé rapporte sa prime à son équipe.`}</p></div></div>
+<h3>${T`Multiplicateur de fin de saison`}</h3><p class="note">${T`En fin de saison, les primes de chaque équipe sont multipliées selon son rang UCI : ${fois(coefficient(1))} pour la première, puis + 0,1 par place, jusqu’à ${fois(coefficient(n))} pour la dernière.`}</p>`);
 }
 // Une saison pas encore jouée n'a pas de colonne.
 function cycle(){
