@@ -2,6 +2,8 @@
 import {$,NOTES,esc,nom,parId,say,grille} from './commun.js';
 import {T,DP,pl} from './langue.js';
 import {avecMaillot} from './maillots.js';
+import {boutonFiche,fiches} from './fiche-coureur.js';
+import {voir as voirCourse} from './calendrier.js';
 import {faire} from './actions.js';
 import {Refus} from './regles.js';
 import {CATEGORIES,VIDE,reprendre} from './regles-calendrier.js';
@@ -48,8 +50,8 @@ function dessiner(){
  $('x-choix').hidden=!admin;if(admin){ecrire('x-t',Object.entries(E.t).sort((a,b)=>a[1].n.localeCompare(b[1].n,'fr')).map(([i,x])=>`<option value="${esc(i)}">${esc(x.n)}</option>`).join(''));$('x-t').value=t}
  $('x-ok').textContent=s.ok+' / '+s.n;$('x-nb').textContent=L.filter(i=>J[i]?.some(id=>S.C.has(id))).length+' / '+L.length;ecrire('x-pb',s.pb.map(p=>`<li>${esc(p)}</li>`).join(''));
  for(const b of $('x-vues').children)b.setAttribute('aria-pressed',b.dataset.v===vue);
- $('x-liste').hidden=vue!=='course';$('x-g').hidden=vue!=='tableau';(vue==='course'?parCourse:tableau)(L,J);
- $('x-note').textContent=(vue==='course'?T`Touche une course, puis les coureurs à inscrire.`:T`Touche une case pour inscrire un coureur (P) ou le retirer. Le chiffre gris est sa fatigue au départ de la course, et une case hachurée est impossible : touche-la pour savoir pourquoi.`)+' '+T`Une course ajoute son coût à la fatigue du coureur, et chaque fin de mois en retire. Au départ, un coureur doit avoir ${F?.max??PLAFOND} points au plus, ou le plafond indiqué pour la course.`;
+ $('x-liste').hidden=vue!=='course';$('x-g').hidden=$('x-mois').hidden=vue!=='tableau';(vue==='course'?parCourse:tableau)(L,J);
+ $('x-note').textContent=(vue==='course'?T`Touche une course, puis les coureurs à inscrire.`:T`Touche une case pour inscrire un coureur (P) ou le retirer. Le chiffre est sa fatigue au départ de la course : la case est rouge quand il dépasse le plafond. Une case hachurée est impossible pour une autre raison : touche-la pour savoir laquelle. Touche le nom d’une course pour voir son profil et ses étapes.`)+' '+T`Le bouton « i » montre les notes du coureur.`+' '+T`Une course ajoute son coût à la fatigue du coureur, et chaque fin de mois en retire. Au départ, un coureur doit avoir ${F?.max??PLAFOND} points au plus, ou le plafond indiqué pour la course.`;
 }
 const cat=c=>`<span class="cat ${c.k}">${CATEGORIES[c.k]||''}</span>`,mois=k=>T`Mois ${k+1}`;
 const bloque=(i,id,L,J)=>J[i]?.includes(id)?'':obstacle(S,J,L,i,id);
@@ -58,28 +60,30 @@ function parCourse(L,J){
  ecrire('x-liste',S.M.map((m,k)=>`<h3>${mois(k)}</h3><ul>`+m.c.map(c=>{
   const D=inscrits(J,L,c.id),on=ouverte===c.id;
   return`<li><button class="tete" data-o="${esc(c.id)}" data-k="${esc(c.id)}" aria-expanded="${on}"><b>${esc(c.n)}</b><span class="nb ${D.length===c.q?'plein':D.length>c.q?'trop':''}">${D.length} / ${c.q}</span><small>${cat(c)} ${pts(c.p)}${D.length?' · '+D.map(i=>esc(nom(i))).join(', '):''}</small></button>`
-   +(on?`<div class="choix">${c.max!==(F?.max??PLAFOND)?`<p>${T`Plafond de cette course : ${pts(c.max)} au départ.`}</p>`:''}${c.h.length?`<p>${T`En même temps que : ${c.h.map(o=>esc(S.C.get(o).n)).join(', ')}.`}</p>`:''}`
-    +L.map(i=>{const p=J[i]?.includes(c.id),f=P.get(i).a[c.id],non=bloque(i,c.id,L,J);return`<button data-i="${esc(i)}" data-c="${esc(c.id)}" data-k="${esc(c.id+'/'+i)}" aria-pressed="${!!p}" class="${non?'non':''}" ${libre?'':'disabled'}><b>${esc(nom(i))}</b><span>${f}</span><small>${non?esc(non):forts(i)}</small></button>`}).join('')+'</div>':'')+'</li>'}).join('')
+   +(on?`<div class="choix"><p><button data-f="${esc(c.id)}" data-k="f${esc(c.id)}">${T`Profil et étapes`}</button></p>${c.max!==(F?.max??PLAFOND)?`<p>${T`Plafond de cette course : ${pts(c.max)} au départ.`}</p>`:''}${c.h.length?`<p>${T`En même temps que : ${c.h.map(o=>esc(S.C.get(o).n)).join(', ')}.`}</p>`:''}`
+    +L.map(i=>{const p=J[i]?.includes(c.id),f=P.get(i).a[c.id],non=bloque(i,c.id,L,J);return`<div><button data-i="${esc(i)}" data-c="${esc(c.id)}" data-k="${esc(c.id+'/'+i)}" aria-pressed="${!!p}" class="${non?'non':''}" ${libre?'':'disabled'}><b>${esc(nom(i))}</b><span class="${f>c.max?'rouge':''}">${f}</span><small>${non?esc(non):forts(i)}</small></button>${boutonFiche(i)}</div>`}).join('')+'</div>':'')+'</li>'}).join('')
   +`</ul>${k<S.M.length-1?`<p class="recup">${T`Récupération : −${m.r}`}</p>`:''}`).join(''));
 }
 // Colonnes du tableau : les courses, et après chaque mois la fatigue une fois la récupération faite.
-let largeurs='';
+let largeurs='';const large=x=>x.c?92:56;
 function tableau(L,J){
- const K=S.M.flatMap((m,k)=>[...m.c.map(c=>({c,m:k})),...(k<S.M.length-1?[{r:m.r,m:k}]:[])]),cols=K.map(x=>`<col style="width:${x.c?46:40}px">`).join(''),libre=modifiable();
- if(largeurs!==cols){largeurs=cols;for(const g of $('x-g').querySelectorAll('colgroup'))g.innerHTML=cols;$('x-g').style.setProperty('--lt',K.reduce((a,x)=>a+(x.c?46:40),0)+'px')}
+ const K=S.M.flatMap((m,k)=>[...m.c.map(c=>({c,m:k})),...(k<S.M.length-1?[{r:m.r,m:k}]:[])]),cols=K.map(x=>`<col style="width:${large(x)}px">`).join(''),libre=modifiable();
+ if(largeurs!==cols){largeurs=cols;for(const g of $('x-g').querySelectorAll('colgroup'))g.innerHTML=cols;$('x-g').style.setProperty('--lt',K.reduce((a,x)=>a+large(x),0)+'px')}
  ecrire('x-hn',`<th><span>${T`Coureur`}</span></th>`);
- ecrire('x-hd',K.map(({c,r,m})=>{if(!c)return`<th class="rec" title="${T`Récupération après le mois ${m+1}`}"><span class="haut"><em>${mois(m)}</em></span><b>−${r}</b><small></small></th>`;
-  const n=inscrits(J,L,c.id).length;return`<th class="${c.k}" title="${esc(c.n)} · ${CATEGORIES[c.k]||''} · ${pts(c.p)} · ${T`plafond ${c.max}`}"><span class="haut"><em>${esc(c.n)}</em></span><b>${c.p}</b><small class="${n===c.q?'plein':n>c.q?'trop':''}">${n}/${c.q}</small></th>`}).join(''));
+ ecrire('x-hd',K.map(({c,r,m})=>{if(!c)return`<th class="rec" title="${T`Récupération après le mois ${m+1}`}"><span class="haut">${T`Fin du mois ${m+1}`}</span><b>−${r}</b><small></small></th>`;
+  const n=inscrits(J,L,c.id).length;return`<th class="${c.k}"><button data-f="${esc(c.id)}" data-k="f${esc(c.id)}" title="${esc(c.n)} · ${CATEGORIES[c.k]||''} · ${pts(c.p)} · ${T`plafond ${c.max}`}"><span class="haut">${esc(c.n)}</span><b>+${c.p}</b><small class="${n===c.q?'plein':n>c.q?'trop':''}">${n}/${c.q}</small></button></th>`}).join(''));
  let A='',B='';
  for(const i of L){
   const p=parcours(S,J[i]||[]),faux=new Set(p.pb.map(x=>x.id));
-  A+=`<tr><td><span title="${esc(nom(i))}">${esc(nom(i))}<small>${forts(i)}</small></span></td></tr>`;
-  B+='<tr>'+K.map(({c,m})=>{if(!c)return`<td class="rec">${p.s[m]}</td>`;const on=J[i]?.includes(c.id),f=p.a[c.id],non=bloque(i,c.id,L,J);
-   return`<td><button data-i="${esc(i)}" data-c="${esc(c.id)}" data-k="${esc(c.id+'/'+i)}" aria-pressed="${!!on}" class="${faux.has(c.id)?'faux':non?'non':''}" aria-label="${esc(nom(i))}, ${esc(c.n)}${DP}${pts(f)}" ${libre?'':'disabled'}>${on?'P':f}</button></td>`}).join('')+'</tr>';
+  A+=`<tr><td><span title="${esc(nom(i))}">${esc(nom(i))}<small>${forts(i)}</small></span>${boutonFiche(i)}</td></tr>`;
+  B+='<tr>'+K.map(({c,m})=>{if(!c)return`<td class="rec ${p.s[m]>(F?.max??PLAFOND)?'rouge':''}">${p.s[m]}</td>`;const on=J[i]?.includes(c.id),f=p.a[c.id],non=bloque(i,c.id,L,J);
+   return`<td><button data-i="${esc(i)}" data-c="${esc(c.id)}" data-k="${esc(c.id+'/'+i)}" aria-pressed="${!!on}" class="${faux.has(c.id)?'faux':f>c.max?'rouge':non?'non':''}" aria-label="${esc(nom(i))}, ${esc(c.n)}${DP}${pts(f)}" ${libre?'':'disabled'}>${on?'P':f}</button></td>`}).join('')+'</tr>';
  }
  ecrire('x-tn',A);ecrire('x-tb',B);
+ let x=0;ecrire('x-mois',S.M.map((m,k)=>{const g=x;x+=m.c.length*92+56;return`<button data-g="${g}" data-k="g${k}">${mois(k)}</button>`}).join(''));
 }
-grille($('x-bs'),$('x-ht'),$('x-hd'));
+grille($('x-bs'),$('x-ht'),$('x-hd'));fiches($('x-corps'),equipe);
+$('x-corps').addEventListener('click',e=>{const f=e.target.closest('[data-f]'),g=e.target.closest('[data-g]');if(f)voirCourse(f.dataset.f);else if(g)$('x-bs').scrollTo({left:+g.dataset.g,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
 $('x-vues').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){vue=v;dessiner()}});
 $('x-t').addEventListener('change',e=>{choisie=e.target.value;ouverte='';dessiner()});
 for(const id of['x-liste','x-tb'])$(id).addEventListener('click',async e=>{

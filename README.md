@@ -30,6 +30,7 @@ Le site est hébergé par GitHub Pages, sans étape de construction. Les donnée
 | `js/regles-calendrier.js` | Calendrier : courses, étapes, mois de compétition, soirées et dates |
 | `js/calendrier.js`, `js/calendrier-admin.js` | Onglet Calendrier, et sa modification par les admins |
 | `js/regles-fatigue.js`, `js/fatigue.js` | Fichier fatigue : règles, onglet des managers et panneau admin |
+| `js/fiche-coureur.js` | Fiche d'un coureur avec ses notes, ouverte par un bouton « i » |
 | `js/capture.js`, `js/regles-capture.js`, `vendor/ocr` | Lecture d'une capture d'écran, dans le navigateur |
 | `js/pays.js`, `js/courses.js`, `js/drapeaux.js`, `drapeaux.png` | Pays des coureurs et courses, tirés de la base du jeu par `outils/donnees-pcm.mjs` |
 | `js/maillots.js` | Un maillot dessiné par équipe, et ceux de l’en-tête |
