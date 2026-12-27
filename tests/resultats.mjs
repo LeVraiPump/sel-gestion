@@ -25,6 +25,7 @@ const v=await page({viewport:{width:390,height:844},hasTouch:true,isMobile:true}
 const cache=await page({viewport:{width:390,height:844}});await cache.route('**/js/config.js',async r=>{const x=await r.fetch();await r.fulfill({response:x,body:await x.text()+';export const resultatsOuverts=false'})});
 await cache.goto(U+'#resultats');await attend('Résultats caché : retour à l’accueil',async()=>[await cache.isVisible('#v3'),await cache.isVisible('#n4'),await cache.isVisible('#v4')].join(),/^true,false,false$/);
 await cache.click('#n5');await attend('cycle seul avec la S15',()=>txt(cache,'#u-cycle'),/S15 Total.*T-Mobile Team 266 266/);await cache.click('[data-v=equipes]');await attend('pas encore de course',()=>txt(cache,'#u-etat'),/commencera avec le premier résultat/);
+await cache.click('[data-v=baremes]');await attend('barèmes avant la première course',()=>txt(cache,'#u-tables'),/1er 180 150 100 60.*6e à 10e 45 000 €.*2e et 3e 45 000 €.*1er 110 60 36/);ok('barèmes : pas de débordement',await cache.evaluate(()=>[...document.querySelectorAll('.bareme')].every(t=>t.scrollWidth<=t.parentElement.clientWidth+1)));await cache.screenshot({path:SORTIE+'/baremes.png'});
 // Deux exports d'un coup : étape 1 puis dernière étape
 await chef.click('#n4');await chef.click('#r-admin>summary');
 await chef.setInputFiles('#r-fichiers',[xls('La Vuelta',21,21,[S[1],S[0],S[2]],S.slice(0,20)),xls('La Vuelta',1,21,S.slice(0,20).reverse(),S.slice(0,20)),{name:'faux.xls',mimeType:'application/vnd.ms-excel',buffer:Buffer.from('PK')}]);
