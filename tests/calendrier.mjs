@@ -1,4 +1,5 @@
 // Calendrier dans un navigateur, sur les émulateurs Firebase, avec une ligue inventée. CAPTURES = dossier des images.
+import {surveiller} from './contraste.mjs';
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';
 import {COUREURS} from '../js/donnees.js';
 const {chromium}=createRequire(import.meta.url)('playwright');
@@ -9,7 +10,7 @@ const own={headers:{Authorization:'Bearer owner','content-type':'application/jso
 await fetch(`http://127.0.0.1:8085/emulator/v1/projects/${P}/databases/(default)/documents`,{method:'DELETE'});await fetch(AU+`emulator/v1/projects/${P}/accounts`,{method:'DELETE',...own});
 await fetch(FS+'admins/chef@x.fr',{method:'PATCH',...own,body:JSON.stringify({fields:{role:{stringValue:'owner'}}})});
 const b=await chromium.launch();let bad=0;const ok=(l,c,d='')=>{console.log(c?'ok  ':'RATÉ',l,c?'':d);if(!c)bad++};
-const page=async(o={})=>{const c=await b.newContext({viewport:{width:1280,height:900},...o});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>{console.log('ERREUR PAGE',e.message);bad++});return p};
+const page=async(o={})=>{const c=await b.newContext({viewport:{width:1280,height:900},...o});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>{console.log('ERREUR PAGE',e.message);bad++});return surveiller(p,ok)};
 const attend=async(l,f,re)=>{let t;for(let k=0;k<60;k++){try{t=await f()}catch(e){t=e.message}if(re.test(t))break;await new Promise(r=>setTimeout(r,100))}ok(l,re.test(t),t)};
 const txt=(p,s)=>p.locator(s).innerText({timeout:1000}).then(t=>t.replace(/\s/g,' '));
 const S=COUREURS.slice(0,60),depart={r:Object.fromEntries(S.map((r,k)=>[r[0],['j'+(k%3+1),2]])),t:{j1:{n:'Pump',b:900000},j2:{n:'Max',b:900000},j3:{n:'Leo',b:900000}},g:{min:20,price:8000}};

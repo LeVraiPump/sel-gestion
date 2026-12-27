@@ -1,5 +1,6 @@
 // Fichier fatigue dans un navigateur, sur les émulateurs Firebase : ouverture par un admin, inscriptions d'un manager, limites, fermeture et export. CAPTURES = dossier des images.
 // CDB=<base du jeu> vérifie aussi l'export des listes de départ dans une vraie base.
+import {surveiller,contraste} from './contraste.mjs';
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';
 import {COUREURS} from '../js/donnees.js';
 const {chromium}=createRequire(import.meta.url)('playwright');
@@ -13,7 +14,7 @@ import {saison15} from './saison15.mjs';
 import * as cdb from '../js/cdb.js';
 const S=COUREURS.slice(0,60),nom=r=>r[1],depart={r:Object.fromEntries(S.map((r,k)=>[r[0],['j0'+(k%3+1),2]])),t:{j01:{n:'Pump',b:900000},j02:{n:'Max',b:900000},j03:{n:'Leo',b:900000}},g:{min:20,price:8000}};
 const b=await chromium.launch();let bad=0;const ok=(l,c,d='')=>{console.log(c?'ok  ':'RATÉ',l,c?'':d);if(!c)bad++};
-const page=async(o={})=>{const c=await b.newContext({viewport:{width:1280,height:900},...o});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>{console.log('ERREUR PAGE',e.message);bad++});return p};
+const page=async(o={})=>{const c=await b.newContext({viewport:{width:1280,height:900},...o});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>{console.log('ERREUR PAGE',e.message);bad++});return surveiller(p,ok)};
 const attend=async(l,f,re)=>{let t;for(let k=0;k<60;k++){try{t=await f()}catch(e){t=e.message}if(re.test(t))break;await new Promise(r=>setTimeout(r,100))}ok(l,re.test(t),t)};
 const txt=(p,s)=>p.locator(s).innerText({timeout:1000}).then(t=>t.replace(/\s/g,' '));
 try{
@@ -64,6 +65,8 @@ if(process.env.CDB){
  // Toutes les courses sont dans la base : pas de rappel.
  await poser('public/calendrier',{...saison15(),v:3,on:true});await attend('course enlevée',()=>chef.locator('#x-courses [data-c="x-pump"]').count().then(String),/^0$/);await Promise.all([chef.waitForEvent('download',{timeout:20000}),chef.setInputFiles('#p-fichier',process.env.CDB)]);ok('pas de rappel si rien ne manque',!await chef.locator('#p-rappel[open]').count());
 }
+// Aucun texte illisible, au repos ou sous le curseur, dans tous les onglets d'un admin.
+for(const h of['encheres','calendrier','resultats','uci','fatigue','coureurs','effectifs','suivi']){await chef.evaluate(x=>{location.hash=x},h);await chef.waitForTimeout(400);await chef.evaluate(()=>{for(const d of document.querySelectorAll('details'))d.open=true});if(h==='fatigue'&&await chef.isVisible('#x-vues'))await contraste(chef,ok,'fatigue par course');await contraste(chef,ok,'onglet '+h)}
 const en=await page();await en.goto(U+'?lang=en#fatigue');await attend('anglais',()=>txt(en,'#x-etat'),/Sign in/);
 }catch(e){console.log('ARRÊT',e.message);bad++}
 console.log(bad?bad+' échec(s)':'tout est bon');await b.close();process.exit(bad?1:0);

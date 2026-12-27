@@ -1,4 +1,5 @@
 // Parcours complet dans un navigateur, sur les émulateurs Firebase. DEPART = chemin du fichier effectifs-depart.json (hors dépôt). CDB (facultatif) = une base .cdb du jeu.
+import {surveiller} from './contraste.mjs';
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const ROOT=path.resolve(import.meta.dirname,'..'),SORTIE=process.env.CAPTURES||fs.mkdtempSync('/tmp/sel-'),DEPART=process.env.DEPART,PORT=5055,U=`http://127.0.0.1:${PORT}/`,P='demo-sel';
@@ -8,7 +9,7 @@ const own={headers:{Authorization:'Bearer owner','content-type':'application/jso
 await fetch(`http://127.0.0.1:8085/emulator/v1/projects/${P}/databases/(default)/documents`,{method:'DELETE'});await fetch(AU+`emulator/v1/projects/${P}/accounts`,{method:'DELETE',...own});
 console.log('seed owner',(await fetch(FS+'admins/chef@x.fr',{method:'PATCH',...own,body:JSON.stringify({fields:{role:{stringValue:'owner'}}})})).status);
 const b=await chromium.launch();let bad=0;const ok=(l,c,d='')=>{console.log(c?'ok  ':'RATÉ',l,c?'':d);if(!c)bad++};
-const page=async(o={})=>{const c=await b.newContext({viewport:{width:1280,height:900},...o});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>{console.log('ERREUR PAGE',e.message);bad++});p.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED|fonts/.test(m.text()))console.log('console',m.text().slice(0,200))});return p};
+const page=async(o={})=>{const c=await b.newContext({viewport:{width:1280,height:900},...o});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>{console.log('ERREUR PAGE',e.message);bad++});p.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED|fonts/.test(m.text()))console.log('console',m.text().slice(0,200))});return surveiller(p,ok)};
 const txt=(p,s)=>p.locator(s).innerText(),msg=async(p,re)=>{try{await p.waitForFunction(([s])=>new RegExp(s).test(document.getElementById('msg').textContent),[re.source]);return true}catch{return false}};
 const oob=async m=>(await(await fetch(AU+`emulator/v1/projects/${P}/oobCodes`,own)).json()).oobCodes.filter(o=>o.email===m).at(-1);
 const creer=async(p,m)=>{await p.goto(U+'#suivi');await p.fill('#a-mail',m);await p.fill('#a-mdp','motdepasse1');await p.click('#a-creer');await p.waitForSelector('#a-verifier:visible');await p.click('#a-verifie');ok(m+' non confirmé bloqué',await msg(p,/pas encore confirmée/));await fetch((await oob(m)).oobLink);await p.click('#a-verifie')};

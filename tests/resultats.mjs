@@ -1,5 +1,6 @@
 // Résultats et classement UCI dans un navigateur, sur les émulateurs Firebase, avec une ligue et des résultats inventés. CAPTURES = dossier des images.
 // CAPTURE_JEU=<capture d'écran d'une étape> vérifie aussi la lecture d'une vraie capture.
+import {surveiller} from './contraste.mjs';
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';
 import {COUREURS} from '../js/donnees.js';
 const {chromium}=createRequire(import.meta.url)('playwright');
@@ -13,7 +14,7 @@ const S=COUREURS.slice(0,60),nom=r=>r[1],depart={r:Object.fromEntries(S.map((r,k
 const feuille=(n,titre,L)=>`<Worksheet ss:Name="${n}"><Table>${[[titre],['Rank','Name','Team','Time','General','Player'],...L.map((r,k)=>[k+1,nom(r),'',k?'s.t.':"4h00'00",String(300-k),''])].map(l=>`<Row>${l.map(c=>`<Cell><Data ss:Type="String"><![CDATA[${c}]]></Data></Cell>`).join('')}</Row>`).join('')}</Table></Worksheet>`;
 const xls=(course,n,nb,e,g)=>({name:`${course.replace(/ /g,'_')}_Stage${n}.xls`,mimeType:'application/vnd.ms-excel',buffer:Buffer.from(`<?xml version="1.0"?><Workbook>${[['Stage results',e],['General results',g],['Points',g],['Mountain',g]].map(([f,L])=>feuille(f,`${course}: x after stage ${n}/${nb}: A > B`,L)).join('')}</Workbook>`)});
 const b=await chromium.launch();let bad=0;const ok=(l,c,d='')=>{console.log(c?'ok  ':'RATÉ',l,c?'':d);if(!c)bad++};
-const page=async(o={})=>{const c=await b.newContext({viewport:{width:1280,height:900},...o});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>{console.log('ERREUR PAGE',e.message);bad++});return p};
+const page=async(o={})=>{const c=await b.newContext({viewport:{width:1280,height:900},...o});await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>{console.log('ERREUR PAGE',e.message);bad++});return surveiller(p,ok)};
 const attend=async(l,f,re)=>{let t;for(let k=0;k<60;k++){try{t=await f()}catch(e){t=e.message}if(re.test(t))break;await new Promise(r=>setTimeout(r,100))}ok(l,re.test(t),t)};
 const txt=(p,s)=>p.locator(s).innerText({timeout:1000}).then(t=>t.replace(/\s/g,' '));
 try{
