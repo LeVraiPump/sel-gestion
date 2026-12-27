@@ -37,9 +37,12 @@ export function montrer(v){if(v!==vue){vue=v;pris=null}dessiner()}
 const ecrire=(id,h)=>{
  if(vus[id]===h)return;vus[id]=h;const f=document.activeElement?.dataset?.k,o=$(id),y=o.querySelector('.reserve ul')?.scrollTop;o.innerHTML=h;
  // La liste de gauche reste où elle était.
- if(y)o.querySelector('.reserve ul').scrollTop=y;
+ hauteur();if(y)o.querySelector('.reserve ul').scrollTop=y;
  if(f)o.querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus({preventScroll:true});
 };
+// La liste de gauche s'arrête au bas de l'écran : sa fin reste toujours accessible.
+function hauteur(){for(const r of document.querySelectorAll('.reserve'))r.style.maxHeight=innerWidth>720?Math.max(260,innerHeight-Math.max(8,r.parentNode.getBoundingClientRect().top)-8)+'px':''}
+addEventListener('scroll',hauteur,{passive:true});addEventListener('resize',hauteur);
 function dessiner(){
  $('k-admin').hidden=!vue;$('k-courses').hidden=vue!=='courses';$('k-plan').hidden=vue!=='soirees';
  const x=pris&&C.c[pris.c];if(!x)pris=null;$('k-main').hidden=!vue||!pris;if(!vue)return;
@@ -47,11 +50,11 @@ function dessiner(){
  if(document.activeElement!==$('k-debut'))$('k-debut').value=C.d;
  $('k-resume').textContent=!C.d?T`Pas encore de date : les soirées sont numérotées, tu pourras choisir le jour plus tard.`:n?T`${n} soirée${pl(n)}, du ${longue(D[0])} au ${longue(D[n-1])}.`:T`Début le ${longue(C.d)}.`;
  $('k-on').textContent=C.on?T`Cacher le calendrier aux joueurs`:T`Montrer le calendrier aux joueurs`;$('k-on').className=C.on?'':'go';$('k-defaire').disabled=!pile.length||attente>0;
- if(pris)ecrire('k-main',`<span><b>${esc(x.n)}</b>${pris.a&&!classique(x.k)?' · '+tranche(x,pris.a,pris.b):''}<small>${pris.a?T`Touche une soirée, ou une course pour passer juste avant.`:T`Touche un mois, ou une course pour passer juste avant.`}</small></span><button data-lacher>${T`Annuler`}</button>`);
+ if(pris)ecrire('k-main',`<span><b>${esc(x.n)}</b>${pris.a&&!classique(x.k)?' · '+tranche(x,pris.a,pris.b):''}<small>${pris.a?T`Touche une soirée, ou une course pour passer juste avant.`:T`Touche un mois, ou une course pour passer juste avant.`}</small></span>${!pris.a&&R.aUnMois(C,pris.c)?`<button data-sortir>${T`Retirer du mois`}</button>`:''}<button data-lacher>${T`Annuler`}</button>`);
  if(vue==='courses')courses();else plan();
 }
 addEventListener('keydown',e=>{if(e.key==='Escape'&&pris)choisir(pris)});
-$('k-main').addEventListener('click',e=>{if('lacher'in e.target.dataset)choisir(pris)});
+$('k-main').addEventListener('click',e=>{if('lacher'in e.target.dataset)choisir(pris);if('sortir'in e.target.dataset)sortir(pris.c)});
 $('k-defaire').addEventListener('click',defaire);
 $('k-on').addEventListener('click',()=>{const on=!C.on;modifier(c=>({...c,on}),on?T`Le calendrier est visible par tous.`:T`Le calendrier est caché : seuls les admins le voient.`)});
 $('k-debut').addEventListener('change',e=>{const v=e.target.value,d=R.premiere(v);if(v&&!d)return;modifier(c=>({...c,d}),d&&d!==v?T`On ne joue pas ce jour-là : la première soirée est fixée au ${longue(d)}.`:'')});
@@ -73,7 +76,7 @@ function courses(){
  const et=L.reduce((a,c)=>a+c.nb,0),o=(i,n)=>`<option value="${esc(i)}" ${ajout.id===i?'selected':''}>${esc(n)}</option>`;
  let h=reste.length?`<div class="encart"><p>${L.length?T`Une partie des courses de la saison 16 n’est pas dans la liste.`:T`Pour aller vite, pars de la liste « Parcours S16 V1 », avec les catégories, les étapes et les liens des parcours. La répartition en mois est une proposition, à ajuster.`}</p><button data-s15 data-k="s15" class="${L.length?'':'go'}">${T`Ajouter ${reste.length} course${pl(reste.length)} de la S16`}</button></div>`:'';
  h+=`<form id="k-ajout"><label>${T`Ajouter une course`}<select data-n="id" data-k="aid"><option value="">${T`Choisir`}</option><option value="+" ${autre?'selected':''}>${T`Autre course`}</option>${Object.keys(C.x).length?`<optgroup label="${T`Courses retirées`}">${Object.entries(C.x).map(([i,c])=>o(i,c.n)).join('')}</optgroup>`:''}${Object.entries(R.CATEGORIES).map(([k,n])=>`<optgroup label="${n}">${dispo.filter(c=>c[2]===k).map(c=>o(String(c[0]),c[1])).join('')}</optgroup>`).join('')}</select></label>${autre?`<label>${T`Nom de la course`}<input data-n="n" data-k="an" value="${esc(ajout.n)}" maxlength="60" required></label><label>${T`Catégorie`}<select data-n="k" data-k="ak">${categories(ajout.k)}</select></label>${classique(ajout.k)?'':`<label>${T`Nombre d’étapes`}<input data-n="nb" data-k="anb" type="number" min="2" max="${R.ETAPES_MAX}" value="${ajout.nb}"></label>`}`:''}<button class="go" ${ajout.id?'':'disabled'}>${T`Ajouter`}</button></form>`;
- if(L.length)h+=`<p class="note">${T`${L.length} course${pl(L.length)}, ${et} étape${pl(et)}. Touche une course pour remplir ses étapes. Pour la changer de mois, glisse-la depuis la liste « Toutes les courses » ou par ses points. Tu peux aussi toucher la course dans la liste, puis le mois. L’ordre des mois est celui du fichier de fatigue : reporter une soirée n’y change rien.`}</p>`;
+ if(L.length)h+=`<p class="note">${T`${L.length} course${pl(L.length)}, ${et} étape${pl(et)}. Touche une course pour remplir ses étapes. Pour la changer de mois, glisse-la depuis la liste « Toutes les courses » ou par ses points. Tu peux aussi toucher la course dans la liste, puis le mois. Pour la retirer de son mois, fais un clic droit dessus ou ramène-la dans la liste. L’ordre des mois est celui du fichier de fatigue : reporter une soirée n’y change rien.`}</p>`;
  if(L.length)h+=`<div class="rangement">${mini()}<div class="lesmois">`;
  h+=C.m.map((m,i)=>`<section class="mois ${pris?'cible':''}" data-mois="${i}"><header><h3>${T`Mois ${i+1}`}</h3>${pris?`<button data-ici data-k="ici${i}">${T`Placer ici`}</button>`:''}${m.l.length?'':`<button data-otermois data-k="om${i}">${T`Retirer ce mois`}</button>`}</header><ul>${m.l.map(id=>ligne(id)).join('')||`<li class="rien">${T`Aucune course dans ce mois.`}</li>`}</ul><label class="recup">${T`Récupération après ce mois`}<input type="number" min="0" max="50" value="${m.r}" data-recup="${i}" data-k="r${m.i}"></label></section>`).join('');
  if(L.length)h+=`<div class="row"><button data-plusmois data-k="pm">${T`Ajouter un mois`}</button></div></div></div>`;
@@ -81,8 +84,8 @@ function courses(){
 }
 // Toutes les courses en petit, par catégorie : la même course s'y prend sans avoir à la chercher dans les mois.
 function mini(){
- const L=C.m.flatMap((m,i)=>m.l.map(id=>({id,i,...C.c[id]})));
- return`<div class="reserve mini"><h3>${T`Toutes les courses`}<small>${L.length}</small></h3><ul>${Object.entries(R.CATEGORIES).map(([k,n])=>{const l=L.filter(c=>c.k===k).sort((a,b)=>a.n.localeCompare(b.n,LOC));return l.length?`<li class="titre-cat">${n}</li>`+l.map(c=>`<li data-mini="${esc(c.id)}" draggable="true" class="${pris?.c===c.id?'pris':''}"><button data-saisir data-k="z${esc(c.id)}" aria-pressed="${pris?.c===c.id}"><b>${esc(c.n)}</b><small>${T`Mois ${c.i+1}`}</small></button></li>`).join(''):''}).join('')}</ul></div>`;
+ const ou=new Map(C.m.flatMap((m,i)=>m.l.map(id=>[id,i]))),L=R.rangees(C).map(c=>({...c,i:ou.get(c.id)}));
+ return`<div class="reserve mini"><h3>${T`Toutes les courses`}<small>${L.length}</small></h3><ul>${Object.entries(R.CATEGORIES).map(([k,n])=>{const l=L.filter(c=>c.k===k).sort((a,b)=>a.n.localeCompare(b.n,LOC));return l.length?`<li class="titre-cat">${n} <span>${l.length}</span></li>`+l.map(c=>`<li data-mini="${esc(c.id)}" draggable="true" class="${pris?.c===c.id?'pris':''}"><button data-saisir data-k="z${esc(c.id)}" aria-pressed="${pris?.c===c.id}"><b>${esc(c.n)}</b>${c.i===undefined?`<small class="attente">${T`À placer`}</small>`:`<small>${T`Mois ${c.i+1}`}</small>`}</button></li>`).join(''):''}).join('')}</ul></div>`;
 }
 function ligne(id){
  const c=C.c[id],E=Object.values(c.e),faites=E.filter(e=>e.a&&e.b&&e.km&&e.p).length,im=E.filter(e=>e.i).length,cl=classique(c.k),o=B?.id===id;
@@ -120,6 +123,12 @@ K.addEventListener('change',e=>{
  const d=e.target.dataset;if(d.f==='nb')dessiner();
  if(d.recup!==undefined){const i=+d.recup,r=e.target.value===''?NaN:+e.target.value;vus['k-courses']='';modifier(c=>R.recuperer(c,i,r)).then(ok=>{if(!ok){vus['k-courses']='';dessiner()}})}
 });
+async function sortir(id){
+ pris=null;if(B?.id===id){if(B.sale&&!await garder(B))return;B=null}
+ if(!R.aUnMois(C,id))return dessiner();return modifier(c=>R.sortir(c,id),T`${C.c[id].n} n’est plus dans un mois. Elle reste dans la liste, avec ses étapes.`);
+}
+// Clic droit : retirer. Au doigt, un appui long ne doit rien retirer.
+K.addEventListener('contextmenu',e=>{const x=e.target.closest('.tete,[data-mini]'),id=x&&(x.dataset.mini||x.closest('[data-course]').dataset.course);if(!id||e.pointerType==='touch'||!R.aUnMois(C,id))return;e.preventDefault();sortir(id)});
 const moisDe=e=>+e.target.closest('[data-mois]')?.dataset.mois;
 K.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset,id=b.closest('[data-course]')?.dataset.course,i=moisDe(e);
@@ -190,6 +199,7 @@ P.addEventListener('click',e=>{
  if('fermer'in d)return modifier(c=>R.fermer(c,i));
  if('normale'in d)return modifier(c=>R.dater(c,i,''));
 });
+P.addEventListener('contextmenu',e=>{const x=e.target.closest('.planning .morceau');if(!x||e.pointerType==='touch'||e.target.matches('input'))return;e.preventDefault();const m=lireM(x);pris=null;modifier(c=>R.enlever(c,m.c,m.a,m.b))});
 P.addEventListener('change',e=>{
  const d=e.target.dataset,x=e.target;if('filtre'in d){filtre=x.value;return dessiner()}
  if('date'in d){const i=+soirDe(x),v=x.value;if(!v)return redessiner();return modifier(c=>R.dater(c,i,v)).then(ok=>ok||redessiner())}
@@ -200,12 +210,13 @@ P.addEventListener('change',e=>{
 let glisse=null,marque=null;
 const marquer=x=>{if(x===marque)return;marque?.classList.remove('dessus');marque=x;x?.classList.add('dessus')};
 for(const Z of[K,P]){
- Z.addEventListener('dragstart',e=>{const x=e.target.closest?.('[draggable]');if(!x)return;glisse=Z===P?lireM(x):{c:x.dataset.mini||x.closest('[data-course]').dataset.course};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',C.c[glisse.c].n)});
- const place=e=>e.target.closest?.(Z===P?'.planning .morceau,[data-soir],.reserve':'[data-course],[data-mois]');
+ Z.addEventListener('dragstart',e=>{const x=e.target.closest?.('[draggable]');if(!x)return;glisse=Z===P?lireM(x):x.dataset.mini?{c:x.dataset.mini,liste:true}:{c:x.closest('[data-course]').dataset.course};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',C.c[glisse.c].n)});
+ const place=e=>e.target.closest?.(Z===P?'.planning .morceau,[data-soir],.reserve':glisse.liste?'[data-course],[data-mois]':'[data-course],[data-mois],.mini');
  Z.addEventListener('dragover',e=>{if(!glisse)return;const x=place(e);marquer(x);if(x){e.preventDefault();e.dataTransfer.dropEffect='move'}});
  Z.addEventListener('drop',e=>{
   const x=place(e),m=glisse;if(!m||!x)return;e.preventDefault();lacher();
-  if(Z===K){const avant=x.dataset.course;if(avant!==m.c)modifier(c=>R.classer(c,m.c,+x.closest('[data-mois]').dataset.mois,avant))}
+  if(x.matches('.mini'))sortir(m.c);
+  else if(Z===K){const avant=x.dataset.course;if(avant!==m.c)modifier(c=>R.classer(c,m.c,+x.closest('[data-mois]').dataset.mois,avant))}
   else if(x.matches('.reserve'))modifier(c=>R.enlever(c,m.c,m.a,m.b));
   else mettre(m,+soirDe(x),x.matches('.morceau')?lireM(x):undefined);
  });

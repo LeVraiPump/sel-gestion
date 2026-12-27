@@ -24,7 +24,8 @@ export const paire=(a,b)=>[String(a),String(b)].sort((x,y)=>x-y||x.localeCompare
 // Une course : id, n nom, k catégorie, nb étapes, p coût, q places, max plafond, h courses qui la chevauchent.
 export function saison(C,F){
  const h={};for(const x of F?.h||CHEVAUCHEMENTS){const [a,b]=x.split('|');(h[a]??=[]).push(b);(h[b]??=[]).push(a)}
- const M=(C?.m||[]).map(({i,l,r})=>({i,r,c:l.map(id=>{const c=C.c[id],f=F?.c?.[id]||{};return{id,n:c.n,k:c.k,nb:c.nb,p:f.p??EXCEPTIONS[id]??cout(c.k,c.nb),q:f.n??places(c.k,id),max:f.x??PLAFONDS[id]??F?.max??PLAFOND,h:(h[id]||[]).filter(o=>C.c[o])}})})).filter(m=>m.c.length);
+ const place=new Set((C?.m||[]).flatMap(m=>m.l));
+ const M=(C?.m||[]).map(({i,l,r})=>({i,r,c:l.map(id=>{const c=C.c[id],f=F?.c?.[id]||{};return{id,n:c.n,k:c.k,nb:c.nb,p:f.p??EXCEPTIONS[id]??cout(c.k,c.nb),q:f.n??places(c.k,id),max:f.x??PLAFONDS[id]??F?.max??PLAFOND,h:(h[id]||[]).filter(o=>place.has(o))}})})).filter(m=>m.c.length);
  return{M,C:new Map(M.flatMap(m=>m.c.map(c=>[c.id,c])))};
 }
 // Parcours d'un coureur : a {course: fatigue au départ}, s [fatigue après la récupération de chaque mois], pb [courses refusées : {id, f} trop fatigué, {id, avec} chevauchement].

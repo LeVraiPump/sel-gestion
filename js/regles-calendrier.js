@@ -2,7 +2,7 @@
 // Document public/calendrier :
 //  v numéro de version, on visible par tous, d date de la première soirée (AAAA-MM-JJ, ou vide),
 //  c {course: {n nom, k catégorie (voir BAREME), nb nombre d'étapes, w version du parcours, u adresse du parcours, e {étape: {a départ, b arrivée, km, p profil, i capture (profils/{i})}}}},
-//  m [mois de compétition: {i identifiant stable, l: [courses], r points de fatigue récupérés après ce mois}] : l'ordre officiel des courses, indépendant des soirées,
+//  m [mois de compétition: {i identifiant stable, l: [courses], r points de fatigue récupérés après ce mois}] : l'ordre officiel des courses, indépendant des soirées. Une course de c absente des mois est en attente, hors du fichier de fatigue,
 //  s [soirée: {l: [{c course, a première étape, b dernière étape}], d date choisie à la main}], x {course retirée: comme c}, pour pouvoir la remettre.
 // Une classique est une course d'une seule étape. Les dates se comptent depuis la première soirée. Une date choisie à la main vaut pour sa soirée, et les suivantes repartent de là.
 // Un morceau de course est désigné par ses étapes et non par sa place : deux admins peuvent travailler en même temps.
@@ -54,7 +54,8 @@ export function dater(C,i,d){
 export const aujourdhui=n=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(n);
 
 // Courses
-export const rangees=C=>C.m.flatMap(m=>m.l).map(id=>({id,...C.c[id]}));
+// Dans l'ordre des mois, puis celles qui ne sont dans aucun mois.
+export const rangees=C=>[...new Set([...C.m.flatMap(m=>m.l),...Object.keys(C.c)])].map(id=>({id,...C.c[id]}));
 // i ne change jamais et ne ressert pas à un autre mois tant qu'il existe : le fichier de fatigue peut s'y accrocher.
 const neufMois=(C,r)=>({i:'m'+(Math.max(0,...C.m.map(m=>+m.i.slice(1)))+1),l:[],r});
 // Les nouvelles courses vont à la fin du mois m, ou du dernier. Une course retirée revient avec ses étapes.
@@ -71,6 +72,9 @@ export function reprendre(C,modele=MODELE){for(const {r,l} of modele){const L=l.
 const moisDe=(C,i)=>C.m[i]||no(T`Ce mois n’existe plus.`),sansCourse=(M,id)=>M.map(m=>m.l.includes(id)?{...m,l:m.l.filter(x=>x!==id)}:m);
 // Met une course dans le mois i, avant la course donnée ou à la fin.
 export function classer(C,id,i,avant){connue(C,id);moisDe(C,i);const m=sansCourse(C.m,id),l=[...m[i].l],q=avant?l.indexOf(avant):-1;l.splice(q<0?l.length:q,0,id);m[i]={...m[i],l};return{...C,m}}
+// La course reste dans la liste, avec ses étapes et ses soirées, mais n'est plus dans aucun mois.
+export const aUnMois=(C,id)=>C.m.some(m=>m.l.includes(id));
+export const sortir=(C,id)=>{connue(C,id);return{...C,m:sansCourse(C.m,id)}};
 export const ajouterMois=C=>({...C,m:[...C.m,neufMois(C,2)]});
 export function retirerMois(C,i){if(moisDe(C,i).l.length)no(T`Ce mois n’est pas vide.`);return{...C,m:C.m.filter((_,q)=>q!==i)}}
 export function recuperer(C,i,r){moisDe(C,i);if(!Number.isInteger(r)||r<0||r>50)no(T`La récupération est un nombre de points entre 0 et 50.`);return{...C,m:C.m.map((m,q)=>q===i?{...m,r}:m)}}

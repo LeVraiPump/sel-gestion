@@ -52,3 +52,7 @@ test('chevauchement réglé par un admin, sur une course ajoutée à la main ou 
  const X=saison(C,F),eq=ids.slice(0,8),I={[eq[0]]:['19']};assert.deepEqual(X.C.get('19').h,['x-tour-de-pump']);assert.match(obstacle(X,I,eq,eq[0],'x-tour-de-pump'),/Tour de Pump.*GP de Romandie|GP de Romandie.*Tour de Pump/);
  assert.deepEqual(X.C.get('133').h,['139']);assert.equal(obstacle(saison(C,chevaucher(F,'19','x-tour-de-pump',false)),I,eq,eq[0],'x-tour-de-pump'),'');
 });
+test('une course sans mois ne compte plus, même dans les chevauchements',()=>{
+ const C={c:{a:{n:'A',k:'CB',nb:1},b:{n:'B',k:'CB',nb:1}},m:[{i:'m1',l:['a'],r:2}]},S=saison(C,{h:['a|b']});assert.deepEqual(S.C.get('a').h,[]);
+ assert.deepEqual(saison({...C,m:[{i:'m1',l:['a','b'],r:2}]},{h:['a|b']}).C.get('a').h,['b']);
+});

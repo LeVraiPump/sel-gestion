@@ -63,6 +63,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Une course à étapes peut se jouer sur plusieurs soirées.
 - Deux ordres séparés : les mois de compétition (`m`, avec la récupération de fatigue après chaque mois) et les soirées (`s`). Reporter une course ne change jamais les mois, dont dépend le fichier de fatigue.
 - `MODELE` = liste « Parcours S16 V1 » du propriétaire (27 décembre 2026), avec ses catégories, parfois différentes de celles de la base du jeu. Les mois sont une proposition. Une course « x-… » n'est pas encore dans la base du jeu : lui donner son IDrace quand elle y sera. pcmmod.com interdit la lecture automatique : les étapes se saisissent à la main.
+- Une course retirée de son mois (clic droit, ou ramenée dans la liste) reste dans `c`, avec ses étapes et ses soirées : elle est « À placer » et sort du fichier de fatigue.
 - L'onglet reste caché aux joueurs tant qu'un admin ne l'a pas montré (`on`). Son contenu n'est pas secret pour autant.
 - Une course retirée garde ses étapes et peut être remise. Les captures sont dans Firestore, car Firebase Storage demande une carte bancaire.
 
