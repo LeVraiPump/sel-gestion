@@ -71,7 +71,7 @@ function tableau(L,J){
  if(largeurs!==cols){largeurs=cols;for(const g of $('x-g').querySelectorAll('colgroup'))g.innerHTML=cols;$('x-g').style.setProperty('--lt',K.reduce((a,x)=>a+large(x),0)+'px')}
  ecrire('x-hn',`<th><span>${T`Coureur`}</span></th>`);
  ecrire('x-hd',K.map(({c,r,m})=>{if(!c)return`<th class="rec" title="${T`Récupération après le mois ${m+1}`}"><span class="haut">${T`Fin du mois ${m+1}`}</span><b>−${r}</b><small></small></th>`;
-  const n=inscrits(J,L,c.id).length;return`<th class="${c.k}"><button data-f="${esc(c.id)}" data-k="f${esc(c.id)}" title="${esc(c.n)} · ${CATEGORIES[c.k]||''} · ${pts(c.p)} · ${T`plafond ${c.max}`}"><span class="haut">${esc(c.n)}</span><b>+${c.p}</b><small class="${n===c.q?'plein':n>c.q?'trop':''}">${n}/${c.q}</small></button></th>`}).join(''));
+  const n=inscrits(J,L,c.id).length;return`<th class="${c.k}"><button data-f="${esc(c.id)}" data-k="f${esc(c.id)}" title="${esc(c.n)} · ${CATEGORIES[c.k]||''} · ${pts(c.p)} · ${T`plafond ${c.max}`}"><span class="haut">${esc(c.n)}</span><i>${CATEGORIES[c.k]||''}</i><b>+${c.p}</b><small class="${n===c.q?'plein':n>c.q?'trop':''}">${n}/${c.q}</small></button></th>`}).join(''));
  let A='',B='';
  for(const i of L){
   const p=parcours(S,J[i]||[]),faux=new Set(p.pb.map(x=>x.id));
