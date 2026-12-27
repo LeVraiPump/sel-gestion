@@ -79,7 +79,7 @@ await attend('contrat choisi : dans l’effectif, salaire déduit',()=>txt(v,'#r
 await vieillir(id(B),49);await attend('sans réponse : choix fermé',()=>pump.locator('.gagne').count().then(String),/^0$/);await attend('… et coureur dans l’effectif',()=>txt(v,'#rb'),/Budget total 92 000 € · 20 coureurs/);
 await attend('enchère finie : toujours suivi, avec son équipe',()=>rangee(pump2,A),/terminé Max/);await pump2.screenshot({path:SORTIE+'/suivis-fini.png'});await pump2.context().close();
 // Un admin revient : tout est versé et inscrit dans l'historique
-const chef2=await page();await chef2.goto(U+'#suivi');await chef2.fill('#a-mail','chef@x.fr');await chef2.fill('#a-mdp','motdepasse1');await chef2.click('#a-entrer');await chef2.waitForSelector('#bord:visible');
+const chef2=await page();await chef2.goto(U+'#suivi');await chef2.fill('#a-mail','chef@x.fr');await chef2.fill('#a-mdp','motdepasse1');await chef2.click('#a-entrer');await chef2.waitForSelector('#bord:visible');ok('historique replié',!await chef2.locator('#log').isVisible());await chef2.click('#histo>summary');
 await attend('historique',()=>txt(chef2,'#log'),/Enchères → .*mise de [46] [05]00 € \+ [48] 000 € de salaire.*Enchères → /);await attend('versé',async()=>JSON.stringify((await doc('prive/etat')).r[id(B)]),/\["j1",2\]/);ok('2 saisons versées',(await doc('prive/etat')).r[id(A)]?.[1]===3);ok('plus rien d’engagé',JSON.stringify((await doc('public/encheres')).e)===JSON.stringify({j1:{n:0,s:0},j2:{n:0,s:0},j3:{n:0,s:0}})||Object.values((await doc('public/encheres')).e).every(x=>!x.n&&!x.s));
 await liste(v.url()&&max,'finies');await attend('liste des remportées',()=>txt(max,'#e-tb'),/Pump/);
 // Annuler une victoire, puis un transfert, puis remise à zéro
