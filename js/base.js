@@ -71,8 +71,8 @@ export async function remettreAZero(){
 // Mise d'un manager : une seule écriture, sans relecture. Le serveur la contrôle avec firestore.rules et la refuse si une autre est passée avant.
 export async function miser(E,X,t,r,m){
  if(!navigator.onLine)throw new Refus(T`Pas de connexion à Internet : la mise n’est pas partie.`);
- verifierMise(E,X,t,r,m,horloge());const u=X.l[r],plus=(q,n,s)=>({[`e.${q}.n`]:fb.increment(n),[`e.${q}.s`]:fb.increment(s)});
- await fb.updateDoc(ENCH,{d:{r,t,h:horloge()},[`l.${r}`]:{t,m,at:fb.serverTimestamp(),p:{...u?.p,[t]:m}},...plus(t,1,m),...(u?plus(u.t,-1,-u.m):{})});
+ verifierMise(E,X,t,r,m,horloge());const u=X.l[r],sal=salaire(r),plus=(q,n,s)=>({[`e.${q}.n`]:fb.increment(n),[`e.${q}.s`]:fb.increment(s)});
+ await fb.updateDoc(ENCH,{d:{r,t,h:horloge()},[`l.${r}`]:{t,m,at:fb.serverTimestamp(),p:{...u?.p,[t]:m}},...plus(t,1,m+sal),...(u?plus(u.t,-1,-u.m-sal):{})});
 }
 export async function choisirDuree(E,X,t,r,s){
  if(!navigator.onLine)throw new Refus(T`Pas de connexion à Internet : ton choix n’est pas parti.`);

@@ -1,7 +1,7 @@
 // Règles des enchères, sans affichage ni base de données. firestore.rules contrôle les mêmes choses côté serveur : modifier les deux ensemble.
 // Enchères X : on (ouvertes), at (lancement),
 //  l {coureur: {t équipe en tête, m mise, at heure de la mise, p {équipe: sa dernière mise}, s contrat choisi après la victoire}},
-//  e {équipe: {n, s}} = coureurs et argent engagés (enchères en tête, puis gagnées tant qu'elles ne sont pas versées dans l'effectif),
+//  e {équipe: {n, s}} = coureurs et argent engagés, mise et salaire compris (enchères en tête, puis gagnées tant qu'elles ne sont pas versées dans l'effectif),
 //  g {coureur: {t, m, s, p, at}} = enchères gagnées et versées, pour l'affichage.
 // Rien ne tourne sur un serveur : une enchère est gagnée dès que l'heure est passée, même si personne n'a le site ouvert.
 // Les écrans la comptent aussitôt (avecGagnes), et le premier admin connecté l'enregistre dans l'effectif (solder).
@@ -14,21 +14,22 @@ export const salaire=i=>parId.get(String(i))[3];
 export const finEnchere=l=>l.at+JOUR;
 export const finChoix=l=>l.at+2*JOUR;
 export const phase=(l,now)=>now<finEnchere(l)?'cours':l.s||now>=finChoix(l)?'fini':'choix';
-// La mise comprend le salaire de la 1re saison ; la 2e se paie en plus.
-export const total=(i,l)=>l.m+(l.s===S_MAX?salaire(i):0);
+// Le salaire n'est jamais compris dans la mise : le gagnant paie sa mise, plus un salaire par saison de contrat. Sans choix, une saison.
+export const salaires=(i,s)=>salaire(i)*((s||SAISON)-SAISON+1);
+export const total=(i,l)=>l.m+salaires(i,l.s);
 export const miseMin=(X,i)=>X.l[i]?X.l[i].m+PAS:salaire(i);
 export const disponible=(E,X,i)=>!E.r[i]&&!X?.l?.[i];
 
-// Place et argent d'une équipe, enchères comprises.
+// Place et argent d'une équipe, enchères comprises. max = ce qu'elle peut encore dépenser pour un coureur, mise et salaire ensemble.
 export function situation(E,X,t){
  const c=Object.values(E.r).filter(x=>x[0]===t).length,{n=0,s=0}=X?.e?.[t]||{},b=E.t[t]?.b??0;
  return{c,n,s,b,places:EFFECTIF_MAX-c-n,max:b-s-Math.max(0,E.g.min-c-n-1)*E.g.price};
 }
-export const miseMax=(E,X,t)=>Math.floor(situation(E,X,t).max/PAS)*PAS;
-function placer(E,X,t,m){
+export const miseMax=(E,X,t,i)=>Math.floor((situation(E,X,t).max-salaire(i))/PAS)*PAS;
+function placer(E,X,t,i,m){
  const S=situation(E,X,t);
  if(S.places<1)no(T`Effectif complet : ${S.c} coureurs sous contrat${S.n?T` et ${S.n} aux enchères`:''}, le maximum est de ${EFFECTIF_MAX}.`);
- if(m>S.max)no(T`Budget insuffisant : ta mise maximum est de ${eur(Math.max(0,miseMax(E,X,t)))}, en gardant ${eur(E.g.price)} par place à remplir jusqu’à ${E.g.min} coureurs.`);
+ if(m+salaire(i)>S.max)no(T`Budget insuffisant : ta mise maximum sur ce coureur est de ${eur(Math.max(0,miseMax(E,X,t,i)))}, en payant son salaire (${eur(salaire(i))}) et en gardant ${eur(E.g.price)} par place à remplir jusqu’à ${E.g.min} coureurs.`);
 }
 export function verifierMise(E,X,t,i,m,now){
  const l=X?.l[i];
@@ -39,7 +40,7 @@ export function verifierMise(E,X,t,i,m,now){
  if(l?.t===t)no(T`Tu es déjà en tête sur ce coureur.`);
  if(!Number.isInteger(m)||m%PAS)no(T`Les mises vont de ${eur(PAS)} en ${eur(PAS)}.`);
  if(m<miseMin(X,i))no(T`La mise minimum est de ${eur(miseMin(X,i))}.`);
- placer(E,X,t,m);
+ placer(E,X,t,i,m);
 }
 export function verifierDuree(E,X,t,i,s,now){
  const l=X?.l[i];
@@ -58,7 +59,7 @@ export function avecGagnes(E,X,now){
 }
 // Engagements à ajouter à avecGagnes : enchères en cours, et places des coureurs gagnés dont le contrat reste à choisir (déjà payés).
 export function engages(X,now){
- const e={};for(const [i,l] of Object.entries(X?.l||{})){const f=phase(l,now);if(f==='fini')continue;const x=e[l.t]??={n:0,s:0};x.n++;if(f==='cours')x.s+=l.m}
+ const e={};for(const [i,l] of Object.entries(X?.l||{})){const f=phase(l,now);if(f==='fini')continue;const x=e[l.t]??={n:0,s:0};x.n++;if(f==='cours')x.s+=total(i,l)}
  return e;
 }
 export const gagneNonVerse=(X,t,now)=>Object.entries(X?.l||{}).reduce((a,[i,l])=>l.t===t&&phase(l,now)!=='cours'?a+total(i,l):a,0);
@@ -73,7 +74,7 @@ export function solder(E,X,now,nouvelId){
   const s=l.s||SAISON,p=total(i,l),id=nouvelId();
   liberer(Y,i);if(N.r[i]||!N.t[l.t])continue;
   N.r[i]=[l.t,s];N.t[l.t].b=(N.t[l.t].b??0)-p;Y.g[i]={t:l.t,m:l.m,s,p,at:finEnchere(l)};
-  ls.push({id,l:{k:'enchere',r:i,f:'',t:l.t,fn:'Enchères',tn:N.t[l.t].n,fs:0,s,p,at:finEnchere(l),...(s===S_MAX?{e:salaire(i)}:{}),...(E.m[i]?{a:E.m[i]}:{})}});N.m[i]=id;
+  ls.push({id,l:{k:'enchere',r:i,f:'',t:l.t,fn:'Enchères',tn:N.t[l.t].n,fs:0,s,p,at:finEnchere(l),e:salaires(i,s),...(E.m[i]?{a:E.m[i]}:{})}});N.m[i]=id;
  }
  return{E:N,X:Y,ls};
 }
@@ -99,8 +100,8 @@ export function retirerMise(E,X,i,now){
  const l=X?.l[i];if(!l||phase(l,now)!=='cours')no(T`Cette enchère est terminée.`);
  const N=structuredClone(X),p={...l.p};delete p[l.t];liberer(N,i);const de=equipe(E,l.t);
  for(const [t,m] of Object.entries(p).sort((a,b)=>b[1]-a[1])){
-  try{placer(E,N,t,m)}catch{delete p[t];continue}
-  N.l[i]={t,m,at:now,p};engager(N,t,1,m);
+  try{placer(E,N,t,i,m)}catch{delete p[t];continue}
+  N.l[i]={t,m,at:now,p};engager(N,t,1,total(i,N.l[i]));
   return{E,X:N,texte:T`Mise de ${de} retirée : ${equipe(E,t)} reprend la tête sur ${nom(i)} à ${eur(m)}.`};
  }
  return{E,X:N,texte:T`Mise de ${de} retirée : ${nom(i)} est de nouveau disponible.`};
