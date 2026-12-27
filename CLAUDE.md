@@ -75,6 +75,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - L'onglet n'apparaît qu'aux admins avant la première ouverture. Un manager titulaire ne voit que ses inscriptions, les admins les voient toutes. Les limites de fatigue sont contrôlées par le site, pas par `firestore.rules`.
 - Export : les inscriptions remplacent toute la table `STA_roster_listraces` (une ligne par coureur, courses dans l'ordre du calendrier), seulement si le fichier a déjà été ouvert. Une course ajoutée à la main (`x-…`) est retrouvée par son nom exact dans `STA_race`, sinon elle est laissée de côté et signalée.
 - Avant de créer le .cdb, un rappel liste les courses de la saison absentes de la base choisie, même sans inscrit, et permet d'annuler (demande du propriétaire, 27 décembre 2026).
+- Affichage (demandé par le propriétaire) : noms des courses à l'horizontale, case rouge dès que la fatigue au départ dépasse le plafond de la course (23 et plus, 20 et plus pour la Vuelta), hachures pour les autres refus. Le nom d'une course ouvre sa fiche du calendrier, le « i » d'un coureur ses notes.
 - Les chevauchements préremplis sont ceux de la S15. Le propriétaire définit les autres dans Fatigue > Panneau admin (confirmé le 27 décembre 2026, avec le plafond au départ et le minimum de 0).
 
 ## Export vers Pro Cycling Manager
