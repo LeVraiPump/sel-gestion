@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {saison,parcours,obstacle,basculer,suivi,listes,cout,paire,valeur,reglerCourse,chevaucher} from '../js/regles-fatigue.js';
-import {VIDE,reprendre} from '../js/regles-calendrier.js';
+import {saison15} from './saison15.mjs';
 import {Refus} from '../js/regles.js';import {COUREURS} from '../js/donnees.js';
 const ids=COUREURS.map(r=>String(r[0])),refuse=(f,m)=>assert.throws(f,e=>e instanceof Refus&&m.test(e.message));
 // Extrait du calendrier de la saison 15, avec les noms remplacés.
@@ -44,5 +44,5 @@ test('réglages d’une course et chevauchements',()=>{
  F=chevaucher({},'139','133',false);assert.deepEqual(saison(MOIS,F).C.get('133').h,[]);assert.deepEqual(saison(MOIS,chevaucher(F,'404','403',true)).C.get('403').h,['404']);
 });
 test('calendrier de la saison 15 : mêmes coûts que le tableau du propriétaire',()=>{
- const X=saison(reprendre(VIDE),null);assert.deepEqual(X.M.map(m=>m.c.map(c=>c.p).join(' ')+' | '+m.r),['2 2 2 4 4 | 2','8 7 3 4 3 2 | 2','4 6 4 3 3 | 2','10 3 3 4 | 2','3 17 2 2 | 4','2 2 8 | 2','19 3 3 4 | 4','2 3 17 | 4','3 5 | 2','2 2 3 4 | 0']);
+ const X=saison(saison15(),null);assert.deepEqual(X.M.map(m=>m.c.map(c=>c.p).join(' ')+' | '+m.r),['2 2 2 4 4 | 2','8 7 3 4 3 2 | 2','4 6 4 3 3 | 2','10 3 3 4 | 2','3 17 2 2 | 4','2 2 8 | 2','19 3 3 4 | 4','2 3 17 | 4','3 5 | 2','2 2 3 4 | 0']);
 });
