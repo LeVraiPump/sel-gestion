@@ -12,6 +12,12 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - `sw.js` fait qu'un simple rechargement montre la dernière version, malgré les 10 minutes de cache de GitHub Pages. Rien à y changer lors d'une mise à jour, et pas de numéro de version à ajouter aux fichiers.
 - Des onglets ouverts gardent l'ancien code : ajouter des champs aux documents Firestore plutôt que changer le format de ceux qui existent.
 
+## Rapidité (demande du propriétaire, 27 décembre 2026)
+- Longue liste de coureurs : passer par `lots()` de `js/lots.js`, en donnant la hauteur exacte des lignes. Dans un test, lire ces listes avec `textContent` : `innerText` est vide pour les lignes hors de l'écran.
+- Un onglet caché n'est pas dessiné : commencer sa fonction de dessin par `if(cache('v…',dessiner))return;`, après ce qui doit rester à jour ailleurs (compteur ou visibilité de l'onglet).
+- `public/effectifs` et `public/encheres` sont gardés dans le navigateur (`garder`, dans `js/base.js`) et affichés avant la réponse de Firebase. Ne rien enregistrer tout seul à partir de cette copie (`direct` dans `js/app.js`).
+- Nouveau fichier dans `js/` : l'ajouter aux `modulepreload` d'`index.html`. `npm test` signale les oublis.
+
 ## Langues
 - Le site existe en français (par défaut) et en anglais. Tout nouveau texte s'écrit en français, avec ``T`…` `` dans le code, et reçoit sa traduction dans `js/en.js`. `npm test` signale les oublis.
 - Ce qui est enregistré dans Firebase reste en français (`fn`, `tn`, `u` des mouvements) : la traduction se fait à l'affichage.

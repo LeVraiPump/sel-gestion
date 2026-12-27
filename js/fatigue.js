@@ -1,5 +1,5 @@
 // Onglet Fatigue : chaque manager titulaire inscrit ses coureurs aux courses de la saison, selon leurs points de fatigue. Les admins voient et corrigent toutes les équipes.
-import {$,NOTES,esc,nom,parId,say,grille} from './commun.js';
+import {$,NOTES,esc,nom,parId,say,grille,cache} from './commun.js';
 import {T,DP,pl} from './langue.js';
 import {avecMaillot} from './maillots.js';
 import {boutonFiche} from './fiche-coureur.js';
@@ -39,7 +39,7 @@ const pts=n=>T`${n} point${pl(n)}`;
 const forts=i=>NOTES.map((n,k)=>[n[0],parId.get(i)[k+4]]).filter(([n])=>n!=='BAR'&&n!=='DES').sort((a,b)=>b[1]-a[1]).slice(0,2).map(([n,v])=>`${T(n)} ${v}`).join(' · ');
 function dessiner(){
  if(!E||F===undefined)return;
- const pret=S.C.size>0,t=equipe();$('n7').hidden=!(admin||F&&F.at);$('x-admin').hidden=!admin||!F&&F!==null;
+ const pret=S.C.size>0,t=equipe();$('n7').hidden=!(admin||F&&F.at);$('x-admin').hidden=!admin||!F&&F!==null;if(cache('v7',dessiner))return;
  $('x-etat').textContent=F===false?admin?T`Les nouvelles règles ne sont pas encore publiées dans Firebase.`:T`Le fichier fatigue n’est pas encore ouvert.`:!admin&&!F?.at?T`Le fichier fatigue n’est pas encore ouvert.`:!pret?T`Le calendrier de la saison n’est pas encore prêt.`
   :admin?F?.on?T`Ouvert aux managers.`:F?.at?T`Fermé aux managers. Tu peux encore tout modifier.`:T`Pas encore ouvert : seuls les admins voient cet onglet.`
   :!moi?T`Connecte-toi pour inscrire tes coureurs.`:!t?T`Seuls les managers titulaires remplissent le fichier. Demande à un admin de te nommer.`

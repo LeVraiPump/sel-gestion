@@ -6,7 +6,7 @@ const KEY='epingles-v1',vues=[];
 let ids=[];try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s))ids=[...new Set(s.map(String))].filter(i=>parId.has(i))}catch{}
 // Bouton placé avant le nom du coureur, dans toutes les listes.
 const etat=(b,i)=>{const on=ids.includes(i),t=on?T`Retirer de la comparaison`:T`Épingler pour comparer`;b.setAttribute('aria-pressed',on);b.title=t;b.setAttribute('aria-label',t+DP+nom(i))};
-export const epingle=i=>{const b=document.createElement('button');b.type='button';b.className='ep';b.dataset.e=i;etat(b,String(i));return b.outerHTML};
+export const epingle=i=>{const on=ids.includes(String(i)),t=on?T`Retirer de la comparaison`:T`Épingler pour comparer`;return`<button type="button" class="ep" data-e="${esc(i)}" aria-pressed="${on}" title="${t}" aria-label="${esc(t+DP+nom(i))}"></button>`};
 function changer(L){
  const touches=[...new Set([...ids,...L])].filter(i=>ids.includes(i)!==L.includes(i));ids=L;
  try{localStorage.setItem(KEY,JSON.stringify(ids))}catch{}

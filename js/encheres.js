@@ -1,16 +1,17 @@
 // Onglet Enchères : listes, mises et choix du contrat. Tout le monde peut regarder, un manager titulaire peut miser.
 import {COUREURS} from './donnees.js';
-import {$,NOTES,PROFILS,esc,plain,eur,nombre as f0,montant,nom,parId,lettre,teinte,pastille,grille,say} from './commun.js';
+import {$,NOTES,PROFILS,esc,plain,eur,nombre as f0,montant,nom,parId,lettre,teinte,pastille,grille,say,cache} from './commun.js';
 import {T,pl} from './langue.js';
 import {maillot,avecMaillot} from './maillots.js';
 import {boutonFiche} from './fiche-coureur.js';
+import {lots} from './lots.js';
 import {epingle,comparateur} from './epingles.js';
 import {suivis,marque,majMarque,auChangement} from './suivis.js';
 import {Refus,EFFECTIF_MAX,S_MAX,depuisPublic,equipe,fin} from './regles.js';
 import {JOUR,PAS,SAISON,salaire,phase,finEnchere,finChoix,total,miseMin,miseMax,situation,disponible,verifierMise,verifierDuree} from './regles-encheres.js';
 import * as base from './base.js';
 const cles=new Map(COUREURS.map(r=>[String(r[0]),plain(r[1])])),IDS=[...cles.keys()],KEY='encheres-v1';
-let recues=false,choisie=false,E=null,X=null,moi=null,admin=null,vue='cours',sorts={},r0=null,sure=false,lignes=new Map,ordre='',tete='',avant=null;
+let recues=false,direct=false,choisie=false,E=null,X=null,moi=null,admin=null,vue='cours',sorts={},r0=null,sure=false,lignes=new Map,ordre='',tete='',avant=null;
 const MINS=[['AVG',T`Moyenne générale`,2],...NOTES.map(([k,n],j)=>[k,n,j+4]),['FT',T`Focus Tour`,18],['FC',T`Focus classique`,19]];
 const now=base.horloge,t=()=>moi?.titulaire&&E?.t[moi.t]?moi.t:'';
 
@@ -41,21 +42,16 @@ function managers(){
 }
 const tri=()=>sorts[vue]??=VUES[vue].tri;
 
-// Après un tri, le haut de la liste s'affiche tout de suite et le reste juste après. Pour une simple mise, seule la ligne concernée bouge.
-let neuf=true,suite;
-function ranger(L){
- clearTimeout(suite);const tn=$('e-tn'),tb=$('e-tb'),poser=(P,k,l)=>{let c=P.firstElementChild;for(const x of l){const w=x[k];if(c===w){c=c.nextElementSibling;continue}if(c&&c.nextElementSibling===w){c.remove();c=w.nextElementSibling;continue}P.insertBefore(w,c)}while(c){const n=c.nextElementSibling;c.remove();c=n}};
- if(!neuf||L.length<60){poser(tn,'a',L);poser(tb,'b',L)}
- else{const d=L.slice(0,40),r=L.slice(40);tn.replaceChildren(...d.map(x=>x.a));tb.replaceChildren(...d.map(x=>x.b));suite=setTimeout(()=>{tn.append(...r.map(x=>x.a));tb.append(...r.map(x=>x.b));chronos()},60)}
- neuf=false;
-}
+const COLN=lots($('e-tn'),44),COLB=lots($('e-tb'),44),ranger=L=>{COLN.poser(L.map(x=>x.a));COLB.poser(L.map(x=>x.b))};
 // Changement demandé par la personne : liste refaite, et remontée au début si elle était plus bas.
-function refaire(){r0=null;neuf=true;ordre='';draw();if($('e-g').getBoundingClientRect().top<0)$('e-g').scrollIntoView()}
+function refaire(){r0=null;ordre='';draw();if($('e-g').getBoundingClientRect().top<0)$('e-g').scrollIntoView()}
 // Rendu : une ligne n'est réécrite que si son contenu a changé, et n'est déplacée que si l'ordre a changé.
 function draw(){
  // Tant que rien n'est en cours, l'onglet s'ouvre sur les coureurs disponibles.
- if(!choisie&&E&&recues){choisie=true;if(!VUES.cours.ids().length)vue='libres'}
+ if(!choisie&&E&&recues){choisie=direct;vue=VUES.cours.ids().length?'cours':'libres'}
  const pret=!!E,V=VUES[vue],C=V.C;$('e-corps').hidden=!pret;if(!pret)return;
+ // Le nombre d'enchères à regarder s'affiche sur l'onglet, même fermé.
+ if(cache('v3',draw)){entete();aChoisir();return}
  const S=tri(),q=plain($('e-q').value).split(/\s+/).filter(Boolean),pr=PROFILS[$('e-profil').value],K=NOTES.map(n=>n[0]),px=$('e-px').value,mg=$('e-mg').value,mins=MINS.filter(m=>$('e-m'+m[0]).value!=='').map(m=>[m[2],+$('e-m'+m[0]).value]),nf=mins.length+(px!==''?1:0)+(mg?1:0);
  managers();
  for(const e of $('e-mins').querySelectorAll('input,select'))e.classList.toggle('on',e.value!=='');$('e-dett').textContent=T`Filtres`+(nf?` (${nf})`:'');
@@ -63,7 +59,7 @@ function draw(){
  const passe=i=>parId.has(i)&&q.every(w=>cles.get(i).includes(w))&&(!mg||managerDe(i)===mg)&&(px===''||salaire(i)<=+px)&&mins.every(([k,v])=>parId.get(i)[k]>=v)&&(!pr||Object.entries(pr).every(([k,v])=>parId.get(i)[K.indexOf(k)+4]>=v)),filtre=nf||pr||q.length,ids=V.ids().filter(passe)
   .sort((a,b)=>{for(const[k,d]of S){const x=val(a,k),y=val(b,k),z=typeof x==='string'?x.localeCompare(y,'fr'):x-y;if(z)return z*d}return parId.get(b)[2]-parId.get(a)[2]||nom(a).localeCompare(nom(b),'fr')});
  const h=C.map(([k,n,,,,l,])=>{const on=S[0][0]===k;return`<th class="${on?'on':''}" aria-sort="${on?(S[0][1]>0?'ascending':'descending'):'none'}"><button data-c="${k}" title="${l||n}">${n}${on?(S[0][1]>0?' ↑':' ↓'):''}</button></th>`}),H=vue+h.join('');
- if(tete!==H){tete=H;$('e-hn').innerHTML=h[0];$('e-hd').innerHTML=h.slice(1).join('');const w=C.slice(1).reduce((a,c)=>a+c[4],0);for(const g of $('e-g').querySelectorAll('colgroup')){g.innerHTML=C.slice(1).map(c=>`<col style="width:${c[4]}px">`).join('');g.parentNode.style.minWidth=w+'px'}}
+ if(tete!==H){tete=H;$('e-hn').innerHTML=h[0];$('e-hd').innerHTML=h.slice(1).join('');const w=C.slice(1).reduce((a,c)=>a+c[4],0),cols=C.slice(1).map(c=>`<col style="width:${c[4]}px">`).join('');$('e-ht').querySelector('colgroup').innerHTML=cols;$('e-ht').style.minWidth=w+'px';COLB.colonnes(cols,w)}
  for(const i of ids){
   const html=C.slice(1).map(c=>c[3](i)).join('');let L=lignes.get(i);
   if(!L){const a=document.createElement('tr'),b=document.createElement('tr'),n=esc(nom(i));a.dataset.r=b.dataset.r=i;a.innerHTML=`<td>${epingle(i)}${marque(i)}<button title="${n}">${n}</button>${boutonFiche(i)}</td>`;b.setAttribute('aria-label',nom(i));lignes.set(i,L={a,b,h:''})}
@@ -158,13 +154,13 @@ function prevenir(Y){
  const k=t();if(!k||!avant)return;const L=Object.entries(avant).filter(([i,x])=>x.t===k&&Y?.l[i]&&Y.l[i].t!==k);
  if(L.length)say(L.length>1?T`Tu n’es plus en tête sur ${L.length} coureurs.`:T`${equipe(E,Y.l[L[0][0]].t)} passe devant toi sur ${nom(L[0][0])} : ${eur(Y.l[L[0][0]].m)}.`);
 }
-export function donnees(P,Y,ok){recues=ok;E=P?depuisPublic(P):null;if(E)prevenir(Y);X=Y;avant=Y?.l;draw()}
+export function donnees(P,Y,ok,d){recues=ok;direct=d;E=P?depuisPublic(P):null;if(E)prevenir(Y);X=Y;avant=Y?.l;draw()}
 export function compte(c){moi=c;draw()}
 export function droits(f){admin=f;draw()}
 export const actuel=()=>r0;
 $('e-vues').innerHTML=Object.keys(VUES).map(v=>`<button data-v="${v}"></button>`).join('');
 $('e-profil').insertAdjacentHTML('beforeend',Object.keys(PROFILS).map(p=>`<option value="${p}">${T(p)}</option>`).join(''));
-for(const z of['e-vues','e-vide'])$(z).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const garder=z==='e-vide';vue=b.dataset.v;r0=null;if(!garder)$('e-q').value='';$('e-bs').scrollLeft=0;refaire()});
+for(const z of['e-vues','e-vide'])$(z).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const garder=z==='e-vide';vue=b.dataset.v;choisie=true;r0=null;if(!garder)$('e-q').value='';$('e-bs').scrollLeft=0;refaire()});
 $('e-mins').innerHTML=`<label><span id="e-mgt">Manager</span><select id="e-mg"><option value="">${T`Tous`}</option></select></label><label>${T`Salaire maximum`}<input id="e-px" type="number" inputmode="numeric" min="0" step="500"></label>`+MINS.map(([k,n,c])=>c>17?`<label>${n}<select id="e-m${k}"><option value="">${T`Toutes`}</option><option value="5">A</option>${[4,3,2,1].map(v=>`<option value="${v}">${T`${lettre(v)} ou mieux`}</option>`).join('')}</select></label>`:`<label>${T(k)} · ${n}<input id="e-m${k}" type="number" inputmode="numeric" min="50" max="90" placeholder="${T`min.`}"></label>`).join('');
 $('e-mins').addEventListener('input',refaire);
 $('e-raz').addEventListener('click',()=>{for(const e of $('v3').querySelectorAll('.mins input,.mins select,#e-q,#e-profil'))e.value='';refaire()});

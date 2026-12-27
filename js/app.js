@@ -1,4 +1,4 @@
-import {$,say} from './commun.js';
+import {$,say,reveler} from './commun.js';
 import {T} from './langue.js';
 import {situer} from './coureurs.js';
 import {situerFiches} from './fiche-coureur.js';
@@ -17,28 +17,29 @@ function vue(){
  const h=VUES[location.hash]?location.hash:'#encheres';for(const [k,[v,n]] of Object.entries(VUES)){$(v).hidden=k!==h;$(n).toggleAttribute('aria-current',k===h)}$('toast').hidden=true;
  // Un seul bloc de connexion, affiché dans l'onglet qui en a besoin.
  if(h==='#encheres')$('e-acces').append($('acces'));else if(h==='#fatigue')$('x-acces').append($('acces'));else $('v1').prepend($('acces'));
- for(const d of document.querySelectorAll('dialog[open]'))d.close();apres();
+ for(const d of document.querySelectorAll('dialog[open]'))d.close();reveler();apres();
 }
 addEventListener('hashchange',vue);vue();
 if(!base.pret){$('v2msg').textContent=T`Les effectifs seront bientôt en ligne.`;$('a-attente').textContent=T`L’espace admin sera bientôt en ligne.`;$('e-etat').textContent=T`Les enchères seront bientôt en ligne.`;$('k-etat').textContent=T`Le calendrier sera bientôt en ligne.`;$('r-etat').textContent=$('u-etat').textContent=T`Les résultats seront bientôt en ligne.`}
 else{
  const lent=setTimeout(()=>{$('v2msg').textContent=$('e-etat').textContent=T`Les données tardent à arriver. Vérifie ta connexion.`},10000);
- let P=null,X=null,recues=false,admin=false,minuteur,verse=0;
+ // direct = données arrivées de Firebase, et non la copie gardée dans le navigateur : [effectifs, enchères].
+ let P=null,X=null,recues=false,direct=[false,false],admin=false,minuteur,verse=0;
  // Document public enregistré avant l'ajout des budgets : le premier admin connecté le complète.
- const completer=()=>{if(admin&&P&&!P.b)base.agir(E=>({E})).catch(()=>{})};
+ const completer=()=>{if(admin&&direct[0]&&P&&!P.b)base.agir(E=>({E})).catch(()=>{})};
  // Verse dans les effectifs les enchères terminées. En cas d'échec, nouvel essai au plus tôt une minute après.
- const verser=()=>{if(!admin||!aSolder(X,base.horloge())||Date.now()<verse)return;verse=Date.now()+60000;base.agir(E=>({E})).then(()=>{verse=0},()=>{})};
+ const verser=()=>{if(!admin||!direct[1]||!aSolder(X,base.horloge())||Date.now()<verse)return;verse=Date.now()+60000;base.agir(E=>({E})).then(()=>{verse=0},()=>{})};
  const accueil=Promise.all([import('./acces.js'),import('./suivi.js'),import('./encheres.js'),import('./encheres-admin.js'),import('./managers.js'),import('./resultats.js'),import('./uci.js'),import('./calendrier.js'),import('./fatigue.js')]);
  const montrer=async()=>{
   const n=base.horloge(),E=P&&depuisPublic(P);const V=E&&avecGagnes(E,X,n);situerFiches(V);effectifs(E&&X?vuePublique(V):P);situer(V,X);if(E)nommerCintres(E);
-  const [,suivi,ench,panneau,managers,resultats,uci,,fatigue]=await accueil;managers.etat(E);fatigue.etat(V);resultats.etat(V);uci.etat(V);ench.donnees(P,X,recues);panneau.etat(E,X);suivi.encheres(X);verser();
+  const [,suivi,ench,panneau,managers,resultats,uci,,fatigue]=await accueil;managers.etat(E);fatigue.etat(V);resultats.etat(V);uci.etat(V);ench.donnees(P,X,recues,direct[1]);panneau.etat(E,X);suivi.encheres(X);verser();
   // Rien n'arrive du serveur quand un délai se termine : l'écran se met à jour tout seul à l'heure dite.
   clearTimeout(minuteur);const d=echeance(X,n)-base.horloge();minuteur=setTimeout(montrer,Math.min(Math.max(d+50,250),36e5));
  };
  base.regler().then(()=>{if(X)montrer()});
- base.suivrePublic(p=>{clearTimeout(lent);P=p;montrer();completer();if(!p)$('v2msg').textContent=$('e-etat').textContent=T`Les effectifs seront bientôt en ligne.`},()=>{clearTimeout(lent);$('v2msg').textContent=T`Les effectifs ne sont pas accessibles pour le moment. Recharge la page.`});
+ base.suivrePublic((p,d)=>{if(d)clearTimeout(lent);direct[0]=d;P=p;montrer();completer();if(!p)$('v2msg').textContent=$('e-etat').textContent=T`Les effectifs seront bientôt en ligne.`},()=>{clearTimeout(lent);$('v2msg').textContent=T`Les effectifs ne sont pas accessibles pour le moment. Recharge la page.`});
  // Refusé tant que les nouvelles règles ne sont pas publiées dans Firebase : le site marche alors comme avant les enchères.
- base.suivreEncheres(x=>{X=x;recues=true;montrer()},()=>{recues=true;montrer()});
+ base.suivreEncheres((x,d)=>{X=x;recues=true;direct[1]=d;montrer()},()=>{X=null;recues=true;direct[1]=true;montrer()});
  const [{afficherAcces},suivi,ench,panneau,managers,resultats,uci,calendrier,fatigue]=await accueil;
  fatigue.demarrer();
  // Illisibles tant que les nouvelles règles ne sont pas publiées dans Firebase : le reste du site continue.
