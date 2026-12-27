@@ -5,14 +5,15 @@ import {T,anglais} from './langue.js';
 import {Refus,S_MAX,vuePublique,effectifsParEquipe} from './regles.js';
 import {solder,aSolder,lancer,sansEncheres,verifierMise,verifierDuree,salaire} from './regles-encheres.js';
 import {poser,oter,remplacer,resumer,SAISON_UCI} from './regles-uci.js';
+import {VIDE} from './regles-calendrier.js';
 import {COUREURS} from './donnees.js';
 export const pret=!!config;
-let db,auth,ETAT,PUBLIC,MVT,ENCH,SAL,UCI;
+let db,auth,ETAT,PUBLIC,MVT,ENCH,SAL,UCI,CAL;
 if(pret){
  const app=fb.initializeApp(config);db=fb.getFirestore(app);auth=fb.getAuth(app);auth.languageCode=anglais?'en':'fr';
  if(emulateurs){fb.connectFirestoreEmulator(db,'127.0.0.1',emulateurs.firestore);fb.connectAuthEmulator(auth,'http://127.0.0.1:'+emulateurs.auth,{disableWarnings:true})}
  ETAT=fb.doc(db,'prive/etat');PUBLIC=fb.doc(db,'public/effectifs');MVT=fb.collection(db,'mouvements');
- ENCH=fb.doc(db,'public/encheres');SAL=fb.doc(db,'prive/salaires');UCI=fb.doc(db,'public/uci');
+ ENCH=fb.doc(db,'public/encheres');SAL=fb.doc(db,'prive/salaires');UCI=fb.doc(db,'public/uci');CAL=fb.doc(db,'public/calendrier');
 }
 const lire=(ref,ok,ko)=>fb.onSnapshot(ref,s=>{if(s.exists()||!s.metadata.fromCache)ok(s.data()??null)},ko);
 export const suivrePublic=(ok,ko)=>lire(PUBLIC,ok,ko);
@@ -96,6 +97,14 @@ export const enregistrerResultats=(L,E)=>changerCourses(L.map(b=>({id:b.course,f
 export const corrigerResultat=(id,etape,q,avant,apres)=>changerCourses([{id,f:C=>remplacer(C,etape,q,avant,apres)}]);
 // etape absente : toute la course.
 export const retirerResultat=(id,etape)=>changerCourses([{id,f:C=>etape?oter(C,etape):null}]);
+
+// Calendrier : un seul document. fn(calendrier) → calendrier, rejouée sur la dernière version enregistrée. Renvoie {avant, apres}.
+export const suivreCalendrier=(ok,ko)=>lire(CAL,ok,ko);
+export const changerCalendrier=fn=>fb.runTransaction(db,async tx=>{const avant=(await tx.get(CAL)).data()??VIDE,apres={...fn(avant),v:avant.v+1};tx.set(CAL,apres);return{avant,apres}});
+// Captures des étapes : une image par document, lue seulement quand on l'ouvre. Une image ne change jamais : une nouvelle capture a un nouvel identifiant,
+// et l'ancienne reste dans la base pour que son retrait puisse être annulé.
+export const lireProfil=async i=>(await fb.getDoc(fb.doc(db,'profils',i))).data()?.u||'';
+export const deposerProfil=(i,u)=>fb.setDoc(fb.doc(db,'profils',i),{u});
 
 // Comptes : chacun s'inscrit à sa première connexion, un admin le nomme ensuite manager titulaire d'une équipe.
 export function suivreCompte(mail,cb){
