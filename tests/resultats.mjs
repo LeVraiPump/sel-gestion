@@ -19,7 +19,7 @@ const txt=(p,s)=>p.locator(s).innerText({timeout:1000}).then(t=>t.replace(/\s/g,
 try{
 const chef=await page();await chef.goto(U+'#suivi');await chef.fill('#a-mail','chef@x.fr');await chef.fill('#a-mdp','motdepasse1');await chef.click('#a-creer');await chef.waitForSelector('#a-verifier:visible');
 await fetch((await(await fetch(AU+`emulator/v1/projects/${P}/oobCodes`,own)).json()).oobCodes.at(-1).oobLink);await chef.click('#a-verifie');await chef.waitForSelector('#depart:visible');await chef.setInputFiles('#fichier',{name:'d.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(depart))});await chef.waitForSelector('#bord:visible');
-const v=await page({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await v.goto(U+'#resultats');await attend('aucune course',()=>txt(v,'#r-etat'),/Aucune course jouée/);ok('visiteur : pas d’ajout',!await v.isVisible('#r-admin'));
+const v=await page({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await v.goto(U+'#resultats');await attend('aucune course',()=>txt(v,'#r-etat'),/Aucune course jouée/);await v.click('#n5');await attend('avant la première course : le cycle',()=>txt(v,'#u-cy'),/SpaceX Cycling Team/);await v.click('#n4');ok('visiteur : pas d’ajout',!await v.isVisible('#r-admin'));
 // Deux exports d'un coup : étape 1 puis dernière étape
 await chef.click('#n4');await chef.click('#r-admin>summary');
 await chef.setInputFiles('#r-fichiers',[xls('La Vuelta',21,21,[S[1],S[0],S[2]],S.slice(0,20)),xls('La Vuelta',1,21,S.slice(0,20).reverse(),S.slice(0,20)),{name:'faux.xls',mimeType:'application/vnd.ms-excel',buffer:Buffer.from('PK')}]);
@@ -27,6 +27,7 @@ await attend('fichier refusé, expliqué',()=>txt(chef,'#r-lu'),/faux\.xls n’e
 await chef.click('#r-tout');await attend('visible en direct',()=>txt(v,'#r-liste'),/CWT GT ?La Vuelta.*Terminée · 21 étapes/);
 await v.click('#r-liste button');await attend('général affiché',()=>txt(v,'#r-course tbody >> nth=0'),new RegExp(nom(S[0])+'.*150'));ok('visiteur : pas de retrait',await v.locator('[data-suppr]').count()===0);await v.screenshot({path:SORTIE+'/course-tel.png'});
 await v.click('#n5');await attend('classement : points de l’étape, du général et des annexes',()=>txt(v,'#u-eq tr >> nth=0'),/^1 Pump.*€.*× 1,0/);
+await v.click('[data-v=cycle]');await attend('cycle : saison en cours et équipes parties',()=>txt(v,'#u-cycle'),/S15 S16 Total.*1 Pump.*T-Mobile Team 266 – 266/);ok('cycle : pas de débordement',await v.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 await v.click('[data-v=coureurs]');await attend('points et victoires du premier',()=>txt(v,'#u-co tr >> nth=0'),new RegExp(nom(S[0])+'.*358.*1.*–'));
 await v.click('#u-co button >> nth=0');await attend('détail',()=>txt(v,'.det'),/2e · Étape 21.*16 pts.*1er · Général.*150 pts/);await v.fill('#u-q',nom(S[1]));ok('recherche',await v.locator('#u-co tr:not(.det)').count()===1);await v.click('[data-v=champions]');await attend('champion d’Europe',()=>txt(v,'#u-europe'),/1 victoire/);
 ok('pas de débordement sur téléphone',await v.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

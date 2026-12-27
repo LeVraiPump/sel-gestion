@@ -68,6 +68,24 @@ export const classerCoureurs=C=>ranger(Object.entries(C).map(([i,x])=>({i,...x})
 export const coefficient=rang=>(9+rang)/10;
 export const classerEquipes=(E,Q)=>ranger(Object.entries(E.t).map(([t,{n}])=>({t,n,pts:0,v:0,prime:0,c:{},p:[],...Q[t]})).sort((a,b)=>b.pts-a.pts||a.n.localeCompare(b.n,'fr')),x=>x.pts).map(x=>({...x,k:coefficient(x.rang),gain:Math.round(x.prime*(9+x.rang)/10)}));
 
+// Saisons terminées du cycle : équipe du site ('' si elle a quitté la ligue), nom de l'équipe cette saison-là, points, victoires, primes avant multiplicateur.
+// S15 : classement final envoyé par le propriétaire le 27 décembre 2026. Équipes reliées aux managers par les exports du jeu : un successeur garde les points de l'équipe reprise.
+export const CYCLE=[15,16,17],TERMINEES={15:[
+ ['j14','SpaceX Cycling Team',3629,36,1170600],['j02','Orgullo Paisa',2397,13,830800],['j03','US Postal',2251,14,879800],['j13','Le Chocolat du Cyclisme',2194,7,901400],
+ ['j08','Santander',1980,22,708200],['j07','NBC Network',1729,6,734300],['j09','FDJ-Suez',1650,17,653100],['j11','Mercatone Uno - Bianchi',1629,14,648800],
+ ['j01','XDS Astana',1614,7,560200],['j04','Decathlon CMA CGM Team',1347,3,615800],['j12','Ben & Jerry\'s - Dan\'s Chocolates',1160,6,494800],['j10','Mitchelton - Scott',956,7,458600],
+ ['j06','Caisse d\'Épargne',952,2,460200],['j05','Team Bianchi',717,5,343600],['','T-Mobile Team',266,3,139400],['','La Pulga Ciclismo',238,0,109900]
+]};
+// Classement du cycle : saisons terminées + saison en cours. s = {saison: {rang, n, pts, v, prime, k, gain}}. Les équipes parties sont à la fin, sans rang.
+export function classerCycle(E,Q){
+ const par={},parties={},total=(t,n,s)=>({t,n,s,pts:Object.values(s).reduce((a,x)=>a+x.pts,0),v:Object.values(s).reduce((a,x)=>a+x.v,0)});
+ for(const x of classerEquipes(E,Q))par[x.t]={n:x.n,s:{[SAISON_UCI]:x}};
+ for(const [s,L] of Object.entries(TERMINEES))ranger(L.map(([t,n,pts,v,prime])=>({t,n,pts,v,prime})),x=>x.pts).forEach(x=>{
+  const k=coefficient(x.rang),y={...x,k,gain:Math.round(x.prime*(9+x.rang)/10)};(par[x.t]||(parties[x.n]??={n:x.n,s:{}})).s[s]=y});
+ const ordre=(a,b)=>b.pts-a.pts||b.v-a.v||a.n.localeCompare(b.n,'fr');
+ return[...ranger(Object.entries(par).map(([t,x])=>total(t,x.n,x.s)).sort(ordre),x=>x.pts),...Object.values(parties).map(x=>({...total('',x.n,x.s),rang:0})).sort(ordre)];
+}
+
 const PAR=new Map(Object.entries(PAYS).flatMap(([p,[,l]])=>l.map(i=>[String(i),p]))),CODES=Object.keys(PAYS);
 export const paysDe=i=>PAR.get(String(i))||'';
 export const rangPays=p=>CODES.indexOf(p);

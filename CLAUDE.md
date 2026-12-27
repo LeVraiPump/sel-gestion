@@ -47,6 +47,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 ## Résultats et classement UCI (codés dans `js/regles-uci.js`)
 - Barème (`BAREME`) : celui envoyé par le propriétaire le 27 décembre 2026, qui l'emporte sur celui de sa présentation « La Réforme ». Tous les points se cumulent. Général, points et montagne ne comptent qu'à la dernière étape.
 - Classement par équipes = somme des points des coureurs, comptés pour l'équipe du jour de la course.
+- Classement du cycle = points des saisons terminées (`TERMINEES`, écrits dans le code) + saison en cours. À la fin d'une saison, y recopier son classement final avant de changer `SAISON_UCI`. Le successeur d'un manager garde les points de l'équipe reprise. T-Mobile et La Pulga, parties, restent affichées sans rang.
 - Victoires : étapes, classiques et classements généraux. Jamais les classements annexes ni les chronos par équipes. « Victoires hors classements généraux » désigne le champion de chaque pays et le champion d'Europe (premier Européen). À égalité : points UCI.
 - Primes d'une course à étapes : une seule par équipe, la plus grosse. Bonus par étape gagnée (3 au plus), sauf si la prime gardée est celle des étapes. Primes d'une classique : une par coureur classé.
 - Primes notées, jamais versées toutes seules : elles vont aux budgets en fin de saison, multipliées par 1 + 0,1 × (rang UCI − 1).

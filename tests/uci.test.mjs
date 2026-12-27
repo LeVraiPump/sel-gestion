@@ -63,3 +63,11 @@ test('capture : place des lignes, onglet actif, classements refusés',()=>{
  const lu=(actifs)=>lireMots(haut,T,G,x=>actifs.includes(x.t+x.y0),'c.png'),r=lu([]);assert.deepEqual([r.nom,r.etape,r.type],['Tour de Slovaquie',2,'e']);assert.deepEqual(r.r.e.map(x=>x.n),['Skujins Toms','','Aerts Toon']);
  assert.equal(lu(['Général51','Points131']).type,'p');assert.throws(()=>lu(['Points131']),/étape seule/);assert.throws(()=>lu(['Équipe131']),/ne rapporte pas/);
 });
+test('classement du cycle : S15 + saison en cours, équipes parties sans rang',()=>{
+ const S=u.TERMINEES[15];assert.equal(S.length,16);assert.equal(new Set(S.map(x=>x[0]).filter(Boolean)).size,14);
+ const F={...E,t:Object.fromEntries(S.filter(x=>x[0]).map(x=>[x[0],{n:x[1]}]))},R=u.classerCycle(F,{});
+ assert.deepEqual(R.map(x=>x.pts),S.map(x=>x[2]));assert.deepEqual(R.slice(-3).map(x=>x.rang),[14,0,0]);
+ // Montants « primes × coef. » du classement final de la S15.
+ assert.deepEqual(R.map(x=>x.s[15].gain),[1170600,913880,1055760,1171820,991480,1101450,1044960,1102960,1008360,1170020,989600,963060,1012440,790280,334560,274750]);
+ const Q={j02:{pts:1300,v:2,prime:0,c:{},p:[]}},N=u.classerCycle({...F,t:{...F.t,neuf:{n:'Neuf'}}},Q);assert.deepEqual([N[0].t,N[0].pts,N[0].v],['j02',3697,15]);assert.deepEqual([N[14].t,N[14].pts,N[14].rang],['neuf',0,15]);
+});

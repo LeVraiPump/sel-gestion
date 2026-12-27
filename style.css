@@ -134,3 +134,5 @@ dialog{border:0;border-radius:0;padding:18px;width:min(460px,calc(100vw - 24px))
 .brou:not([open])>summary::before{content:"+"}.clt .det td{font-weight:500}.clt .det h4{font-weight:800}
 .clt td.r{white-space:nowrap}.det div>span:last-child{flex:none}
 @media(max-width:720px){.clt td,.clt th{padding-inline:3px}.clt .det div{gap:8px}#u-equipes .clt{font-size:13px}.clt th.vh{width:74px}.clt th.v{width:52px}.clt th.vh button{font-size:11px;line-height:1.2}#u-coureurs td .drap{margin-right:5px}}
+#u-cycle .partie{color:var(--mut)}#u-cycle .partie button{font-weight:500;color:inherit}#u-cycle .det p{margin:4px 0 0}
+@media(max-width:720px){#u-cycle .pc{display:none}#u-cycle td button .maillot{margin-right:4px}}
