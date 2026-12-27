@@ -1,9 +1,9 @@
 // Règles du classement UCI, sans affichage ni base de données : barème, points, victoires, primes, titres de champion.
 // Course enregistrée (resultats/{course}) :
 //  n nom, k catégorie, nb nombre d'étapes, at dernière modification, t {coureur: équipe pendant la course},
-//  e {étape: {ti départ > arrivée, x chrono par équipes, at, r {classement: {i: [coureurs dans l'ordre], v: [temps ou points]}}}}.
+//  e {étape: {ti départ > arrivée, x chrono par équipes, at, r {classement: {i: [coureurs dans l'ordre], v: [temps ou points]}}, o {classement: r avant toute correction}}}.
 //  Classements : e étape (ou classique), g général, p points, m montagne. Un coureur absent de la base est écrit « ?Nom ».
-// Résumé (public/uci) : s saison, c {course: {n, k, nb, at, e {étape: {i: [5 premiers], x}}, f {g, p, m: premiers du dernier jour}, t}}.
+// Résumé (public/uci) : s saison, c {course: {n, k, nb, at, e {étape: {i: [5 premiers], x, y: [5 premières équipes d'un chrono par équipes]}}, f {g, p, m: premiers du dernier jour}, t}}.
 // Points, victoires et primes ne sont jamais enregistrés : tout est recalculé à partir des résultats, donc corriger ou retirer une course suffit.
 import {parId,plain} from './commun.js';
 import {T} from './langue.js';
@@ -39,7 +39,7 @@ export function primes(c){
  if(!c.f?.g)return[];
  const w={},M={},voir=(e,x)=>{if(e&&x.m>(M[e]?.m||0))M[e]={t:e,n:0,b:0,...x}};
  for(const q of['g','p','m'])(c.f[q]||[]).forEach((i,r)=>voir(t[i],{i,q,r,m:q==='g'?primeG(P,r):primeA(P,r)}));
- for(const e of Object.values(c.e))if(!e.x&&t[e.i[0]])w[t[e.i[0]]]=(w[t[e.i[0]]]||0)+1;
+ for(const e of Object.values(c.e)){const g=e.x?e.y?.[0]:t[e.i[0]];if(g)w[g]=(w[g]||0)+1}
  for(const [e,x] of Object.entries(w)){const n=Math.min(3,x);voir(e,{i:'',q:'e',r:0,n,m:P.e[n-1]});if(M[e].q!=='e'){M[e].n=n;M[e].b=n*P.b;M[e].m+=M[e].b}}
  return Object.values(M).sort((a,b)=>b.m-a.m);
 }
@@ -54,12 +54,40 @@ export function calculer(U){
    const x=cou(i),t=c.t?.[i]||'';x.pts+=l.pts;if(l.v){x.v++;if(l.q==='e')x.vh++}if(t)x.t=t;x.l.push({c:id,...l});
    if(t){const y=eq(t);y.pts+=l.pts;y.c[i]=(y.c[i]||0)+l.pts;if(l.v)y.v++}
   };
-  // Chrono par équipes : ni points d'étape ni victoire individuelle.
-  for(const [n,e] of Object.entries(c.e||{}))if(!e.x)e.i.forEach((i,r)=>{const pts=pointsDe(c.k,'e',r);if(pts)ajouter(i,{q:'e',n:+n,r,pts,v:!r})});
+  // Chrono par équipes : les points et la victoire vont à l'équipe, rien aux coureurs. Ils sont rangés sous le coureur « ».
+  for(const [n,e] of Object.entries(c.e||{}))if(e.x)(e.y||[]).forEach((t,r)=>{const y=eq(t),pts=pointsDe(c.k,'e',r);y.pts+=pts;y.c['']=(y.c['']||0)+pts;if(!r)y.v++});else e.i.forEach((i,r)=>{const pts=pointsDe(c.k,'e',r);if(pts)ajouter(i,{q:'e',n:+n,r,pts,v:!r})});
   for(const q of['g','p','m'])(c.f?.[q]||[]).forEach((i,r)=>{const pts=pointsDe(c.k,q,r);if(pts)ajouter(i,{q,r,pts,v:q==='g'&&!r})});
   for(const p of primes(c)){const y=eq(p.t);y.prime+=p.m;y.p.push({c:id,...p})}
  }
  return{C,Q};
+}
+// Temps d'un classement en secondes : le premier est complet, les autres sont des écarts, « s.t. » = même temps que le précédent. null si un temps est illisible.
+const MEME=/^[sm]\.?\s?t\.?$/i;
+const lireDuree=s=>{const m=String(s).trim().match(/^(?:\+\s*)?(?:(\d+)h\s*)?(?:(\d{1,2})')?(\d{1,2})"?$/);return m?(m[1]||0)*3600+(m[2]||0)*60+ +m[3]:null};
+export function secondes(v){
+ const S=[];for(const [k,x] of v.entries()){const m=MEME.test(x),d=m?0:lireDuree(x);if(d===null||m&&!k)return null;S.push(m?S[k-1]:k?S[0]+d:d)}return S;
+}
+const deux=n=>String(n).padStart(2,'0');
+export const duree=s=>(s>=3600?Math.floor(s/3600)+'h'+deux(Math.floor(s/60)%60)+"'":s>=60?Math.floor(s/60)+"'":'')+(s>=60?deux(s%60):s)+'"',ecart=s=>'+ '+duree(s);
+const ecrireTemps=S=>S.map((s,k)=>!k?duree(s):s===S[k-1]?'s.t.':ecart(s-S[0]));
+export const tempsAffiche=v=>{if(MEME.test(v))return T`m.t.`;const d=lireDuree(v);return d===null?v:/^\s*\+/.test(v)?ecart(d):duree(d)};
+// Correction d'un classement r = {i, v} par un admin : le coureur de la place « de » passe à la place « a », ou sort si a est absent. Les places partent de 0.
+// Le coureur déplacé prend le temps de celui qu'il suit (ou du premier, s'il prend sa place) ; les points des classements annexes ne changent pas.
+export function corriger(r,q,de,a){
+ const i=[...r.i],v=i.map((_,k)=>r.v?.[k]||''),S=q==='e'||q==='g'?secondes(v):null,L=S||v,[c]=i.splice(de,1),[t]=L.splice(de,1);
+ if(a!==undefined){a=Math.max(0,Math.min(i.length,a));i.splice(a,0,c);L.splice(a,0,S?a?L[a-1]:Math.min(t,L[0]??t):t)}
+ return{i,v:S?ecrireTemps(L):L};
+}
+// Chrono par équipes : chaque équipe a le temps de son premier coureur. Un coureur sans équipe connue est ignoré.
+export function equipesChrono(r,t){
+ const vus=new Set,S=secondes(r.v||[]),L=[];r.i.forEach((i,k)=>{const x=t[i];if(x&&!vus.has(x)){vus.add(x);L.push({t:x,i,s:S?.[k],v:r.v?.[k]||''})}});
+ const V=S?ecrireTemps(L.map(x=>x.s)):L.map(x=>x.v);return L.map(({t,i},k)=>({t,i,v:V[k]}));
+}
+// Remplace un classement déjà enregistré. avant = celui que l'admin avait sous les yeux ; apres absent = revenir à celui d'origine.
+export function remplacer(C,etape,q,avant,apres){
+ const e=C?.e?.[etape],r=e?.r?.[q];if(!r||r.i.join()!==avant.i.join())no(T`Ce classement a changé entre-temps. Recommence ta correction.`);
+ const {[q]:origine,...reste}=e.o||{};if(!apres&&!origine)no(T`Ce classement n’a pas été corrigé.`);if(apres&&!apres.i.length)no(T`Il faut garder au moins un coureur.`);
+ return{...C,e:{...C.e,[etape]:{...e,r:{...e.r,[q]:apres||origine},o:apres?{...e.o,[q]:origine||r}:reste}}};
 }
 // Rang avec ex æquo : 1, 2, 2, 4.
 export const ranger=(L,f)=>{L.forEach((x,k)=>{x.rang=k&&f(L[k-1])===f(x)?L[k-1].rang:k+1});return L};
@@ -114,10 +142,10 @@ export function deviner(s){
  const L=ECRITS.map(([i,n])=>({i,d:Math.min(...bouts.map(b=>distance(b,n)/Math.max(b.length,n.length)))})).sort((a,b)=>a.d-b.d);
  return L[0].d>.34?{i:null,sur:false}:{i:L[0].i,sur:L[0].d<=.25&&L[1].d-L[0].d>=.12};
 }
-const lettres=s=>mots(s).join('');
+const lettres=s=>mots(s).join(''),sansPseudo=s=>String(s||'').replace(/\(.*$/,'');
 // Équipe du site à partir du nom écrit dans le jeu, réglé dans Suivi. À l'écran, le pseudo du joueur suit entre parenthèses.
 export function trouverEquipe(E,s,flou){
- const x=lettres(String(s||'').replace(/\(.*$/,''));if(!x)return'';
+ const x=lettres(sansPseudo(s));if(!x)return'';
  const L=Object.keys(E.t).map(t=>({t,n:lettres(reglage(E,t).nom)})).filter(y=>y.n),e=L.find(y=>y.n===x);if(e||!flou)return e?.t||'';
  const p=L.map(y=>({t:y.t,d:distance(x,y.n)/Math.max(x.length,y.n.length)})).sort((a,b)=>a.d-b.d)[0];return p?.d<=.25?p.t:'';
 }
@@ -154,7 +182,7 @@ export const fiche=(id,U)=>{const c=U?.c?.[id],b=COURSES.find(x=>String(x[0])===
 // Une classique n'a qu'un classement, rangé dans « e ». Les cinq premiers dans la même équipe : sans doute un chrono par équipes.
 export function ajuster(b){
  if(classique(b.k)){b.nb=1;b.etape=1;b.x=false;const l=b.r.e||b.r.g;b.r=l?{e:l}:{}}
- else if(!b.capture&&b.x===false&&b.r.e?.length>5&&b.r.e[0].q&&b.r.e.slice(0,5).every(x=>x.q===b.r.e[0].q))b.x=true;
+ else if(b.x===false&&b.r.e?.length>5&&lettres(sansPseudo(b.r.e[0].q))&&b.r.e.slice(0,5).every(x=>lettres(sansPseudo(x.q))===lettres(sansPseudo(b.r.e[0].q))))b.x=true;
  return b;
 }
 // Classements qui rapportent des points ce jour-là.
@@ -174,7 +202,9 @@ export function verifier(b,E,U){
  }
  const doutes=U1.flatMap(q=>(b.r[q]||[]).slice(0,places(b.k,q))).filter(x=>x.doute).length;if(doutes)info.push(doutes>1?T`${doutes} noms lus avec un doute : vérifie-les.`:T`1 nom lu avec un doute : vérifie-le.`);
  for(const q of U1)if(!qs.includes(q)&&!U?.c?.[b.course]?.e?.[b.etape]?.q?.includes(q))info.push(T`Il manque le classement : ${TITRES[q]}.`);
- const t=equipesDe(b,E),ici=Object.entries(t).filter(([i,x])=>x&&E.r[i]&&E.r[i][0]!==x).length,sans=new Set(U1.flatMap(q=>(b.r[q]||[]).slice(0,places(b.k,q))).filter(x=>x.i&&!t[x.i]).map(x=>x.i)).size;
+ const t=equipesDe(b,E);
+ if(b.x&&b.r.e){const n=equipesChrono({i:b.r.e.map(x=>x.i||'?')},t).length,m=places(b.k,'e');if(n<m)info.push(T`Chrono par équipes : ${n} équipes trouvées, il en faut ${m} pour tous les points. L’export du jeu contient tous les coureurs.`)}
+ const ici=Object.entries(t).filter(([i,x])=>x&&E.r[i]&&E.r[i][0]!==x).length,sans=new Set(U1.flatMap(q=>(b.r[q]||[]).slice(0,places(b.k,q))).filter(x=>x.i&&!t[x.i]).map(x=>x.i)).size;
  if(ici)info.push(ici>1?T`${ici} coureurs courent ici pour une autre équipe que celle du site. L’équipe du résultat est gardée.`:T`1 coureur court ici pour une autre équipe que celle du site. L’équipe du résultat est gardée.`);
  if(sans)info.push(sans>1?T`${sans} coureurs classés sans équipe connue : leurs points ne comptent pour aucune équipe.`:T`1 coureur classé sans équipe connue : ses points ne comptent pour aucune équipe.`);
  const deja=U?.c?.[b.course]?.e?.[b.etape]?.q;if(deja&&qs.some(q=>deja.includes(q)))info.push(classique(b.k)?T`Cette course a déjà un résultat : il sera remplacé.`:T`Cette étape a déjà un résultat : il sera remplacé.`);
@@ -195,13 +225,13 @@ export function poser(C,b,E,now){
   if(b.capture){const k=L.findIndex((x,j)=>j>=places(b.k,q)&&(!x.i||x.doute));if(k>=0)L=L.slice(0,k)}
   if(L.length)r[q]={i:L.map(x=>x.i||'?'+x.n.slice(0,60)),v:L.map(x=>x.v||'')};
  }
- return{n:b.n.trim(),k:b.k,nb:b.nb,at:now,t:{...C?.t,...Object.fromEntries(Object.entries(equipesDe(b,E)).filter(([,x])=>x))},e:{...C?.e,[b.etape]:{ti:b.ti||e?.ti||'',x:b.r.e?b.x:!!e?.x,at:now,r:{...e?.r,...r}}}};
+ return{n:b.n.trim(),k:b.k,nb:b.nb,at:now,t:{...C?.t,...Object.fromEntries(Object.entries(equipesDe(b,E)).filter(([,x])=>x))},e:{...C?.e,[b.etape]:{ti:b.ti||e?.ti||'',x:b.r.e?b.x:!!e?.x,at:now,r:{...e?.r,...r},o:Object.fromEntries(Object.entries(e?.o||{}).filter(([q])=>!r[q]))}}};
 }
 // q garde la liste des classements présents : la page sait ce qui manque sans lire tout le détail.
 export function resumer(C){
  const e={},f={},haut=(q,r)=>r[q].i.slice(0,places(C.k,q)),t={};
  for(const [n,x] of Object.entries(C.e)){
-  e[n]={i:x.r.e?haut('e',x.r):[],x:!!x.x,q:Object.keys(x.r).sort()};
+  e[n]={i:x.r.e&&!x.x?haut('e',x.r):[],x:!!x.x,q:Object.keys(x.r).sort(),...(x.x&&x.r.e?{y:equipesChrono(x.r.e,C.t).slice(0,places(C.k,'e')).map(y=>y.t)}:{})};
   if(+n===C.nb&&!classique(C.k))for(const q of['g','p','m'])if(x.r[q])f[q]=haut(q,x.r);
  }
  for(const i of[...Object.values(e).flatMap(x=>x.i),...Object.values(f).flat()])if(C.t[i])t[i]=C.t[i];

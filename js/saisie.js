@@ -4,8 +4,9 @@ import {COUREURS} from './donnees.js';
 import {COURSES} from './courses.js';
 import {T,DP,pl} from './langue.js';
 import {Refus} from './regles.js';
-import {BAREME,TITRES,classique,places,trouver,lireExport,brouillon,fiche,ajuster,utiles,verifier,idAutre} from './regles-uci.js';
+import {BAREME,TITRES,classique,places,trouver,lireExport,brouillon,fiche,ajuster,utiles,verifier,idAutre,equipesChrono,equipesDe,tempsAffiche} from './regles-uci.js';
 import {faire} from './actions.js';
+import {avecMaillot} from './maillots.js';
 import * as base from './base.js';
 let E=null,U=null,B=[],num=0,lecture=Promise.resolve();
 export function etat(e,u){E=e;U=u;dessiner()}
@@ -48,14 +49,16 @@ function champs(b,q){
  if(!d)return`<div class="cl vide"><h4>${TITRES[q]}</h4><button data-plus="${q}">${T`Remplir à la main`}</button></div>`;
  return`<div class="cl"><h4>${classique(b.k)?T`Classement`:TITRES[q]}${l.length>n?`<small>${T`${l.length} classés`}</small>`:''}</h4><ol>${Array.from({length:n},(_,r)=>{const x=l[r]||{};return`<li><input list="r-noms" data-q="${q}" data-r="${r}" data-k="${b.id}${q}${r}" class="${x.n&&!x.i?'faux':x.doute?'doute':''}" value="${esc(x.i?nom(x.i):x.n||'')}" aria-label="${T`${TITRES[q]}, place ${r+1}`}" autocomplete="off" spellcheck="false"></li>`}).join('')}</ol></div>`;
 }
+// Classement des équipes tiré des coureurs, à vérifier avant l'enregistrement.
+const chrono=b=>`<div class="cl"><h4>${T`Équipes`}</h4><ol>${equipesChrono({i:b.r.e.map(x=>x.i||'?'),v:b.r.e.map(x=>x.v||'')},equipesDe(b,E)).slice(0,places(b.k,'e')).map(x=>`<li><span>${avecMaillot(x.t,E.t[x.t]?.n||'')}</span><small>${esc(tempsAffiche(x.v))}</small></li>`).join('')}</ol></div>`;
 function carte(b){
  const {err,info}=verifier(b,E,U),cl=classique(b.k),neuve=b.libre||b.course&&!fiche(b.course,U).n,U1=utiles(b),reste=['e','g','p','m'].filter(q=>b.r[q]?.length&&!U1.includes(q));
  // Un export sans souci reste replié : on ne voit que son résumé.
  const o=b.ouvert??(b.capture||b.main||err.length>0),v=b.r[cl||b.etape!==b.nb||!b.r.g?'e':'g']?.[0];
  return`<details class="brou ${err.length?'faute':''}" data-b="${b.id}" ${o?'open':''}><summary><span><b>${esc(b.n||T`Nouvelle course`)}</b>${cl||!b.course?'':' · '+T`Étape ${b.etape||'?'} sur ${b.nb}`}${v?.i&&!b.x?`<small>${T`Vainqueur`}${DP}${esc(nom(v.i))}</small>`:''}</span></summary>
 <div class="top"><label>${T`Course`}<select data-f="course" data-k="${b.id}course">${choixCourse(b)}</select></label>${neuve?`<label>${T`Nom de la course`}<input data-f="n" data-k="${b.id}n" value="${esc(b.n)}" maxlength="60"></label><label>${T`Catégorie`}<select data-f="k" data-k="${b.id}k">${Object.entries(BAREME).map(([k,x])=>`<option value="${k}" ${b.k===k?'selected':''}>${classique(k)?T`Classique ${x.n}`:T`Course à étapes ${x.n}`}</option>`).join('')}</select></label>`:''}${cl?'':`<label>${T`Étape`}<input data-f="etape" data-k="${b.id}etape" type="number" min="1" max="${b.nb}" value="${b.etape||''}"></label><label>${T`Nombre d’étapes`}<input data-f="nb" data-k="${b.id}nb" type="number" min="1" max="30" value="${b.nb}"></label>`}</div>
-${cl?'':`<label class="chk"><input type="checkbox" data-f="x" data-k="${b.id}x" ${b.x?'checked':''}><span>${T`Chrono par équipes`}<small>${T`ni points UCI, ni victoire, ni prime pour cette étape`}</small></span></label>`}
-<div class="cls">${U1.map(q=>champs(b,q)).join('')}</div>${reste.length?`<p class="note">${T`Aussi enregistré pour l’affichage : ${reste.map(q=>TITRES[q]).join(', ')}.`}</p>`:''}
+${cl?'':`<label class="chk"><input type="checkbox" data-f="x" data-k="${b.id}x" ${b.x?'checked':''}><span>${T`Chrono par équipes`}<small>${T`les points, la victoire et la prime vont à l’équipe, pas aux coureurs`}</small></span></label>`}
+<div class="cls">${U1.map(q=>champs(b,q)).join('')}${b.x&&b.r.e?chrono(b):''}</div>${reste.length?`<p class="note">${T`Aussi enregistré pour l’affichage : ${reste.map(q=>TITRES[q]).join(', ')}.`}</p>`:''}
 ${err.length?`<ul class="err">${err.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${info.length?`<ul class="info">${info.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
 <div class="row"><button class="go" data-ok data-k="${b.id}ok" ${err.length?'disabled':''}>${T`Enregistrer`}</button><button data-non>${T`Ne pas garder`}</button></div></details>`;
 }

@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import * as u from '../js/regles-uci.js';import {lireMots} from '../js/regles-capture.js';import {COURSES} from '../js/courses.js';import {COUREURS} from '../js/donnees.js';import {PAYS} from '../js/pays.js';import {Refus} from '../js/regles.js';
+import * as u from '../js/regles-uci.js';import {lireMots,remettreTemps} from '../js/regles-capture.js';import {COURSES} from '../js/courses.js';import {COUREURS} from '../js/donnees.js';import {PAYS} from '../js/pays.js';import {Refus} from '../js/regles.js';
 const L=COUREURS.map(r=>String(r[0])),nom=i=>COUREURS.find(r=>String(r[0])===i)[1],E={t:{a:{n:'A',pcm:{id:1,nom:'FDJ - Suez',tag:'fdj'}},b:{n:'B',pcm:{id:2,nom:'NBC Network',tag:'nbc'}},c:{n:'C'}},r:Object.fromEntries(L.slice(0,60).map((i,k)=>[i,['abc'[k%3],2]])),g:{min:20,price:8000},m:{}};
 const [A1,B1,C1,A2,B2,C2,A3]=L,l=(...x)=>x.map(i=>({i,n:nom(i),q:'',v:''}));
 const course=(k,nb,jours)=>{let C=null;for(const [n,r,x] of jours)C=u.poser(C,{course:'x',n:'X',k,nb,etape:n,ti:'',x:!!x,r},E,n);return u.resumer(C)},calc=(...c)=>u.calculer({c:Object.fromEntries(c.map((x,i)=>[i,x]))}),prime=c=>Object.fromEntries(u.primes(c).map(p=>[p.t,p.m]));
@@ -70,4 +70,28 @@ test('classement du cycle : S15 + saison en cours, équipes parties sans rang',(
  // Montants « primes × coef. » du classement final de la S15.
  assert.deepEqual(R.map(x=>x.s[15].gain),[1170600,913880,1055760,1171820,991480,1101450,1044960,1102960,1008360,1170020,989600,963060,1012440,790280,334560,274750]);
  const Q={j02:{pts:1300,v:2,prime:0,c:{},p:[]}},N=u.classerCycle({...F,t:{...F.t,neuf:{n:'Neuf'}}},Q);assert.deepEqual([N[0].t,N[0].pts,N[0].v],['j02',3697,15]);assert.deepEqual([N[14].t,N[14].pts,N[14].rang],['neuf',0,15]);
+});
+test('temps d’une capture : apostrophe perdue ou lue comme un 1',()=>{
+ assert.deepEqual(remettreTemps([["1h07'22\""],['+ 18"'],["+ 2'39\""],['+ 2149"'],['+ 2158"'],['+ 312"'],['+ 3"18"'],['+ 4154"','+ 454"'],['+ 457"']]),["1h07'22\"",'+ 18"',"+ 2'39\"","+ 2'49\"","+ 2'58\"","+ 3'12\"","+ 3'18\"","+ 4'54\"","+ 4'57\""]);
+ assert.deepEqual(remettreTemps([["4h18'18\""],['m.t.'],['+ 10"'],['s.t'],['zz']]),["4h18'18\"",'s.t.','+ 10"','s.t.','']);assert.deepEqual(remettreTemps([["8'02\""],["+ 12'04\""],["+ 1h02'03\""]]),["8'02\"","+ 12'04\"","+ 1h02'03\""]);
+});
+test('capture d’une course d’un jour : nom juste au-dessus des onglets',()=>{
+ const m=(t,x,y,w=60)=>({t,x0:x,y0:y-8,x1:x+w,y1:y+8}),G={x:153,q:443,y:145,u:1,bord:731,droite:828},r=lireMots([m('Chrono',77,48,65),m('des',150,48,30),m('Nations',190,48,80),m('Temps',105,96,46),m('Équipe',265,96),m('NOM',153,145,35),m('ÉQUIPE',443,145,52)],[m('Tarling',204,176),m('Joshua',270,176)],G,()=>false,'c.png');
+ const b=u.brouillon(r,null);assert.deepEqual([r.nom,b.course,b.k,b.etape],['Chrono des Nations','191','CA',1]);
+});
+const chrono=(L,v)=>L.map((i,k)=>({i,n:nom(i),q:'',v:v[k]}));
+test('chrono par équipes : temps du premier coureur, points, victoire et prime à l’équipe',()=>{
+ const c=course('GT',2,[[1,{e:chrono([B1,A1,B2,C1,A2],["30'00",'+ 5','s.t.','+ 1\'10','+ 1\'20'])},1],[2,{e:l(C1),g:l(C1)}]]),{C,Q}=calc(c);
+ assert.deepEqual(c.e[1].y,['b','a','c']);assert.deepEqual([Q.b.pts,Q.b.v,Q.a.pts,Q.a.v],[32,1,16,0]);assert.equal(Q.c.pts,10+32+150);assert.equal(C[B1],undefined);assert.equal(Q.b.c[''],32);assert.equal(prime(c).b,21000);
+ assert.deepEqual(u.equipesChrono({i:[B1,A1,B2,C1],v:["30'00",'+ 5','s.t.',"+ 1'10"]},{[B1]:'b',[A1]:'a',[B2]:'b',[C1]:'c'}).map(x=>[x.t,x.v]),[['b',"30'00\""],['a','+ 5"'],['c',"+ 1'10\""]]);
+});
+test('corriger un classement : retirer, déplacer, revenir à l’origine',()=>{
+ const r={i:[A1,B1,C1,A2],v:["1h00'00",'+ 10','s.t.',"+ 1'00"]};
+ assert.deepEqual(u.corriger(r,'e',0),{i:[B1,C1,A2],v:["1h00'10\"",'s.t.','+ 50"']});
+ assert.deepEqual(u.corriger(r,'e',3,0),{i:[A2,A1,B1,C1],v:["1h00'00\"",'s.t.','+ 10"','s.t.']});
+ assert.deepEqual(u.corriger(r,'g',0,3),{i:[B1,C1,A2,A1],v:["1h00'10\"",'s.t.','+ 50"','s.t.']});
+ assert.deepEqual(u.corriger({i:[A1,B1],v:['50','40']},'p',0,1),{i:[B1,A1],v:['40','50']});assert.deepEqual(u.corriger({i:[A1,B1],v:['zz','+ 4']},'e',0),{i:[B1],v:['+ 4']});
+ const b={course:'1',n:'X',k:'CA',nb:1,etape:1,ti:'',x:false,r:{e:l(A1,B1,C1)}},C=u.poser(null,b,E,1),av=C.e[1].r.e,D=u.remplacer(C,1,'e',av,u.corriger(av,'e',0));
+ assert.equal(calc(u.resumer(C)).Q.a.pts,60);const Q=calc(u.resumer(D)).Q;assert.equal(Q.a,undefined);assert.deepEqual([Q.b.pts,Q.b.v,Q.b.prime],[60,1,40000]);
+ assert.throws(()=>u.remplacer(D,1,'e',av,av),Refus);const F=u.remplacer(D,1,'e',D.e[1].r.e,u.corriger(D.e[1].r.e,'e',0));assert.deepEqual(u.remplacer(F,1,'e',F.e[1].r.e).e[1].r.e,av);assert.deepEqual(u.poser(D,b,E,2).e[1].o,{});
 });

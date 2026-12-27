@@ -1,6 +1,6 @@
 // Version d'essai : remplace le SDK Firebase par une base gardée dans le navigateur, avec les seules fonctions utilisées par js/base.js.
 // Les règles de firestore.rules n'y sont pas appliquées : seuls les contrôles du site jouent (elles sont testées par test:securite).
-const CLE='sel-essai-v2',MOI='sel-essai-moi',vrai=Date.now.bind(Date),{depart,comptes,docs={}}=globalThis.ESSAI;
+const CLE='sel-essai-v3',MOI='sel-essai-moi',vrai=Date.now.bind(Date),{depart,comptes,docs={}}=globalThis.ESSAI;
 const vide=()=>({z:0,docs:{'admins/toi@essai':{role:'owner'},'prive/etat':{...depart,m:{},c:compter(depart)},'public/effectifs':publier(depart),...structuredClone(docs),...Object.fromEntries(comptes.map(c=>['comptes/'+c.mail,{n:c.n,at:1,...(c.t?{titulaire:true,t:c.t}:{})}]))}});
 const compter=E=>{const c=Object.fromEntries(Object.keys(E.t).map(i=>[i,0]));for(const [t] of Object.values(E.r))c[t]++;return c};
 const publier=E=>({r:E.r,t:Object.fromEntries(Object.entries(E.t).map(([i,t])=>[i,t.n])),b:Object.fromEntries(Object.entries(E.t).map(([i,t])=>[i,t.b])),min:E.g.min,prix:E.g.price,c:compter(E)});

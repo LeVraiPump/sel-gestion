@@ -4,7 +4,7 @@ import {config,emulateurs} from './config.js';
 import {T,anglais} from './langue.js';
 import {Refus,S_MAX,vuePublique,effectifsParEquipe} from './regles.js';
 import {solder,aSolder,lancer,sansEncheres,verifierMise,verifierDuree,salaire} from './regles-encheres.js';
-import {poser,oter,resumer,SAISON_UCI} from './regles-uci.js';
+import {poser,oter,remplacer,resumer,SAISON_UCI} from './regles-uci.js';
 import {COUREURS} from './donnees.js';
 export const pret=!!config;
 let db,auth,ETAT,PUBLIC,MVT,ENCH,SAL,UCI;
@@ -93,6 +93,7 @@ const changerCourses=L=>fb.runTransaction(db,async tx=>{
  tx.set(UCI,{s:SAISON_UCI,c});
 });
 export const enregistrerResultats=(L,E)=>changerCourses(L.map(b=>({id:b.course,f:C=>poser(C,b,E,horloge())})));
+export const corrigerResultat=(id,etape,q,avant,apres)=>changerCourses([{id,f:C=>remplacer(C,etape,q,avant,apres)}]);
 // etape absente : toute la course.
 export const retirerResultat=(id,etape)=>changerCourses([{id,f:C=>etape?oter(C,etape):null}]);
 

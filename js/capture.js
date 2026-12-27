@@ -10,8 +10,7 @@ const moteur=()=>pret??=(async()=>{
  const {default:Tesseract}=await import('../vendor/ocr/tesseract.esm.min.js');
  // langue = dossier de fra.traineddata.gz.
  const w=await Tesseract.createWorker('fra',1,{workerPath:FICHIERS.ouvrier,corePath:FICHIERS.moteur,langPath:FICHIERS.langue,workerBlobURL:!globalThis.OCR_FICHIERS,cacheMethod:'none'});
- // 11 = mots épars, dans n'importe quel ordre : leur position suffit.
- await w.setParameters({tessedit_pageseg_mode:'11'});return w;
+ return w;
 })().catch(e=>{pret=null;throw e});
 // Écart avec la couleur du fond, la plus fréquente de chaque ligne : le texte ressort en noir sur blanc, qu'il soit rose, vert ou sur la ligne surlignée.
 function preparer(ctx,W,H){
@@ -45,15 +44,19 @@ function tableau(brut,W,H,G){
 export async function lireCapture(f){
  let img;try{img=await createImageBitmap(f)}catch{throw new Refus(T`${f.name} n’est pas une image lisible.`)}
  const W=img.width,H=img.height,c=new OffscreenCanvas(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
- const brut=x.getImageData(0,0,W,H).data,z=Math.min(3,Math.max(1,3100/W));
- const lire=async()=>{
-  const g=new OffscreenCanvas(Math.round(W*z),Math.round(H*z)),y=g.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(c,0,0,g.width,g.height);
-  let r;try{const w=await moteur();r=await w.recognize(await g.convertToBlob(),{},{blocks:true,text:false})}catch(e){console.error(e);throw new Refus(T`La lecture des captures n’a pas démarré. Recharge la page, ou saisis le résultat à la main.`)}
-  return(r.data.blocks||[]).flatMap(b=>b.paragraphs).flatMap(p=>p.lines).flatMap(l=>l.words).map(w=>({t:w.text,x0:w.bbox.x0/z,y0:w.bbox.y0/z,x1:w.bbox.x1/z,y1:w.bbox.y1/z}));
+ const brut=x.getImageData(0,0,W,H).data;
+ // Toute l'image, ou une seule colonne : début, largeur, agrandissement.
+ // 11 = mots épars, dans n'importe quel ordre : leur position suffit.
+ const lire=async(d=0,L=W,z=Math.min(3,Math.max(1,3100/W)),mode='11',signes='')=>{
+  const g=new OffscreenCanvas(Math.round(L*z),Math.round(H*z)),y=g.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(c,d,0,L,H,0,0,g.width,g.height);
+  let r;try{const w=await moteur();await w.setParameters({tessedit_pageseg_mode:mode,tessedit_char_whitelist:signes});r=await w.recognize(await g.convertToBlob(),{},{blocks:true,text:false})}catch(e){console.error(e);throw new Refus(T`La lecture des captures n’a pas démarré. Recharge la page, ou saisis le résultat à la main.`)}
+  return(r.data.blocks||[]).flatMap(b=>b.paragraphs).flatMap(p=>p.lines).flatMap(l=>l.words).map(w=>({t:w.text,x0:d+w.bbox.x0/z,y0:w.bbox.y0/z,x1:d+w.bbox.x1/z,y1:w.bbox.y1/z}));
  };
  preparer(x,W,H);const haut=await lire(),G=reperer(haut,f.name);
  x.putImageData(tableau(brut,W,H,G),0,0);const table=await lire();
+ // Les temps sont relus deux fois, seuls et agrandis : l'apostrophe des minutes se perd facilement.
+ const d=Math.max(0,Math.round(G.bord-10*G.u)),L=Math.min(W-d,Math.round(G.droite-G.bord+20*G.u)),temps=[];for(const [z,mode] of[[4,'6'],[5,'11']])temps.push(await lire(d,L,Math.min(8,z/G.u),mode,'0123456789h\'"+.mst '));
  // Onglet actif : la plupart des points juste au-dessus et au-dessous du mot sont jaunes.
  const dore=m=>{let n=0,t=0;const h=m.y1-m.y0;for(const yy of[m.y0-h*.3,m.y1+h*.3])for(let k=0;k<=10;k++){const p=(Math.round(yy)*W+Math.round(m.x0+(m.x1-m.x0)*k/10))*4;t++;if(brut[p]>150&&brut[p+1]>100&&brut[p+1]<200&&brut[p+2]<90)n++}return n>t/2};
- return lireMots(haut,table,G,dore,f.name);
+ return lireMots(haut,table,G,dore,f.name,temps);
 }
