@@ -24,8 +24,8 @@ document.addEventListener('click',e=>{
 },true);
 // Ajoute la liste au-dessus d'une grille, avec les mêmes colonnes et son propre tri.
 // colonnes() : [{k:clé, n:titre, t:titre complet, l:largeur, v:valeur de tri ou null, h:cellule, d:sens du premier tri}], le nom en premier.
-// ligne(i) : la ligne du coureur dans la grille ; suite() : appelé après chaque dessin.
-export function comparateur({avant,grille,colonnes,ligne,suite}){
+// plus(i) : autre bouton placé après l'épingle ; ligne(i) : la ligne du coureur dans la grille ; suite() : appelé après chaque dessin.
+export function comparateur({avant,grille,colonnes,ligne,suite,plus=()=>''}){
  const D=document.createElement('section');D.className='cmp';D.hidden=true;
  D.innerHTML=`<div class="row"><h2>${T`Comparer les coureurs`}</h2><button type="button" class="vider">${T`Tout retirer`}</button></div><div class="grid"><div class="head"><div class="nm"><table><thead><tr></tr></thead></table></div><div class="win"><table><colgroup></colgroup><thead><tr></tr></thead></table></div></div><div class="body"><div class="nm"><table><tbody></tbody></table></div><div class="scroll"><table><colgroup></colgroup><tbody></tbody></table></div></div></div>`;
  const aller=document.createElement('button');aller.type='button';aller.className='aller';aller.hidden=true;avant.before(D,aller);
@@ -42,7 +42,7 @@ export function comparateur({avant,grille,colonnes,ligne,suite}){
   }
   // Une valeur absente (coureur sans contrat, sans enchère…) passe toujours en dernier.
   const L=[...ids].sort((a,b)=>{for(const[k,d]of S){const c=C.find(c=>c.k===k),x=c.v(a),y=c.v(b);if(x==null||y==null){if((x==null)!==(y==null))return x==null?1:-1;continue}const z=typeof x==='string'?x.localeCompare(y,'fr'):x-y;if(z)return z*d}return parId.get(b)[2]-parId.get(a)[2]||nom(a).localeCompare(nom(b),'fr')});
-  const A=L.map(i=>`<tr><td>${epingle(i)}<span title="${esc(nom(i))}">${C[0].h?.(i)??esc(nom(i))}</span></td></tr>`).join(''),B=L.map(i=>`<tr aria-label="${esc(nom(i))}">${C.slice(1).map(c=>c.h(i)).join('')}</tr>`).join('');
+  const A=L.map(i=>`<tr><td>${epingle(i)}${plus(i)}<span title="${esc(nom(i))}">${C[0].h?.(i)??esc(nom(i))}</span></td></tr>`).join(''),B=L.map(i=>`<tr aria-label="${esc(nom(i))}">${C.slice(1).map(c=>c.h(i)).join('')}</tr>`).join('');
   if(vu!==A+B){vu=A+B;tn.innerHTML=A;tb.innerHTML=B;suite?.()}
  }
  q('.head').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.c;if(!k)return;const on=e.target.closest('th').classList.contains('on'),d=on?-tri.find(s=>s[0]===k)[1]:C.find(c=>c.k===k).d||-1;tri=[[k,d],...tri.filter(s=>s[0]!==k)].slice(0,4);dessiner();q(`.head [data-c="${k}"]`).focus({preventScroll:true})});

@@ -85,6 +85,9 @@ export function suivreCompte(mail,cb){
  const ref=fb.doc(db,'comptes',mail),u=auth.currentUser;
  return lire(ref,d=>{if(!d)fb.setDoc(ref,{n:(u.displayName||mail.split('@')[0]).slice(0,60),at:Date.now()}).catch(()=>{});cb(d)},()=>cb(null));
 }
+// Coureurs suivis d'une personne, qu'elle seule peut lire : {coureur: true}.
+export const suivreMarques=(mail,ok,ko)=>lire(fb.doc(db,'suivis',mail),ok,ko);
+export const marquer=(mail,m)=>fb.setDoc(fb.doc(db,'suivis',mail),Object.fromEntries(Object.entries(m).map(([i,on])=>[i,on||fb.deleteField()])),{merge:true});
 export const suivreComptes=(ok,ko)=>fb.onSnapshot(fb.collection(db,'comptes'),s=>ok(s.docs.map(d=>({mail:d.id,...d.data()}))),ko);
 export const nommer=(mail,t)=>fb.setDoc(fb.doc(db,'comptes',mail),t?{titulaire:true,t}:{titulaire:false,t:fb.deleteField()},{merge:true});
 

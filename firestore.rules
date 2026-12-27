@@ -36,6 +36,12 @@ service cloud.firestore {
       allow create: if admin();
     }
 
+    // Coureurs suivis aux enchères : chacun ne voit et ne change que sa liste, même les admins.
+    match /suivis/{mail} {
+      allow get: if connecte() && mail == moi();
+      allow create, update: if connecte() && mail == moi() && request.resource.data.size() <= 1000;
+    }
+
     // Enchères. Un manager titulaire mise pour son équipe ou choisit la durée d'un contrat gagné, dans les limites
     // de son budget et de son effectif. Mêmes règles que js/regles-encheres.js : modifier les deux ensemble.
     // d = dernière action {r coureur, t équipe, h heure}. Les admins ne la changent jamais : chaque mise passe donc par ces contrôles.

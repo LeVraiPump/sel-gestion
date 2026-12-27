@@ -5,6 +5,7 @@ import {effectifs,auClic} from './effectifs.js';
 import {nommerCintres} from './maillots.js';
 import {avecGagnes,echeance,aSolder} from './regles-encheres.js';
 import {depuisPublic,vuePublique} from './regles.js';
+import {relier} from './suivis.js';
 import * as base from './base.js';
 const VUES={'#coureurs':['v0','n0'],'#effectifs':['v2','n2'],'#encheres':['v3','n3'],'#suivi':['v1','n1']};
 let apres=()=>{};
@@ -41,7 +42,7 @@ else{
   const cle=JSON.stringify(s);if(cle===avant)return;avant=cle;
   $('a-attente').hidden=true;afficherAcces(s);const ok=admin=s.etat==='admin';say('');completer();verser();
   if(ok)suivi.ouvrir(s);else suivi.fermer();panneau.activer(ok);managers.activer(ok);
-  const m=ok||s.etat==='refuse'?s.mail:'';if(m!==mail){mail=m;compte?.();compte=null;ench.compte(m?{}:null);if(m)compte=base.suivreCompte(m,c=>{ench.compte(c||{})})}
+  const m=ok||s.etat==='refuse'?s.mail:'';if(m!==mail){mail=m;relier(m);compte?.();compte=null;ench.compte(m?{}:null);if(m)compte=base.suivreCompte(m,c=>{ench.compte(c||{})})}
   auClic(ok?r=>{location.hash='suivi';vue();suivi.viser(r)}:null);
  },()=>say(T`La connexion aux données partagées est coupée. Recharge la page.`,1));
 }
