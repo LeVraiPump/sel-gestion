@@ -9,6 +9,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - `main` est mise en ligne automatiquement par GitHub Pages : tester avant de pousser.
 - GitHub Pages sert les fichiers tels quels. Seul `vendor/firebase.js` est généré.
 - Changer `firestore.rules` ici ne suffit pas : le propriétaire doit recopier les règles dans la console Firebase. Le lui dire.
+- `sw.js` fait qu'un simple rechargement montre la dernière version, malgré les 10 minutes de cache de GitHub Pages. Rien à y changer lors d'une mise à jour, et pas de numéro de version à ajouter aux fichiers.
 - Des onglets ouverts gardent l'ancien code : ajouter des champs aux documents Firestore plutôt que changer le format de ceux qui existent.
 
 ## Langues
