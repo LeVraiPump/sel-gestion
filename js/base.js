@@ -106,6 +106,13 @@ export const changerCalendrier=fn=>fb.runTransaction(db,async tx=>{const avant=(
 export const lireProfil=async i=>(await fb.getDoc(fb.doc(db,'profils',i))).data()?.u||'';
 export const deposerProfil=(i,u)=>fb.setDoc(fb.doc(db,'profils',i),{u});
 
+// Fichier fatigue : public/fatigue garde les réglages et l'ouverture, inscriptions/{équipe} les courses de chaque coureur : {coureur: [courses]}.
+export const suivreFatigue=(ok,ko)=>lire(fb.doc(db,'public/fatigue'),ok,ko);
+export const changerFatigue=fn=>fb.runTransaction(db,async tx=>{const r=fb.doc(db,'public/fatigue');tx.set(r,fn((await tx.get(r)).data()??{on:false}))});
+export const suivreInscriptions=(t,ok,ko)=>lire(fb.doc(db,'inscriptions',t),ok,ko);
+export const suivreToutesInscriptions=(ok,ko)=>fb.onSnapshot(fb.collection(db,'inscriptions'),s=>ok(Object.fromEntries(s.docs.map(d=>[d.id,d.data()]))),ko);
+export const inscrire=(t,i,L)=>fb.setDoc(fb.doc(db,'inscriptions',t),{[i]:L.length?L:fb.deleteField()},{merge:true});
+
 // Comptes : chacun s'inscrit à sa première connexion, un admin le nomme ensuite manager titulaire d'une équipe.
 export function suivreCompte(mail,cb){
  const ref=fb.doc(db,'comptes',mail),u=auth.currentUser;

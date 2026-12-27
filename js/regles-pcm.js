@@ -73,8 +73,17 @@ export function supprimer(cdb,d,X){
  }
  const ids=cdb.lire(d,'DYN_team','IDteam');return cdb.retirer(d,'DYN_team',k=>!F.has(ids[k]));
 }
-// Applique le plan à une base .cdb. cdb = js/cdb.js, chargé seulement au moment de l'export. Renvoie le nouveau fichier et ce qui a changé.
-export async function majCdb(cdb,octets,{T:liste,libres}){
+// Table des listes de départ : une ligne par coureur inscrit, avec ses courses dans l'ordre du calendrier.
+export const LISTES='STA_roster_listraces';
+// inscrits = [[coureur, [courses]]]. Une course absente du jeu est laissée de côté et signalée. Renvoie {d, absentes}.
+export function inscrire(cdb,d,inscrits){
+ const connues=new Set(cdb.lire(d,'STA_race','IDrace')),coureurs=new Set(cdb.lire(d,'DYN_cyclist','IDcyclist')),absentes=new Set;
+ const L=inscrits.filter(([i])=>coureurs.has(i)).map(([i,l])=>[i,l.flatMap(c=>connues.has(+c)?[+c]:(absentes.add(c),[]))]).filter(([,l])=>l.length);
+ const C={IDroster_listraces:L.map((_,k)=>k+1),fkIDcyclist:L.map(x=>x[0]),gene_ilist_races:L.map(x=>x[1])};
+ return{d:cdb.remplir(d,LISTES,C),C,absentes:[...absentes]};
+}
+// Applique le plan à une base .cdb. cdb = js/cdb.js, chargé seulement au moment de l'export. inscrits = listes de départ du fichier fatigue, absentes si elles ne doivent pas changer. Renvoie le nouveau fichier et ce qui a changé.
+export async function majCdb(cdb,octets,{T:liste,libres},inscrits){
  let d=await cdb.ouvrir(octets);
  const ids=cdb.lire(d,'DYN_team','IDteam'),absentes=[...liste.map(x=>x.id),SANS].filter(i=>!ids.includes(i));
  if(absentes.length)no(T`Équipe absente de cette base : ID ${absentes.join(', ')}.`);
@@ -91,13 +100,14 @@ export async function majCdb(cdb,octets,{T:liste,libres}){
  const deja=new Set(perdues(cdb,d)),retirees=ids.map((id,k)=>({id,nom:noms[k]})).filter(x=>!par.has(x.id)&&SUPPRIMEES.includes(x.nom));
  d=supprimer(cdb,d,retirees.map(x=>x.id));const casse=perdues(cdb,d).filter(x=>!deja.has(x));if(casse.length)no(T`Références cassées : ${casse.slice(0,3).join(', ')}. Rien n’a été téléchargé.`);
  const F=new Set(retirees.map(x=>x.id)),places=voulu.map(i=>F.has(i)?SANS:i);for(const c in neuf)neuf[c]=neuf[c].filter((_,k)=>!F.has(ids[k]));
+ const R=inscrits&&inscrire(cdb,d,inscrits);if(R)d=R.d;
  // Relit le fichier produit avant de le donner.
- const sortie=await cdb.fermer(d),v=await cdb.ouvrir(sortie),pareil=(t,c,L)=>{const l=cdb.lire(v,t,c);return l.length===L.length&&l.every((x,i)=>x===L[i])};
- if(!pareil('DYN_cyclist','fkIDteam',places)||!Object.keys(neuf).every(c=>pareil('DYN_team',c,neuf[c])))no(T`Le fichier produit n’est pas bon : rien n’a été téléchargé.`);
- return{sortie,bouges:places.filter((x,i)=>x!==equipes[i]).length,retirees:retirees.map(x=>x.nom)};
+ const sortie=await cdb.fermer(d),v=await cdb.ouvrir(sortie),pareil=(t,c,L)=>{const l=cdb.lire(v,t,c);return l.length===L.length&&l.every((x,i)=>String(x)===String(L[i]))};
+ if(!pareil('DYN_cyclist','fkIDteam',places)||!Object.keys(neuf).every(c=>pareil('DYN_team',c,neuf[c]))||R&&!Object.keys(R.C).every(c=>pareil(LISTES,c,R.C[c])))no(T`Le fichier produit n’est pas bon : rien n’a été téléchargé.`);
+ return{sortie,bouges:places.filter((x,i)=>x!==equipes[i]).length,retirees:retirees.map(x=>x.nom),inscrits:R?.C.fkIDcyclist.length,absentes:R?.absentes||[]};
 }
 // Solution de secours : script pour n'importe quel logiciel SQLite. On peut le relancer sans risque.
-export function script(E,X,now){
+export function script(E,X,now,inscrits){
  const {T,libres}=plan(E,X,now);
  const placer=(id,l)=>l.length?`UPDATE DYN_cyclist SET fkIDteam = ${id} WHERE IDcyclist IN (${l.join(', ')});`:'-- aucun coureur',ec=enCours(X,now);
  const s=[`-- SEL : effectifs et équipes pour Pro Cycling Manager, ${new Date(now).toLocaleString('fr-FR',{dateStyle:'long',timeStyle:'short'})}`,
@@ -110,6 +120,10 @@ export function script(E,X,now){
    // Le nom court du jeu n'est remplacé que si le nom change : il peut être volontairement plus court.
    `UPDATE DYN_team SET gene_sz_shortname = CASE WHEN gene_sz_name = ${n} THEN gene_sz_shortname ELSE ${n} END, gene_sz_name = ${n}, jersey_sz_abbreviation = ${texte(x.tag)} WHERE IDteam = ${x.id};`,
    placer(x.id,x.l));
+ }
+ if(inscrits){
+  const L=inscrits.map(([i,l])=>[i,l.filter(c=>/^\d+$/.test(c))]).filter(([,l])=>l.length);
+  s.push('',`-- Listes de départ du fichier fatigue : ${L.length} coureurs`,`DELETE FROM ${LISTES};`,...L.map(([i,l],k)=>`INSERT INTO ${LISTES} (IDroster_listraces, fkIDcyclist, gene_ilist_races) VALUES (${k+1}, ${i}, '(${l.join(',')})');`));
  }
  const attendu=T.map(x=>`(${x.id}, ${x.l.length})`).join(', ');
  s.push('','-- Vérification : chaque ligne doit indiquer OK.',

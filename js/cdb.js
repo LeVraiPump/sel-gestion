@@ -82,3 +82,19 @@ export function retirer(d,table,garder){
  }
  return remplacer(d,L);
 }
+// Remplace toutes les lignes d'une table. colonnes = {nom: valeurs}, une entrée pour chaque colonne : entiers ou listes d'entiers.
+export function remplir(d,table,colonnes){
+ const t=ouvrirTable(d,table),{v}=t,C=enfants(v,d,t.C).filter(b=>b.t===0x20),n=Object.values(colonnes)[0].length,L=[[t.nb,entiers([n]),t.parents]];
+ if(C.length!==Object.keys(colonnes).length)no();
+ for(const b of C){
+  const X=colonnes[b.n],{type,val,txt}=detail(v,d,b),P=[...t.parents,t.C];if(X?.length!==n||type!==0&&type!==11)no();
+  if(type===0){L.push([val,entiers(X),[...P,b]]);continue}
+  const M=X.map(entiers),tailles=entiers(X.map(x=>x.length));
+  if(txt)L.push([val,tailles,[...P,b]],[txt,contenu(M),[...P,b]]);
+  // Une table vide n'a pas de bloc 23 : il est ajouté après le bloc 22.
+  else L.push([b,joindre([d.subarray(b.c,val.o),nouveauBloc(0x22,tailles),nouveauBloc(0x23,contenu(M)),d.subarray(val.f,b.f-4)]),P]);
+ }
+ return remplacer(d,L);
+}
+const joindre=L=>{const o=new Uint8Array(L.reduce((a,x)=>a+x.length,0));let p=0;for(const x of L){o.set(x,p);p+=x.length}return o};
+const nouveauBloc=(t,c)=>joindre([entiers([DEBUT,c.length+28,t,0,0,CORPS]),c,entiers([FIN])]);

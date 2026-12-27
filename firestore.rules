@@ -117,6 +117,15 @@ service cloud.firestore {
     // Calendrier de la saison et captures des étapes : lisibles par tous, écrits par les admins.
     match /public/calendrier { allow get: if true; allow write: if admin(); }
     match /profils/{capture} { allow get: if true; allow write: if admin(); }
+    // Fichier fatigue : réglages lisibles par tous. Les inscriptions d'une équipe ne sont lues que par son manager titulaire et les admins,
+    // et le manager ne les change que si le fichier est ouvert. Les points de fatigue sont contrôlés par le site (js/regles-fatigue.js).
+    match /public/fatigue { allow get: if true; allow write: if admin(); }
+    match /inscriptions/{equipe} {
+      allow read, write: if admin();
+      allow get: if connecte() && titulaire(equipe);
+      allow create, update: if connecte() && titulaire(equipe) && request.resource.data.size() <= 100
+        && get(/databases/$(database)/documents/public/fatigue).data.on == true;
+    }
     // Historique : on ajoute ou on annule, on n'efface jamais.
     match /mouvements/{id} {
       allow read: if admin();
