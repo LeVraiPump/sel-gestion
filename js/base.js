@@ -16,7 +16,17 @@ if(pret){
  ENCH=fb.doc(db,'public/encheres');SAL=fb.doc(db,'prive/salaires');UCI=fb.doc(db,'public/uci');CAL=fb.doc(db,'public/calendrier');
 }
 const lire=(ref,ok,ko)=>fb.onSnapshot(ref,s=>{if(s.exists()||!s.metadata.fromCache)ok(s.data()??null)},ko);
-export const suivrePublic=(ok,ko)=>lire(PUBLIC,ok,ko);
+// Données publiques : la dernière version reçue est gardée dans le navigateur et donnée tout de suite, avant la réponse de Firebase.
+// ok(données, direct) : direct est faux pour cette copie. Rien n'est enregistré à partir d'elle : chaque écriture relit la base.
+const MEMOIRE='donnees-v1-';
+function garder(cle,suivre,ok,ko){
+ // Un document absent (enchères jamais lancées) se garde aussi : null.
+ let v;try{v=JSON.parse(localStorage.getItem(MEMOIRE+cle)??undefined)}catch{}
+ const oublier=()=>{try{localStorage.removeItem(MEMOIRE+cle)}catch{}};
+ if(v!==undefined)ok(v,false);
+ return suivre(d=>{ok(d,true);try{localStorage.setItem(MEMOIRE+cle,JSON.stringify(d))}catch{oublier()}},e=>{oublier();ko(e)});
+}
+export const suivrePublic=(ok,ko)=>garder('effectifs',(f,g)=>lire(PUBLIC,f,g),ok,ko);
 export const suivreEtat=(ok,ko)=>lire(ETAT,ok,ko);
 export const suivreMouvements=(n,ok,ko)=>fb.onSnapshot(fb.query(MVT,fb.orderBy('at','desc'),fb.limit(n)),s=>ok(s.docs.map(d=>({...d.data(),id:d.id}))),ko);
 // Heure du serveur : celle d'un téléphone peut être décalée de plusieurs minutes, ce qui fausserait les chronos.
@@ -26,7 +36,7 @@ export async function regler(){try{const t=Date.now(),r=await fetch('index.html'
 // Dans le code, l'heure des mises est un nombre de millisecondes ; dans la base, une date posée par le serveur.
 const mises=(X,f)=>X&&{...X,l:Object.fromEntries(Object.entries(X.l).map(([i,l])=>[i,{...l,at:f(l.at)}]))};
 const lireX=X=>mises(X,a=>a?.toMillis?.()??horloge()),ecrireX=X=>mises(X,a=>fb.Timestamp.fromMillis(a));
-export const suivreEncheres=(ok,ko)=>fb.onSnapshot(ENCH,s=>{if(s.exists()||!s.metadata.fromCache)ok(lireX(s.data({serverTimestamps:'estimate'})??null))},ko);
+export const suivreEncheres=(ok,ko)=>garder('encheres',(f,g)=>fb.onSnapshot(ENCH,s=>{if(s.exists()||!s.metadata.fromCache)f(lireX(s.data({serverTimestamps:'estimate'})??null))},g),ok,ko);
 const qui=()=>{const u=auth.currentUser;return{at:horloge(),u:u.displayName||u.email.split('@')[0],mail:u.email.toLowerCase()}};
 const refuse=e=>e?.code==='permission-denied';
 // Tant que les nouvelles règles ne sont pas copiées dans la console Firebase, les enchères sont illisibles : le reste du site continue.

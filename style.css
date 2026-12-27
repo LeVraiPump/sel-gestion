@@ -1,3 +1,6 @@
+/* Police Archivo (licence dans polices/LICENSE.txt), servie avec le site : aucun autre serveur à attendre. */
+@font-face{font-family:Archivo;font-weight:400 900;font-stretch:75% 125%;font-display:swap;src:url(polices/archivo.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Archivo;font-weight:400 900;font-stretch:75% 125%;font-display:swap;src:url(polices/archivo-ext.woff2) format("woff2");unicode-range:U+0100-0130,U+0132-0151,U+0154-017F,U+0218-021B}
 /* Style « Le vestiaire » : un maillot par équipe, aplats jaune, rose et bleu, angles droits. */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#14141a);--ink:light-dark(#14141a,#f4f4f8);--mut:light-dark(#565663,#a9a9b8);--line:light-dark(#d2d2da,#34343f);--bord:light-dark(#6a6a78,#7d7d8c);--soft:light-dark(#ececf1,#25252e);--y:#ffcb1f;--rose:#ff9ec4;--bleu:light-dark(#1d3fd6,#a3b4ff);--action:#1d3fd6;--alerte:#d42a21;--red:light-dark(#c9241b,#ff8278);--vert:light-dark(#0b7a50,#5fd6a4);--titre:900 1em/1.05 Archivo,Arial,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -47,6 +50,8 @@ nav{display:flex;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid va
 .grid{timeline-scope:--x;margin-top:14px;--rh:36px}
 .head,.body{display:flex}.head{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--ink)}.body{border-bottom:1px solid var(--line)}
 .nm{flex:0 0 224px;border-right:1px solid var(--line)}.win,.scroll{flex:1}.win{overflow:clip}
+/* Lots de js/lots.js : un lot loin de l'écran n'est pas mis en forme. Celui de la ligne de mise l'est toujours, car elle dépasse de son lot. */
+.lot{content-visibility:auto}.lot:has(.sous){content-visibility:visible}.scroll>.lots{min-width:934px}#v0 .scroll>.lots{min-width:1396px}
 .scroll{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;background:var(--bg);scroll-timeline:--x inline}
 .grid table{border:0;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:14px}.win table,.scroll table{min-width:934px}
 .win table{will-change:transform}

@@ -1,9 +1,10 @@
 // Langue du site : français par défaut, anglais au choix. Le choix est lu en tête d'index.html, avant l'affichage.
 // Les textes restent écrits en français dans le code : T`Enchère de ${nom}` cherche « Enchère de {0} » dans js/en.js.
 // Un texte absent de js/en.js s'affiche en français ; tests/langue.test.mjs le signale.
-import {EN} from './en.js';
 const page=globalThis.document;
 export const anglais=page?.documentElement.lang==='en';
+// Les traductions ne sont téléchargées que par ceux qui lisent en anglais.
+const EN=anglais?(await import('./en.js')).EN:{};
 export const LOC=anglais?'en-GB':'fr-FR';
 export const cle=s=>(typeof s==='string'?s:s.reduce((a,x,i)=>`${a}{${i-1}}${x}`)).replace(/\s+/g,' ').trim();
 // Les espaces autour du texte sont gardés, sauf si la traduction s'en passe (« , fin S16 »).

@@ -2,9 +2,10 @@
 import {COUREURS} from './donnees.js';
 import {contrat,equipe,fin} from './regles.js';
 import {avecMaillot} from './maillots.js';
-import {NOTES,PROFILS,esc,plain,nombre as fmt,lettre,teinte,pastille,grille,parId} from './commun.js';
+import {NOTES,PROFILS,esc,plain,nombre as fmt,lettre,teinte,pastille,grille,parId,cache} from './commun.js';
 import {T,pl} from './langue.js';
 import {boutonFiche} from './fiche-coureur.js';
+import {lots} from './lots.js';
 import {epingle,comparateur} from './epingles.js';
 const $=i=>document.getElementById('c-'+i),vue=document.getElementById('v0');
 const D=COUREURS,NOM=1,AVG=2,PRIX=3,FT=18,FC=19,VAINQ=20,ENCH=21,S2='s2',EQ='eq',CT='ct',SANS=T`Sans équipe`,AUX=T`Aux enchères`;
@@ -18,12 +19,13 @@ let OU=new Map,recu=false,voulu='';
 $('intro').textContent=T`Les ${D.length} coureurs de la SEL, avec leurs notes PCM Multi.`;
 $('mins').innerHTML=M.map(([k,n,c])=>c===FT||c===FC?`<label>${n}<select id="c-m${k}"><option value="">${T`Toutes`}</option><option value="5">A</option>${[4,3,2,1].map(v=>`<option value="${v}">${T`${lettre(v)} ou mieux`}</option>`).join('')}</select></label>`:`<label>${T(k)} · ${n}<input id="c-m${k}" type="number" inputmode="numeric" min="50" max="90" placeholder="${T`min.`}"></label>`).join('');
 $('pre').insertAdjacentHTML('beforeend',Object.keys(PROFILS).map(p=>`<button data-p="${p}">${T(p)}</button>`).join(''));
-vue.querySelectorAll('colgroup').forEach(g=>g.innerHTML=C.slice(1).map(c=>`<col style="width:${W[c[1]]||44}px">`).join(''));
+const COLS=C.slice(1).map(c=>`<col style="width:${W[c[1]]||44}px">`).join(''),noms=lots($('tn'),36),notes=lots($('tb'),36);$('ht').querySelector('colgroup').innerHTML=COLS;notes.colonnes(COLS);
 const val=(r,c)=>c===S2?r[PRIX]*2:c===EQ?OU.get(r)?.[0]||'':c===CT?OU.get(r)?.[1]||0:r[c]??(c===VAINQ?'':0);
 const cell=(r,c)=>{const v=val(r,c);return c===NOM?`<td>${epingle(r[0])}<span title="${esc(v)}">${esc(v)}</span>${boutonFiche(r[0])}</td>`:c===EQ?`<td class="${v===SANS||v===AUX?'libre':'qui'}">${OU.get(r)?.[2]?avecMaillot(OU.get(r)[2],v):esc(v)||'…'}</td>`:c===CT?`<td>${v?`<span class="end s${v}">${fin(v)}</span>`:'–'}</td>`:c===VAINQ?`<td>${v?esc(v):'–'}</td>`:c===ENCH?`<td>${v?fmt(v):'–'}</td>`:c===FT||c===FC?`<td>${pastille(v)}</td>`:c===PRIX||c===S2?`<td>${fmt(v)}</td>`:`<td class="${teinte(v)}">${v}</td>`};
 const ligne=r=>{if(!el.has(r)){const a=document.createElement('tr'),b=document.createElement('tr');a.innerHTML=cell(r,NOM);b.setAttribute('aria-label',r[NOM]);b.innerHTML=C.slice(1).map(c=>cell(r,c[1])).join('');el.set(r,[a,b])}return el.get(r)};
 const champs=()=>[...F,...M.map(m=>'m'+m[0])];
 function draw(){
+ if(cache('v0',draw))return;
  const mins=M.filter(([k])=>$('m'+k).value!=='').map(([k,,i])=>[i,+$('m'+k).value]);
  M.forEach(([k])=>$('m'+k).classList.toggle('on',$('m'+k).value!==''));
  const q=plain($('q').value).split(/\s+/).filter(Boolean),o=$('own').value,f=$('fin').value,p=$('price').value;
@@ -31,7 +33,7 @@ function draw(){
  .sort((x,y)=>{for(const[c,d]of sort){const u=val(x,c),v=val(y,c);if(c===CT&&!u!==!v)return u?-1:1;/* sans contrat : toujours en dernier */const z=typeof u==='string'?u.localeCompare(v,'fr'):u-v;if(z)return z*d}return 0});
  const H=C.map(([n,c,t])=>{const on=sort[0][0]===c;return`<th class="${on?'on':''}" aria-sort="${on?(sort[0][1]>0?'ascending':'descending'):'none'}"><button data-c="${c}" title="${t||n}">${n}${on?(sort[0][1]>0?' ↑':' ↓'):''}</button></th>`});
  $('hn').innerHTML=H[0];$('hd').innerHTML=H.slice(1).join('');
- $('tn').replaceChildren(...rows.map(r=>ligne(r)[0]));$('tb').replaceChildren(...rows.map(r=>ligne(r)[1]));
+ noms.poser(rows.map(r=>ligne(r)[0]));notes.poser(rows.map(r=>ligne(r)[1]));
  $('n').textContent=T`${rows.length} coureur${pl(rows.length)}`;$('none').hidden=rows.length>0;comparaison.dessiner();
  try{localStorage.setItem(KEY,JSON.stringify({f:Object.fromEntries(champs().map(i=>[i,$(i).value])),sort}))}catch{}
 }

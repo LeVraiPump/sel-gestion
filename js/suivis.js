@@ -1,5 +1,5 @@
 // Coureurs suivis : un marque-page dans l'onglet Enchères. La liste est gardée dans le navigateur, et dans le compte de la personne connectée.
-import {nom} from './commun.js';
+import {esc,nom} from './commun.js';
 import {T,DP} from './langue.js';
 import * as base from './base.js';
 const KEY='suivis-v1';
@@ -10,7 +10,7 @@ const garder=()=>{try{localStorage.setItem(KEY,JSON.stringify({ids,p,de}))}catch
 export const suivis=()=>ids;
 export const auChangement=f=>{vue=f};
 const etat=(b,i)=>{const on=ids.includes(i),t=on?T`Ne plus suivre`:T`Suivre ce coureur`;b.setAttribute('aria-pressed',on);b.title=t;b.setAttribute('aria-label',t+DP+nom(i))};
-export const marque=i=>{const b=document.createElement('button');b.type='button';b.className='mq';b.dataset.m=i;etat(b,String(i));return b.outerHTML};
+export const marque=i=>{const on=ids.includes(String(i)),t=on?T`Ne plus suivre`:T`Suivre ce coureur`;return`<button type="button" class="mq" data-m="${esc(i)}" aria-pressed="${on}" title="${t}" aria-label="${esc(t+DP+nom(i))}"></button>`};
 export const majMarque=(tr,i)=>{const b=tr.querySelector('.mq');if(b.getAttribute('aria-pressed')!==String(ids.includes(i)))etat(b,i)};
 function envoyer(){
  const e={...p};if(!lie||!Object.keys(e).length)return;

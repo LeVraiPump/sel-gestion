@@ -1,5 +1,5 @@
 // Onglet Classement UCI : équipes avec leurs primes, coureurs avec leurs victoires, champions provisoires. Tout est recalculé à partir des résultats.
-import {$,esc,plain,nombre,eur,nom} from './commun.js';
+import {$,esc,plain,nombre,eur,nom,cache} from './commun.js';
 import {T,LOC,pl,ieme} from './langue.js';
 import {avecMaillot,maillot} from './maillots.js';
 import {drapeau,drapeauDe,nomPays} from './drapeaux.js';
@@ -12,7 +12,7 @@ export function donnees(u){pret=true;U=u;K=u&&calculer(u);dessiner()}
 const ecrire=(id,h)=>{if(vu[id]===h)return;vu[id]=h;const f=document.activeElement?.dataset?.k;$(id).innerHTML=h;if(f)$(id).querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus({preventScroll:true})};
 const eq=t=>E.t[t]?avecMaillot(t,E.t[t].n):'–',fois=k=>'× '+k.toLocaleString(LOC,{minimumFractionDigits:1}),COL=[['pts',T`Points`],['v',T`Victoires`],['vh',T`Victoires hors classements généraux`]];
 function dessiner(){
- if(!E||!pret)return;const vide=!Object.keys(U?.c||{}).length,vue=choix||(vide?'cycle':'equipes');
+ if(!E||!pret||cache('v5',dessiner))return;const vide=!Object.keys(U?.c||{}).length,vue=choix||(vide?'cycle':'equipes');
  const seule=v=>v==='cycle'||v==='baremes';$('u-etat').hidden=!vide||seule(vue);$('u-etat').textContent=U?T`Aucune course jouée pour l’instant : le classement commencera avec le premier résultat.`:T`Les résultats seront bientôt en ligne.`;$('u-corps').hidden=false;
  for(const b of $('u-vues').children){const on=b.dataset.v===vue;b.setAttribute('aria-pressed',on);$('u-'+b.dataset.v).hidden=!on||(vide&&!seule(b.dataset.v))}
  if(!vide||seule(vue))({cycle,baremes,equipes,coureurs,champions:titres})[vue]();

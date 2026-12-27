@@ -17,6 +17,11 @@ export const lettre=v=>'EDCBA'[v-1];
 export const teinte=v=>v>=78?'c':v>=75?'b':v>=70?'a':'';
 export const pastille=v=>`<span class="f f${v}">${lettre(v)}</span>`;
 
+// Un onglet caché n'est pas dessiné : il l'est à son ouverture, une seule fois, avec les dernières données.
+const attente=new Map;
+export const cache=(vue,dessiner)=>{const h=$(vue).hidden;if(h)attente.set(vue,dessiner);return h};
+export const reveler=()=>{for(const[v,f]of attente)if(!$(v).hidden){attente.delete(v);f()}};
+
 let tt;
 export function say(m,e){
  const M=$('msg'),b=$('toast');M.textContent=m;M.className=e?'err':'';clearTimeout(tt);
