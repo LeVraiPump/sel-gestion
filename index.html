@@ -63,7 +63,6 @@
 <p id="f-non" class="err" aria-live="polite"></p><button type="button" id="f-min" class="lien" hidden></button><p id="f-err" class="err" role="alert"></p><small id="f-aide"></small>
 <div id="f-admin" class="row" hidden><span>Admin</span><button id="f-retirer">Retirer la dernière mise</button><button id="f-suppr">Supprimer l’enchère</button></div></div>
 <p class="note">Touche un coureur pour miser. Une enchère est gagnée après 24 heures sans nouvelle mise. Le gagnant paie sa mise, plus le salaire du coureur pour chaque saison de contrat. Touche un en-tête pour trier.</p></div>
-<dialog id="accord" aria-labelledby="o-titre"><h2 id="o-titre"></h2><p id="o-texte"></p><form method="dialog" class="row"><button value="non">Annuler</button><button value="oui" class="danger" id="o-oui"></button></form></dialog>
 </section>
 
 <section id="v4" hidden>
@@ -102,7 +101,7 @@
 <section id="v7" hidden>
 <p id="x-etat" role="status">Chargement du fichier fatigue…</p><div id="x-acces"></div>
 <details id="x-admin" hidden><summary>Panneau admin</summary>
-<div class="row"><button class="go" id="x-ouvrir">Ouvrir aux managers</button><button id="x-fermer">Fermer</button><label class="ligne-champ">Fatigue maximum au départ<input id="x-max" inputmode="numeric" maxlength="2" autocomplete="off"></label></div>
+<div class="row"><button class="go" id="x-ouvrir">Ouvrir aux managers</button><button id="x-fermer">Fermer</button><button id="x-vider" class="danger">Effacer toutes les inscriptions</button><label class="ligne-champ">Fatigue maximum au départ<input id="x-max" inputmode="numeric" maxlength="2" autocomplete="off"></label></div>
 <h3>Avancement des équipes</h3><ul id="x-equipes"></ul>
 <details id="x-reglages"><summary>Coût, places et chevauchements de chaque course</summary>
 <p class="note">Tout est déjà rempli avec les valeurs de la saison 15. Une case vidée reprend sa valeur habituelle. Les mois, l’ordre des courses et la récupération se règlent dans le calendrier. Deux courses qui se chevauchent ne peuvent pas avoir le même coureur.</p>
@@ -116,6 +115,7 @@
 <div class="body"><div class="nm"><table><tbody id="x-tn"></tbody></table></div><div class="scroll" id="x-bs"><table><colgroup></colgroup><tbody id="x-tb"></tbody></table></div></div></div>
 <p class="note" id="x-note"></p></div>
 </section>
+<dialog id="accord" aria-labelledby="o-titre"><h2 id="o-titre"></h2><p id="o-texte"></p><form method="dialog" class="row"><button value="non">Annuler</button><button value="oui" class="danger" id="o-oui"></button></form></dialog>
 <dialog id="k-fiche" aria-labelledby="k-nom"><div id="k-detail"></div></dialog>
 
 <section id="v1" hidden>

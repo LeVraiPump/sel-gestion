@@ -4,6 +4,7 @@ import {T,DP,pl} from './langue.js';
 import {avecMaillot} from './maillots.js';
 import {boutonFiche,fiches} from './fiche-coureur.js';
 import {voir as voirCourse} from './calendrier.js';
+import {demander} from './encheres-admin.js';
 import {faire} from './actions.js';
 import {Refus} from './regles.js';
 import {CATEGORIES,VIDE,reprendre} from './regles-calendrier.js';
@@ -98,9 +99,13 @@ for(const id of['x-liste','x-tb'])$(id).addEventListener('click',async e=>{
 const changer=(fn,texte)=>faire(async()=>{await base.changerFatigue(fn);return texte});
 $('x-ouvrir').addEventListener('click',()=>changer(f=>({...f,on:true,at:f.at||base.horloge()}),T`Le fichier fatigue est ouvert aux managers titulaires.`));
 $('x-fermer').addEventListener('click',()=>changer(f=>({...f,on:false}),T`Le fichier fatigue est fermé. Tu peux le rouvrir à tout moment.`));
+$('x-vider').addEventListener('click',async()=>{
+ if(await demander(T`Effacer toutes les inscriptions ?`,T`Les inscriptions de toutes les équipes seront effacées et le fichier fermé : les joueurs ne verront plus l’onglet jusqu’à la prochaine ouverture. Les coûts, les plafonds et les chevauchements sont gardés. Impossible de revenir en arrière.`,T`Tout effacer`))
+  faire(()=>base.viderFatigue([...new Set([...Object.keys(E.t),...Object.keys(TOUT||{})])]),T`Toutes les inscriptions sont effacées et le fichier est fermé.`);
+});
 $('x-max').addEventListener('change',async e=>{const v=e.target.value;if(!await changer(f=>({...f,max:valeur(v,0,99)}),T`Plafond enregistré.`))e.target.value=F?.max??PLAFOND});
 function panneau(){
- $('x-ouvrir').hidden=!!F?.on;$('x-ouvrir').disabled=!S.C.size;$('x-ouvrir').textContent=F?.at?T`Rouvrir aux managers`:T`Ouvrir aux managers`;$('x-fermer').hidden=!F?.on;
+ $('x-ouvrir').hidden=!!F?.on;$('x-ouvrir').disabled=!S.C.size;$('x-ouvrir').textContent=F?.at?T`Rouvrir aux managers`:T`Ouvrir aux managers`;$('x-fermer').hidden=!F?.on;$('x-vider').hidden=!F?.at;
  if(document.activeElement!==$('x-max'))$('x-max').value=F?.max??PLAFOND;
  ecrire('x-equipes',Object.entries(E.t).sort((a,b)=>a[1].n.localeCompare(b[1].n,'fr')).map(([t,x])=>{const s=suivi(S,TOUT?.[t]||{},effectif(t));return`<li><button data-e="${esc(t)}" data-k="${esc(t)}">${avecMaillot(t,x.n)}</button><span class="${s.pb.length?'err':''}">${s.pb.length?T`${s.pb.length} problème${pl(s.pb.length)}`+' · ':''}${T`${s.ok} / ${s.n} courses`}</span></li>`}).join(''));
  const champ=(c,q,v,h)=>`<td><input data-c="${esc(c.id)}" data-q="${q}" data-k="${esc(c.id)}-${q}" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="${h}, ${esc(c.n)}" value="${v}"></td>`,TOUTES=[...S.C.values()];
