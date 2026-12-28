@@ -7,9 +7,13 @@
 // Les écrans la comptent aussitôt (avecGagnes), et le premier admin connecté l'enregistre dans l'effectif (solder).
 import {parId,nom,eur} from './commun.js';
 import {T} from './langue.js';
-import {no,EFFECTIF_MAX,fin,equipe,annuler,annulable} from './regles.js';
+import {no,EFFECTIF_MAX,S_MAX,fin,equipe,annuler,annulable} from './regles.js';
 export const JOUR=864e5,PAS=500,SAISON=2;
 export const salaire=i=>parId.get(String(i))[3];
+// Fin de contrat la plus lointaine pour un coureur remporté aux enchères : la fin du cycle, et 2 saisons au plus à partir de 79 de moyenne.
+// En S16, les deux limites donnent S17 : la règle ne compte qu'en première saison d'un cycle.
+export const MOYENNE_LIMITEE=79,SAISONS_LIMITEES=2;
+export const finMax=(i,saison=SAISON)=>parId.get(String(i))[2]>=MOYENNE_LIMITEE?Math.min(S_MAX,saison+SAISONS_LIMITEES-1):S_MAX;
 export const finEnchere=l=>l.at+JOUR;
 export const finChoix=l=>l.at+2*JOUR;
 export const phase=(l,now)=>now<finEnchere(l)?'cours':l.s||now>=finChoix(l)?'fini':'choix';
@@ -44,6 +48,7 @@ export function verifierMise(E,X,t,i,m,now){
 export function verifierDuree(E,X,t,i,s,now){
  const l=X?.l[i];
  if(!l||l.t!==t||phase(l,now)!=='choix')no(T`Le délai est passé, ou la durée de ce contrat est déjà fixée.`);
+ if(s>finMax(i))no(T`Un coureur à ${MOYENNE_LIMITEE} de moyenne ou plus signe pour ${SAISONS_LIMITEES} saisons au maximum.`);
  if(s===SAISON)return;const S=situation(E,X,t),max=S.b-S.s-Math.max(0,E.g.min-S.c-S.n)*E.g.price;
  if(salaire(i)>max)no(T`Budget insuffisant pour 2 saisons : il te reste ${eur(Math.max(0,max))} une fois tes enchères et tes places vides comptées.`);
 }

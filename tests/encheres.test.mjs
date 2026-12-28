@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {total,JOUR,SAISON,salaire,phase,situation,miseMax,verifierMise,verifierDuree,avecGagnes,engages,echeance,aSolder,solder,sansEncheres,lancer,ouvrir,supprimer,retirerMise} from '../js/regles-encheres.js';
+import {finMax,total,JOUR,SAISON,salaire,phase,situation,miseMax,verifierMise,verifierDuree,avecGagnes,engages,echeance,aSolder,solder,sansEncheres,lancer,ouvrir,supprimer,retirerMise} from '../js/regles-encheres.js';
 import {transferer,annuler,bilan,recit,Refus} from '../js/regles.js';import {COUREURS} from '../js/donnees.js';
 const ids=COUREURS.map(r=>String(r[0])),H=JOUR/24,T=1e12,pasCher=ids.filter(i=>salaire(i)===4000),L=pasCher[0],M=pasCher[1];
 const autres=ids.filter(i=>salaire(i)!==4000);
@@ -16,6 +16,11 @@ test('coût total = mise + salaire × saisons (exemples de PCM Multi)',()=>{cons
 test('victoire sans réponse : 1 saison, mise et salaire déduits une fois',()=>{const E=etat(20,20,1e5,1e5),X=mettre(E,X0(E),'a',L,9000,T);const V=avecGagnes(E,X,T+24*H);assert.equal(V.r[L],undefined);assert.equal(V.t.a.b,87000);assert.deepEqual(avecGagnes(E,X,T+48*H).r[L],['a',SAISON]);assert.equal(E.t.a.b,1e5);assert.equal(aSolder(X,T+47*H),false);const S=solder(E,X,T+49*H,id);assert.deepEqual(S.E.r[L],['a',2]);assert.equal(S.E.t.a.b,87000);assert.match(recit(S.ls[0].l),/Enchères → A, fin S16 · mise de 9\s000 € \+ 4\s000 € de salaire/);assert.deepEqual(S.X.e.a,{n:0,s:0});assert.equal(S.X.l[L],undefined);assert.equal(S.ls.length,1)});
 test('2 saisons : un second salaire est payé',()=>{const E=etat(20,20,1e5,1e5),X=mettre(E,X0(E),'a',L,9000,T);refuse(()=>verifierDuree(E,X,'a',L,3,T+23*H),/délai/);refuse(()=>verifierDuree(E,X,'b',L,3,T+25*H),/délai/);verifierDuree(E,X,'a',L,3,T+25*H);X.l[L].s=3;X.e.a.s+=4000;assert.ok(aSolder(X,T+25*H));const S=solder(E,X,T+25*H,id);assert.deepEqual(S.E.r[L],['a',3]);assert.equal(S.E.t.a.b,83000);assert.deepEqual(S.X.e.a,{n:0,s:0});assert.equal(S.ls[0].l.p,17000);assert.equal(S.ls[0].l.e,8000);
  const pauvre=etat(20,20,13000,0),Y=mettre(pauvre,X0(pauvre),'a',L,9000,T);refuse(()=>verifierDuree(pauvre,Y,'a',L,3,T+25*H),/insuffisant pour 2 saisons/);verifierDuree(pauvre,Y,'a',L,2,T+25*H)});
+test('79 de moyenne ou plus : 2 saisons au plus, sans effet avant le prochain cycle',()=>{
+ const de=n=>COUREURS.find(r=>r[2]===n)[0],fort=COUREURS.filter(r=>r[2]>=79);assert.ok(fort.length);
+ for(const r of COUREURS){assert.equal(finMax(r[0]),3);assert.equal(finMax(r[0],3),3)}
+ assert.equal(finMax(de(79),1),2);assert.equal(finMax(fort[0][0],1),2);assert.equal(finMax(de(78),1),3);
+ const i=String(de(79)),E=etat(20,20,1e7,1e7);delete E.r[i];const X=mettre(E,X0(E),'a',i,Math.ceil(salaire(i)/500)*500,T);verifierDuree(E,X,'a',i,3,T+25*H);refuse(()=>verifierDuree(E,X,'a',i,4,T+25*H),/79 de moyenne/)});
 test('une enchère gagnée s’annule comme un mouvement',()=>{const E=etat(20,20,1e5,1e5),X=mettre(E,X0(E),'a',L,9000,T),S=solder(E,X,T+49*H,id),l={...S.ls[0].l,id:S.ls[0].id},A=annuler(S.E,l,S.X);assert.deepEqual(A.E,E);assert.match(A.texte,/sans équipe/)});
 test('transferts pendant les enchères : l’argent et les places engagés comptent',()=>{
  const E=etat(20,29,1e5,1e5),X=mettre(E,X0(E),'b',L,91000,T),r=autres[0];
