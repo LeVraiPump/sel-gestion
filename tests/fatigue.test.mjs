@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {saison,parcours,complet,obstacle,basculer,suivi,listes,cout,paire,valeur,reglerCourse,chevaucher} from '../js/regles-fatigue.js';
+import {saison,parcours,programme,obstacle,basculer,suivi,listes,cout,paire,valeur,reglerCourse,chevaucher} from '../js/regles-fatigue.js';
 import {ajouter} from '../js/regles-calendrier.js';
 import {saison15} from './saison15.mjs';
 import {Refus} from '../js/regles.js';import {COUREURS} from '../js/donnees.js';
@@ -34,10 +34,10 @@ test('inscrire : obstacles et retrait',()=>{
  const D={[eq[0]]:['133','25','18']};assert.deepEqual(basculer(S,D,eq,eq[0],'18'),['133','25']);
 });
 test('programme terminé : plus aucune course possible',()=>{
- const eq=ids.slice(0,8),a=eq[0];assert.equal(complet(S,{},eq,a),false);assert.equal(complet(saison(null),{},eq,a),false);
+ const eq=ids.slice(0,8),a=eq[0];assert.equal(programme(S,{},eq,a).complet,false);assert.equal(programme(saison(null),{},eq,a).complet,false);
  // Tout est choisi ou refusé pour fatigue, chevauchement ou manque de place. Une place libérée rouvre le programme.
  const s=saison(MOIS,{c:{302:{n:1},404:{n:1},403:{n:1},301:{n:1},139:{n:1}}}),b=eq[1],I={[a]:['133','25'],[b]:['302','404','403','301','139'],ok:{[b]:true}};
- assert.equal(complet(s,I,eq,a),true);assert.equal(complet(s,{...I,[b]:['302','404','403','139']},eq,a),false);
+ assert.equal(programme(s,I,eq,a).complet,true);assert.equal(programme(s,{...I,[b]:['302','404','403','139']},eq,a).complet,false);
  assert.deepEqual(listes(s,{j:eq},{j:I}).map(x=>x[0]),[+a,+b]);
 });
 test('suivi d’une équipe et listes pour le jeu',()=>{
@@ -63,3 +63,5 @@ test('une course sans mois ne compte plus, même dans les chevauchements',()=>{
  const C={c:{a:{n:'A',k:'CB',nb:1},b:{n:'B',k:'CB',nb:1}},m:[{i:'m1',l:['a'],r:2}]},S=saison(C,{h:['a|b']});assert.deepEqual(S.C.get('a').h,[]);
  assert.deepEqual(saison({...C,m:[{i:'m1',l:['a','b'],r:2}]},{h:['a|b']}).C.get('a').h,['b']);
 });
+test('programme : mêmes refus que course par course',()=>{const eq=ids.slice(0,6),I={[eq[0]]:['133','25'],[eq[1]]:['133'],[eq[2]]:['133'],[eq[3]]:['133'],[eq[4]]:['133']};
+ for(const i of eq){const {p,non}=programme(S,I,eq,i);assert.deepEqual(p,parcours(S,I[i]||[]));for(const id of S.C.keys())if(!I[i]?.includes(id))assert.equal(non[id]||'',obstacle(S,I,eq,i,id))}});

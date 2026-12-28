@@ -2,10 +2,9 @@
 // Réglage d'une équipe, dans E.t[id].pcm : id = IDteam, nom = nom exact, tag = abréviation du maillot (jersey_sz_abbreviation).
 import {parId,plain,nom as nomCoureur} from './commun.js';
 import {T,pl} from './langue.js';
-import {Refus,reglage} from './regles.js';
-export {reglage};
+import {no,reglage} from './regles.js';
 import {phase} from './regles-encheres.js';
-const no=m=>{throw new Refus(m)},IMPOSSIBLE=T`Export impossible.`;
+const IMPOSSIBLE=T`Export impossible.`;
 // Équipe « - » de la base du jeu, où sont rangés les coureurs sans équipe.
 export const SANS=119;
 // Contrôle un champ saisi et renvoie sa valeur propre.

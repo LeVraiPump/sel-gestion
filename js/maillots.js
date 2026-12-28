@@ -6,7 +6,7 @@ const NOIR='#14141a',FORME='M34 6 6 20 0 50 20 54 24 40V102H76V40L80 54 100 50 9
 const p=(couleur,d)=>`<path fill="${couleur}" d="${d}"/>`,trait=(couleur,largeur,d)=>`<path fill="none" stroke="${couleur}" stroke-width="${largeur}" d="${d}"/>`,rond=(couleur,x,y,rx,ry=rx)=>`<ellipse fill="${couleur}" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`;
 const GAUCHE='M26 10 6 20-2 50 20 56 24 40Z',DROITE='M74 10 94 20 102 50 80 56 76 40Z',manches=c=>p(c,GAUCHE+DROITE),poignets=c=>p(c,'M-2 41 23 46 20 57-2 53ZM102 41 77 46 80 57 102 53Z'),col=c=>trait(c,9,'M32 5Q50 24 68 5');
 // Une ligne par équipe : [couleur de fond, décor].
-export const MAILLOTS={
+const MAILLOTS={
  // Vrais maillots des managers, simplifiés : couleurs et formes, sans texte ni logo.
  j06:['#2d2d31',p('#e5232b','M24 38H29V102H24ZM71 38H76V102H71ZM39 32H61V54H39Z')+trait('#fff',2.5,'M43 47 57 38M43 41H52M49 48H57')+p('#fff','M37 59H63V63H37ZM34 69H66V73H34ZM31 78H33V102H31ZM67 78H69V102H67Z')+poignets('#e5232b')+col('#e5232b')],                                                   // Nene60190, Caisse d'Épargne
  j09:['#29292e',p('#e8262d','M29 32H54L46 56H27Z')+p('#2b3bea','M54 32H74L71 56H46Z')+p('#fff','M37 37H62V41H37ZM34 46H66V51H34Z')+trait('#fff',4,'M25 11 9 22 6 34M75 11 91 22 94 34')],                                             // Pump, FDJ Suez
@@ -24,7 +24,7 @@ export const MAILLOTS={
  j13:['#a9e5cf',p('#1f2a5c','M50 0H100V110H50Z')],                           // danielmiko
  j14:['#fff',p('#19a974','M0 34 50 62 100 34V52L50 80 0 52Z')+manches('#19a974')] // max
 };
-export const dessin=([fond,decor])=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 0 106 108"><clipPath id="c"><path d="${FORME}"/></clipPath><g clip-path="url(#c)">${p(fond,FORME)}${decor}<path d="M76 40V102H64Q70 60 66 6L94 20 100 50 80 54Z" fill="${NOIR}" opacity=".12"/></g><g fill="none" stroke="${NOIR}" stroke-width="3" stroke-linejoin="round"><path d="${FORME}"/><path d="M34 6Q50 24 66 6"/><path d="M24 40V24M76 40V24" stroke-width="1.6"/></g></svg>`;
+const dessin=([fond,decor])=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 0 106 108"><clipPath id="c"><path d="${FORME}"/></clipPath><g clip-path="url(#c)">${p(fond,FORME)}${decor}<path d="M76 40V102H64Q70 60 66 6L94 20 100 50 80 54Z" fill="${NOIR}" opacity=".12"/></g><g fill="none" stroke="${NOIR}" stroke-width="3" stroke-linejoin="round"><path d="${FORME}"/><path d="M34 6Q50 24 66 6"/><path d="M24 40V24M76 40V24" stroke-width="1.6"/></g></svg>`;
 // Chaque dessin n'est chargé qu'une fois, comme image de fond d'une classe : la liste reste fluide avec des centaines de maillots.
 const IDS=Object.keys(MAILLOTS),style=document.createElement('style');
 style.textContent=IDS.map(i=>`.m-${i}{background-image:url("data:image/svg+xml,${encodeURIComponent(dessin(MAILLOTS[i])).replace(/'/g,'%27')}")}`).join('\n');document.head.append(style);

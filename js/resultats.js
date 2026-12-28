@@ -1,6 +1,6 @@
 // Onglet Résultats : courses déjà jouées, puis classements de chaque étape. Lecture publique ; les admins ajoutent et retirent.
 import {$,esc,eur,nom} from './commun.js';
-import {T,pl,ieme} from './langue.js';
+import {T,ieme} from './langue.js';
 import {avecEquipe,nomsEquipe,maillot} from './maillots.js';
 import {drapeauDe} from './drapeaux.js';
 import {boutonFiche} from './fiche-coureur.js';

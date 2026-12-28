@@ -2,7 +2,7 @@
 import {COUREURS} from './donnees.js';
 import {contrat,equipe,fin} from './regles.js';
 import {avecMaillot} from './maillots.js';
-import {NOTES,PROFILS,esc,plain,nombre as fmt,lettre,teinte,pastille,grille,parId,cache} from './commun.js';
+import {NOTES,PROFILS,MINIMUMS as M,champsMinimums,titreTri,esc,plain,nombre as fmt,lettre,teinte,pastille,grille,parId,cles,cache} from './commun.js';
 import {T,pl} from './langue.js';
 import {boutonFiche} from './fiche-coureur.js';
 import {lots} from './lots.js';
@@ -10,14 +10,13 @@ import {epingle,comparateur} from './epingles.js';
 const $=i=>document.getElementById('c-'+i),vue=document.getElementById('v0');
 const D=COUREURS,NOM=1,AVG=2,PRIX=3,FT=18,FC=19,VAINQ=20,ENCH=21,S2='s2',EQ='eq',CT='ct',SANS=T`Sans équipe`,AUX=T`Aux enchères`;
 const KEY='coureurs-v3',F=['q','own','fin','price'],DEFAUT=()=>[[AVG,-1],[NOM,1]];
-const M=[['AVG',T`Moyenne générale`,AVG],...NOTES.map((s,i)=>[...s,i+4]),['FT',T`Focus Tour`,FT],['FC',T`Focus classique`,FC]];
 const C=[[T`Coureur`,NOM],['AVG',AVG,T`Moyenne générale`],[T`Équipe`,EQ],[T`Fin de contrat`,CT],...NOTES.map((s,i)=>[T(s[0]),i+4,s[1]]),[T`Focus Tour`,FT],[T`Focus classique`,FC],[T`Salaire`,PRIX,T`Salaire annuel, et mise minimum aux enchères`],[T`Salaire 2 saisons`,S2],[T`Vainqueur enchère`,VAINQ,T`Dernière enchère connue sur PCM Multi`],[T`Enchère`,ENCH,T`Montant de cette enchère`]];
 const W={[EQ]:158,[CT]:62,[AVG]:56,[PRIX]:70,[S2]:84,[VAINQ]:148,[ENCH]:72,[FT]:58,[FC]:72};
 let sort=DEFAUT(),rows=[];const el=new Map;
 // Équipe et fin de contrat de chaque coureur, vides tant que les effectifs n'ont pas été reçus.
 let OU=new Map,recu=false,voulu='';
 $('intro').textContent=T`Les ${D.length} coureurs de la SEL, avec leurs notes PCM Multi.`;
-$('mins').innerHTML=M.map(([k,n,c])=>c===FT||c===FC?`<label>${n}<select id="c-m${k}"><option value="">${T`Toutes`}</option><option value="5">A</option>${[4,3,2,1].map(v=>`<option value="${v}">${T`${lettre(v)} ou mieux`}</option>`).join('')}</select></label>`:`<label>${T(k)} · ${n}<input id="c-m${k}" type="number" inputmode="numeric" min="50" max="90" placeholder="${T`min.`}"></label>`).join('');
+$('mins').innerHTML=champsMinimums('c-m');
 $('pre').insertAdjacentHTML('beforeend',Object.keys(PROFILS).map(p=>`<button data-p="${p}">${T(p)}</button>`).join(''));
 const COLS=C.slice(1).map(c=>`<col style="width:${W[c[1]]||44}px">`).join(''),noms=lots($('tn'),36),notes=lots($('tb'),36);$('ht').querySelector('colgroup').innerHTML=COLS;notes.colonnes(COLS);
 const val=(r,c)=>c===S2?r[PRIX]*2:c===EQ?OU.get(r)?.[0]||'':c===CT?OU.get(r)?.[1]||0:r[c]??(c===VAINQ?'':0);
@@ -29,9 +28,9 @@ function draw(){
  const mins=M.filter(([k])=>$('m'+k).value!=='').map(([k,,i])=>[i,+$('m'+k).value]);
  M.forEach(([k])=>$('m'+k).classList.toggle('on',$('m'+k).value!==''));
  const q=plain($('q').value).split(/\s+/).filter(Boolean),o=$('own').value,f=$('fin').value,p=$('price').value;
- rows=D.filter(r=>(!o||(o==='-'?[SANS,AUX].includes(val(r,EQ)):val(r,EQ)===o))&&(f===''||val(r,CT)===+f)&&(p===''||r[PRIX]<=+p)&&mins.every(([i,v])=>r[i]>=v)&&q.every(w=>plain(r[NOM]).includes(w)))
+ rows=D.filter(r=>(!o||(o==='-'?[SANS,AUX].includes(val(r,EQ)):val(r,EQ)===o))&&(f===''||val(r,CT)===+f)&&(p===''||r[PRIX]<=+p)&&mins.every(([i,v])=>r[i]>=v)&&q.every(w=>cles.get(String(r[0])).includes(w)))
  .sort((x,y)=>{for(const[c,d]of sort){const u=val(x,c),v=val(y,c);if(c===CT&&!u!==!v)return u?-1:1;/* sans contrat : toujours en dernier */const z=typeof u==='string'?u.localeCompare(v,'fr'):u-v;if(z)return z*d}return 0});
- const H=C.map(([n,c,t])=>{const on=sort[0][0]===c;return`<th class="${on?'on':''}" aria-sort="${on?(sort[0][1]>0?'ascending':'descending'):'none'}"><button data-c="${c}" title="${t||n}">${n}${on?(sort[0][1]>0?' ↑':' ↓'):''}</button></th>`});
+ const H=C.map(([n,c,t])=>titreTri(c,n,t,sort[0][0]===c?sort[0][1]:0));
  $('hn').innerHTML=H[0];$('hd').innerHTML=H.slice(1).join('');
  noms.poser(rows.map(r=>ligne(r)[0]));notes.poser(rows.map(r=>ligne(r)[1]));
  $('n').textContent=T`${rows.length} coureur${pl(rows.length)}`;$('none').hidden=rows.length>0;comparaison.dessiner();

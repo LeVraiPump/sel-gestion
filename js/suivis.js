@@ -1,6 +1,6 @@
 // Coureurs suivis : un marque-page dans l'onglet Enchères. La liste est gardée dans le navigateur, et dans le compte de la personne connectée.
-import {esc,nom} from './commun.js';
-import {T,DP} from './langue.js';
+import {interrupteur} from './commun.js';
+import {T} from './langue.js';
 import * as base from './base.js';
 const KEY='suivis-v1';
 // de = compte auquel la liste appartient, vide sans compte. p = changements pas encore enregistrés dans le compte : {coureur: vrai si suivi}.
@@ -9,9 +9,9 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s?.ids)){ids=
 const garder=()=>{try{localStorage.setItem(KEY,JSON.stringify({ids,p,de}))}catch{}};
 export const suivis=()=>ids;
 export const auChangement=f=>{vue=f};
-const etat=(b,i)=>{const on=ids.includes(i),t=on?T`Ne plus suivre`:T`Suivre ce coureur`;b.setAttribute('aria-pressed',on);b.title=t;b.setAttribute('aria-label',t+DP+nom(i))};
-export const marque=i=>{const on=ids.includes(String(i)),t=on?T`Ne plus suivre`:T`Suivre ce coureur`;return`<button type="button" class="mq" data-m="${esc(i)}" aria-pressed="${on}" title="${t}" aria-label="${esc(t+DP+nom(i))}"></button>`};
-export const majMarque=(tr,i)=>{const b=tr.querySelector('.mq');if(b.getAttribute('aria-pressed')!==String(ids.includes(i)))etat(b,i)};
+const bouton=interrupteur('mq','m',i=>ids.includes(i),T`Ne plus suivre`,T`Suivre ce coureur`);
+export const marque=bouton.html;
+export const majMarque=(tr,i)=>{const b=tr.querySelector('.mq');if(b.getAttribute('aria-pressed')!==String(ids.includes(i)))bouton.maj(b,i)};
 function envoyer(){
  const e={...p};if(!lie||!Object.keys(e).length)return;
  // En cas d'échec, les changements restent en attente jusqu'à la prochaine connexion.

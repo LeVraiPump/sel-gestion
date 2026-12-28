@@ -8,7 +8,7 @@ import {demander} from './encheres-admin.js';
 import {faire} from './actions.js';
 import {Refus,parNom,libelle} from './regles.js';
 import {CATEGORIES,VIDE,reprendre} from './regles-calendrier.js';
-import {saison,parcours,obstacle,basculer,inscrits,complet,suivi,listes,reglerCourse,chevaucher,valeur,PLAFOND} from './regles-fatigue.js';
+import {saison,programme,basculer,inscrits,suivi,listes,reglerCourse,chevaucher,valeur,PLAFOND} from './regles-fatigue.js';
 import * as base from './base.js';
 // F = undefined tant que rien n'est arrivé, false si les règles Firebase ne sont pas publiées. TOUT = inscriptions de toutes les équipes, pour les admins.
 let E=null,C=null,F,S=saison(null),moi=null,admin=false,TOUT=null,I={},suivie='',stop=null,choisie='',vue=matchMedia('(max-width:720px)').matches?'course':'tableau',ouverte='',vu={};
@@ -55,16 +55,15 @@ function dessiner(){
  $('x-note').textContent=(vue==='course'?T`Touche une course, puis les coureurs à inscrire.`:T`Touche une case pour inscrire un coureur (P) ou le retirer. Le chiffre est sa fatigue au départ de la course : la case est rouge quand il dépasse le plafond. Une case hachurée est impossible pour une autre raison : touche-la pour savoir laquelle. Touche le nom d’une course pour voir son profil et ses étapes.`)+' '+(vue==='course'?T`Un coureur marqué en vert a terminé son programme. Pour le marquer toi-même, passe par le tableau.`:T`Un nom sur fond vert a terminé son programme. Il passe au vert tout seul quand plus aucune course n’est possible, ou quand tu coches la case à côté du nom.`)+' '+T`Le bouton « i » montre les notes du coureur.`+' '+T`Une course ajoute son coût à la fatigue du coureur, et chaque fin de mois en retire. Au départ, un coureur doit avoir ${F?.max??PLAFOND} points au plus, ou le plafond indiqué pour la course.`;
 }
 const cat=c=>`<span class="cat ${c.k}">${CATEGORIES[c.k]||''}</span>`,mois=k=>T`Mois ${k+1}`;
-const bloque=(i,id,L,J)=>J[i]?.includes(id)?'':obstacle(S,J,L,i,id);
-// Terminé : marqué à la main, ou plus aucune course possible.
-const fini=(i,L,J)=>!!J.ok?.[i]||complet(S,J,L,i);
 function parCourse(L,J){
- const P=new Map(L.map(i=>[i,parcours(S,J[i]||[])])),libre=modifiable();
+ const P=new Map(L.map(i=>[i,programme(S,J,L,i)])),
+  // Terminé : marqué à la main, ou plus aucune course possible.
+  fini=i=>!!J.ok?.[i]||P.get(i).complet,libre=modifiable();
  ecrire('x-liste',S.M.map((m,k)=>`<h3>${mois(k)}</h3><ul>`+m.c.map(c=>{
   const D=inscrits(J,L,c.id),on=ouverte===c.id;
   return`<li><button class="tete" data-o="${esc(c.id)}" data-k="${esc(c.id)}" aria-expanded="${on}"><b>${esc(c.n)}</b><span class="nb ${D.length===c.q?'plein':D.length>c.q?'trop':''}">${D.length} / ${c.q}</span><small>${cat(c)} ${pts(c.p)}</small></button>${D.length?`<p class="noms">${D.map(i=>`<span>${esc(nom(i))}${boutonFiche(i)}</span>`).join('')}</p>`:''}`
    +(on?`<div class="choix"><p><button data-f="${esc(c.id)}" data-k="f${esc(c.id)}">${T`Profil et étapes`}</button></p>${c.max!==(F?.max??PLAFOND)?`<p>${T`Plafond de cette course : ${pts(c.max)} au départ.`}</p>`:''}${c.h.length?`<p>${T`En même temps que : ${c.h.map(o=>esc(S.C.get(o).n)).join(', ')}.`}</p>`:''}`
-    +L.map(i=>{const p=J[i]?.includes(c.id),f=P.get(i).a[c.id],non=bloque(i,c.id,L,J);return`<div class="${fini(i,L,J)?'fini':''}"><button data-i="${esc(i)}" data-c="${esc(c.id)}" data-k="${esc(c.id+'/'+i)}" aria-pressed="${!!p}" class="${non?'non':''}" ${libre?'':'disabled'}><b>${esc(nom(i))}</b><span class="${f>c.max?'rouge':''}">${f}</span><small>${fini(i,L,J)?`<em>${T`Programme terminé`}</em> · `:''}${non?esc(non):forts(i)}</small></button>${boutonFiche(i)}</div>`}).join('')+'</div>':'')+'</li>'}).join('')
+    +L.map(i=>{const p=J[i]?.includes(c.id),f=P.get(i).p.a[c.id],non=P.get(i).non[c.id];return`<div class="${fini(i)?'fini':''}"><button data-i="${esc(i)}" data-c="${esc(c.id)}" data-k="${esc(c.id+'/'+i)}" aria-pressed="${!!p}" class="${non?'non':''}" ${libre?'':'disabled'}><b>${esc(nom(i))}</b><span class="${f>c.max?'rouge':''}">${f}</span><small>${fini(i)?`<em>${T`Programme terminé`}</em> · `:''}${non?esc(non):forts(i)}</small></button>${boutonFiche(i)}</div>`}).join('')+'</div>':'')+'</li>'}).join('')
   +`</ul>${k<S.M.length-1?`<p class="recup">${T`Récupération : −${m.r}`}</p>`:''}`).join(''));
 }
 // Colonnes du tableau : les courses, et après chaque mois la fatigue une fois la récupération faite.
@@ -77,10 +76,10 @@ function tableau(L,J){
   const n=inscrits(J,L,c.id).length;return`<th class="${c.k}"><button data-f="${esc(c.id)}" data-k="f${esc(c.id)}" title="${esc(c.n)} · ${CATEGORIES[c.k]||''} · ${pts(c.p)} · ${T`plafond ${c.max}`}"><span class="haut">${esc(c.n)}</span><i>${CATEGORIES[c.k]||''}</i><b>+${c.p}</b><small class="${n===c.q?'plein':n>c.q?'trop':''}">${n}/${c.q}</small></button></th>`}).join(''));
  let A='',B='';
  for(const i of L){
-  const p=parcours(S,J[i]||[]),faux=new Set(p.pb.map(x=>x.id));
-  const plein=K.every(({c})=>!c||J[i]?.includes(c.id)||bloque(i,c.id,L,J)),oui=plein||!!J.ok?.[i];
+  const {p,non:N,complet:plein}=programme(S,J,L,i),faux=new Set(p.pb.map(x=>x.id));
+  const oui=plein||!!J.ok?.[i];
   A+=`<tr class="${oui?'fini':''}"><td><input type="checkbox" data-fini="${esc(i)}" data-k="ok${esc(i)}" aria-label="${T`Programme terminé`}${DP}${esc(nom(i))}" title="${plein?T`Programme terminé : plus aucune course possible`:T`Marquer le programme comme terminé`}" ${oui?'checked':''} ${libre&&!plein?'':'disabled'}><span title="${esc(nom(i))}">${esc(nom(i))}<small>${forts(i)}</small></span>${boutonFiche(i)}</td></tr>`;
-  B+='<tr>'+K.map(({c,m})=>{if(!c)return`<td class="rec ${p.s[m]>(F?.max??PLAFOND)?'rouge':''}">${p.s[m]}</td>`;const on=J[i]?.includes(c.id),f=p.a[c.id],non=bloque(i,c.id,L,J);
+  B+='<tr>'+K.map(({c,m})=>{if(!c)return`<td class="rec ${p.s[m]>(F?.max??PLAFOND)?'rouge':''}">${p.s[m]}</td>`;const on=J[i]?.includes(c.id),f=p.a[c.id],non=N[c.id];
    return`<td><button data-i="${esc(i)}" data-c="${esc(c.id)}" data-k="${esc(c.id+'/'+i)}" aria-pressed="${!!on}" class="${faux.has(c.id)?'faux':f>c.max?'rouge':non?'non':''}" aria-label="${esc(nom(i))}, ${esc(c.n)}${DP}${pts(f)}" ${libre?'':'disabled'}>${on?'P':f}</button></td>`}).join('')+'</tr>';
  }
  ecrire('x-tn',A);ecrire('x-tb',B);

@@ -7,11 +7,9 @@
 // Points, victoires et primes ne sont jamais enregistrés : tout est recalculé à partir des résultats, donc corriger ou retirer une course suffit.
 import {parId,plain} from './commun.js';
 import {T} from './langue.js';
-import {Refus} from './regles.js';
-import {reglage} from './regles-pcm.js';
+import {no,reglage} from './regles.js';
 import {PAYS} from './pays.js';
 import {COURSES} from './courses.js';
-const no=m=>{throw new Refus(m)};
 export const SAISON_UCI=16;
 // Barème envoyé par le propriétaire le 27 décembre 2026. Il l'emporte sur celui de la présentation « La Réforme », un peu différent.
 // g général, e étape, a points et montagne, c classique. P = primes : g [1er, 2e, 3e, top 5, top 10], a [1er, top 3], e [1, 2, 3 étapes], b bonus par étape.
@@ -117,7 +115,7 @@ export function classerCycle(E,Q){
 const PAR=new Map(Object.entries(PAYS).flatMap(([p,[,l]])=>l.map(i=>[String(i),p]))),CODES=Object.keys(PAYS);
 export const paysDe=i=>PAR.get(String(i))||'';
 export const rangPays=p=>CODES.indexOf(p);
-export const europeen=i=>!!PAYS[paysDe(i)]?.[0];
+const europeen=i=>!!PAYS[paysDe(i)]?.[0];
 // Champions : le plus de victoires hors classements généraux. À égalité, le mieux classé à l'UCI ; ex = égalité parfaite, à trancher par la ligue.
 export function champions(C){
  const L=Object.entries(C).filter(([,x])=>x.vh).map(([i,x])=>({i,p:paysDe(i),vh:x.vh,pts:x.pts})).sort((a,b)=>b.vh-a.vh||b.pts-a.pts);
@@ -144,7 +142,7 @@ export function deviner(s){
 }
 const lettres=s=>mots(s).join(''),sansPseudo=s=>String(s||'').replace(/\(.*$/,'');
 // Équipe du site à partir du nom écrit dans le jeu, réglé dans Suivi. À l'écran, le pseudo du joueur suit entre parenthèses.
-export function trouverEquipe(E,s,flou){
+function trouverEquipe(E,s,flou){
  const x=lettres(sansPseudo(s));if(!x)return'';
  const L=Object.keys(E.t).map(t=>({t,n:lettres(reglage(E,t).nom)})).filter(y=>y.n),e=L.find(y=>y.n===x);if(e||!flou)return e?.t||'';
  const p=L.map(y=>({t:y.t,d:distance(x,y.n)/Math.max(x.length,y.n.length)})).sort((a,b)=>a.d-b.d)[0];return p?.d<=.25?p.t:'';

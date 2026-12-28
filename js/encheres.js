@@ -1,6 +1,6 @@
 // Onglet Enchères : listes, mises et choix du contrat. Tout le monde peut regarder, un manager titulaire peut miser.
 import {COUREURS} from './donnees.js';
-import {$,NOTES,PROFILS,esc,plain,eur,nombre as f0,montant,nom,parId,lettre,teinte,pastille,grille,say,cache} from './commun.js';
+import {$,NOTES,PROFILS,MINIMUMS as MINS,champsMinimums,titreTri,esc,plain,eur,nombre as f0,montant,nom,parId,cles,teinte,pastille,grille,say,cache} from './commun.js';
 import {T,pl} from './langue.js';
 import {maillot,avecMaillot} from './maillots.js';
 import {boutonFiche} from './fiche-coureur.js';
@@ -8,11 +8,10 @@ import {lots} from './lots.js';
 import {epingle,comparateur} from './epingles.js';
 import {suivis,marque,majMarque,auChangement} from './suivis.js';
 import {Refus,EFFECTIF_MAX,S_MAX,depuisPublic,decouper,equipe,fin} from './regles.js';
-import {JOUR,PAS,SAISON,salaire,phase,finEnchere,finChoix,total,miseMin,miseMax,situation,disponible,verifierMise,verifierDuree} from './regles-encheres.js';
+import {PAS,SAISON,salaire,phase,finEnchere,finChoix,total,miseMin,miseMax,situation,disponible,verifierMise,verifierDuree} from './regles-encheres.js';
 import * as base from './base.js';
-const cles=new Map(COUREURS.map(r=>[String(r[0]),plain(r[1])])),IDS=[...cles.keys()],KEY='encheres-v1';
+const IDS=[...cles.keys()],KEY='encheres-v1';
 let recues=false,direct=false,choisie=false,E=null,X=null,moi=null,admin=null,vue='cours',sorts={},r0=null,sure=false,lignes=new Map,ordre='',tete='',avant=null;
-const MINS=[['AVG',T`Moyenne générale`,2],...NOTES.map(([k,n],j)=>[k,n,j+4]),['FT',T`Focus Tour`,18],['FC',T`Focus classique`,19]];
 const now=base.horloge,t=()=>moi?.titulaire&&E?.t[moi.t]?moi.t:'';
 
 // Une colonne : [clé, titre, valeur de tri, affichage, largeur, titre complet, sens du premier tri].
@@ -58,7 +57,7 @@ function draw(){
  const val=(i,k)=>k==='quand'?gagne(i).at:C.find(c=>c[0]===k)[2](i);
  const passe=i=>parId.has(i)&&q.every(w=>cles.get(i).includes(w))&&(!mg||managerDe(i)===mg||decouper(mg).includes(managerDe(i)))&&(px===''||salaire(i)<=+px)&&mins.every(([k,v])=>parId.get(i)[k]>=v)&&(!pr||Object.entries(pr).every(([k,v])=>parId.get(i)[K.indexOf(k)+4]>=v)),filtre=nf||pr||q.length,ids=V.ids().filter(passe)
   .sort((a,b)=>{for(const[k,d]of S){const x=val(a,k),y=val(b,k),z=typeof x==='string'?x.localeCompare(y,'fr'):x-y;if(z)return z*d}return parId.get(b)[2]-parId.get(a)[2]||nom(a).localeCompare(nom(b),'fr')});
- const h=C.map(([k,n,,,,l,])=>{const on=S[0][0]===k;return`<th class="${on?'on':''}" aria-sort="${on?(S[0][1]>0?'ascending':'descending'):'none'}"><button data-c="${k}" title="${l||n}">${n}${on?(S[0][1]>0?' ↑':' ↓'):''}</button></th>`}),H=vue+h.join('');
+ const h=C.map(([k,n,,,,l])=>titreTri(k,n,l,S[0][0]===k?S[0][1]:0)),H=vue+h.join('');
  if(tete!==H){tete=H;$('e-hn').innerHTML=h[0];$('e-hd').innerHTML=h.slice(1).join('');const w=C.slice(1).reduce((a,c)=>a+c[4],0),cols=C.slice(1).map(c=>`<col style="width:${c[4]}px">`).join('');$('e-ht').querySelector('colgroup').innerHTML=cols;$('e-ht').style.minWidth=w+'px';COLB.colonnes(cols,w)}
  for(const i of ids){
   const html=C.slice(1).map(c=>c[3](i)).join('');let L=lignes.get(i);
@@ -161,7 +160,7 @@ export const actuel=()=>r0;
 $('e-vues').innerHTML=Object.keys(VUES).map(v=>`<button data-v="${v}"></button>`).join('');
 $('e-profil').insertAdjacentHTML('beforeend',Object.keys(PROFILS).map(p=>`<option value="${p}">${T(p)}</option>`).join(''));
 for(const z of['e-vues','e-vide'])$(z).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const garder=z==='e-vide';vue=b.dataset.v;choisie=true;r0=null;if(!garder)$('e-q').value='';$('e-bs').scrollLeft=0;refaire()});
-$('e-mins').innerHTML=`<label><span id="e-mgt">Manager</span><select id="e-mg"><option value="">${T`Tous`}</option></select></label><label>${T`Salaire maximum`}<input id="e-px" type="number" inputmode="numeric" min="0" step="500"></label>`+MINS.map(([k,n,c])=>c>17?`<label>${n}<select id="e-m${k}"><option value="">${T`Toutes`}</option><option value="5">A</option>${[4,3,2,1].map(v=>`<option value="${v}">${T`${lettre(v)} ou mieux`}</option>`).join('')}</select></label>`:`<label>${T(k)} · ${n}<input id="e-m${k}" type="number" inputmode="numeric" min="50" max="90" placeholder="${T`min.`}"></label>`).join('');
+$('e-mins').innerHTML=`<label><span id="e-mgt">Manager</span><select id="e-mg"><option value="">${T`Tous`}</option></select></label><label>${T`Salaire maximum`}<input id="e-px" type="number" inputmode="numeric" min="0" step="500"></label>`+champsMinimums('e-m');
 $('e-mins').addEventListener('input',refaire);
 $('e-raz').addEventListener('click',()=>{for(const e of $('v3').querySelectorAll('.mins input,.mins select,#e-q,#e-profil'))e.value='';refaire()});
 for(const i of['e-q','e-profil'])$(i).addEventListener('input',refaire);

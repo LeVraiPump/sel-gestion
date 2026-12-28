@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {createRequire} from 'node:module';
-import {script,regler,reglage,manques,affectations,enCours} from '../js/regles-pcm.js';
-import {vuePublique,Refus} from '../js/regles.js';
+import {script,regler,manques,affectations,enCours} from '../js/regles-pcm.js';
+import {vuePublique,reglage,Refus} from '../js/regles.js';
 import {COUREURS} from '../js/donnees.js';
 const ids=COUREURS.map(r=>String(r[0])),H=36e5,T0=1e12,refuse=(f,m)=>assert.throws(f,e=>e instanceof Refus&&m.test(e.message));
 const etat=()=>({r:{[ids[0]]:['j06',2],[ids[1]]:['j09',3]},t:{j06:{n:'Nene',b:1},j09:{n:'Pump',b:1}},g:{min:20,price:8000},m:{}});

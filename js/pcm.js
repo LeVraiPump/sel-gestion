@@ -1,9 +1,9 @@
 // Export vers Pro Cycling Manager, dans l'onglet Suivi : réglages de chaque équipe, mise à jour d'un fichier .cdb et script SQL de secours.
 import {$,esc,say} from './commun.js';
-import {T,pl} from './langue.js';
+import {T} from './langue.js';
 import {avecMaillot} from './maillots.js';
-import {Refus} from './regles.js';
-import {reglage,regler,manques,enCours,plan,majCdb,coursesAbsentes,script} from './regles-pcm.js';
+import {Refus,reglage} from './regles.js';
+import {regler,manques,enCours,plan,majCdb,coursesAbsentes,script} from './regles-pcm.js';
 import {faire,echec} from './actions.js';
 import {pourExport,nomsCourses} from './fatigue.js';
 import * as base from './base.js';

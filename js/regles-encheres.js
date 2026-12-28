@@ -7,8 +7,7 @@
 // Les écrans la comptent aussitôt (avecGagnes), et le premier admin connecté l'enregistre dans l'effectif (solder).
 import {parId,nom,eur} from './commun.js';
 import {T} from './langue.js';
-import {Refus,EFFECTIF_MAX,S_MAX,fin,equipe,annuler,annulable} from './regles.js';
-const no=m=>{throw new Refus(m)};
+import {no,EFFECTIF_MAX,fin,equipe,annuler,annulable} from './regles.js';
 export const JOUR=864e5,PAS=500,SAISON=2;
 export const salaire=i=>parId.get(String(i))[3];
 export const finEnchere=l=>l.at+JOUR;
