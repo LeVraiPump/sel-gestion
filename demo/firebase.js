@@ -36,7 +36,7 @@ export const setDoc=async(r,d,o)=>{await pause();relire();mettre(r.p,d,o);garder
 export const runTransaction=async(_,f)=>{await pause();relire();const L=[];const v=await f({get:async r=>photo(r.p),set:(r,d,o)=>L.push(()=>mettre(r.p,d,o)),update:(r,d)=>L.push(()=>changer(r.p,d)),delete:r=>L.push(()=>{delete B.docs[r.p]})});for(const w of L)w();garder();return v};
 // Connexion : on choisit qui on est dans la barre du bas, sans mot de passe.
 const auth={currentUser:null};const suivis=new Set;
-function connecter(){const m=essai.moi,c=comptes.find(c=>c.mail===m);auth.currentUser=m?{email:m,emailVerified:true,displayName:c?.n||null,reload:async()=>{},getIdToken:async()=>{}}:null;for(const f of suivis)f(auth.currentUser)}
+function connecter(){const m=essai.moi,c=comptes.find(c=>c.mail===m);auth.currentUser=m?{email:m,emailVerified:true,displayName:c?.n||null,reload:async()=>{},getIdToken:async()=>{},getIdTokenResult:async()=>({claims:{email_verified:true}})}:null;for(const f of suivis)f(auth.currentUser)}
 export const getAuth=()=>auth,onIdTokenChanged=(a,f)=>{suivis.add(f);queueMicrotask(connecter);return()=>suivis.delete(f)};
 export const signOut=async()=>{essai.choisir('');dispatchEvent(new Event('essai'))};
 export class GoogleAuthProvider{setCustomParameters(){}}

@@ -145,17 +145,20 @@ export const retirerAdmin=m=>fb.deleteDoc(fb.doc(db,'admins',m));
 
 // Session : cb({etat: 'dehors' | 'verifier' | 'refuse' | 'admin', mail, chef}).
 export function session(cb,ko){
- let stop;
- return fb.onIdTokenChanged(auth,u=>{
-  stop?.();stop=null;if(!u)return cb({etat:'dehors'});
+ let stop,tour=0;
+ return fb.onIdTokenChanged(auth,async u=>{
+  const n=++tour;stop?.();stop=null;if(!u)return cb({etat:'dehors'});
   const mail=u.email.toLowerCase();if(!u.emailVerified)return cb({etat:'verifier',mail});
-  stop=lire(fb.doc(db,'admins',mail),d=>cb({etat:d?'admin':'refuse',mail,chef:d?.role==='owner'}),ko);
+  // Juste après la confirmation de l'adresse, l'ancien jeton la dit encore non confirmée et Firebase refuse tout : en demander un neuf d'abord.
+  // Le nouveau jeton rappelle cette fonction : seul le dernier appel continue. Hors ligne, on écoute quand même : la réponse viendra au retour du réseau.
+  try{if(!(await u.getIdTokenResult()).claims.email_verified)await u.getIdToken(true)}catch{}
+  if(n===tour)stop=lire(fb.doc(db,'admins',mail),d=>cb({etat:d?'admin':'refuse',mail,chef:d?.role==='owner'}),ko);
  });
 }
 export const google=()=>{const p=new fb.GoogleAuthProvider;p.setCustomParameters({prompt:'select_account'});return fb.signInWithPopup(auth,p)};
 export const entrer=(m,p)=>fb.signInWithEmailAndPassword(auth,m,p);
 export const creer=async(m,p)=>{const c=await fb.createUserWithEmailAndPassword(auth,m,p);await fb.sendEmailVerification(c.user)};
 export const renvoyer=()=>fb.sendEmailVerification(auth.currentUser);
-export const verifier=async()=>{await auth.currentUser.reload();await auth.currentUser.getIdToken(true);return auth.currentUser.emailVerified};
+export const verifier=async()=>{await auth.currentUser.reload();return auth.currentUser.emailVerified};
 export const oublie=m=>fb.sendPasswordResetEmail(auth,m);
 export const sortir=()=>fb.signOut(auth);
