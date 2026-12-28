@@ -59,7 +59,7 @@ Les textes sont écrits en français dans `index.html` et dans le code, avec ``T
 - `public/calendrier` : courses, étapes, mois et soirées, lisible par tous. Son format est décrit au début de `js/regles-calendrier.js`.
 - `profils/{course-étape-…}` : capture d'une étape, réduite dans le navigateur (700 Ko au plus).
 - `public/fatigue` : ouverture et réglages du fichier fatigue, lisibles par tous.
-- `inscriptions/{équipe}` : courses de chaque coureur, lisibles par le manager de l'équipe et les admins.
+- `inscriptions/{équipe}` : courses de chaque coureur et programmes marqués comme terminés (`ok`), lisibles par le manager de l'équipe et les admins.
 - `mouvements/*` : historique. Un mouvement s'annule mais ne s'efface pas.
 - `admins/{adresse en minuscules}` : `role` vaut `owner` ou `admin`. Le premier propriétaire se crée à la main dans la console, les autres admins s'ajoutent depuis le site.
 

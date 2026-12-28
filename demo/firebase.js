@@ -19,7 +19,9 @@ const sortir=x=>x&&typeof x==='object'?'$t'in x?new Timestamp(x.$t):Array.isArra
 class Op{constructor(k,n){this.k=k;this.n=n}}
 export const serverTimestamp=()=>new Op('date'),increment=n=>new Op('plus',n),deleteField=()=>new Op('moins');
 const entrer=(x,v)=>x instanceof Op?x.k==='date'?{$t:Date.now()}:x.k==='plus'?(v||0)+x.n:undefined:x instanceof Timestamp?{$t:x.$t}:Array.isArray(x)?x.map(y=>entrer(y)):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,y])=>[k,entrer(y,v?.[k])]).filter(e=>e[1]!==undefined)):x;
-const mettre=(p,d,o)=>{const a=B.docs[p];B.docs[p]=o?.merge?Object.fromEntries(Object.entries({...a,...Object.fromEntries(Object.entries(d).map(([k,v])=>[k,entrer(v,a?.[k])]))}).filter(e=>e[1]!==undefined)):entrer(d)};
+// Comme Firestore avec merge : les objets se complètent, le reste est remplacé.
+const simple=x=>x&&Object.getPrototypeOf(x)===Object.prototype,fondre=(a,d)=>Object.fromEntries(Object.entries({...a,...Object.fromEntries(Object.entries(d).map(([k,v])=>[k,simple(v)?fondre(a?.[k],v):entrer(v,a?.[k])]))}).filter(e=>e[1]!==undefined));
+const mettre=(p,d,o)=>{const a=B.docs[p];B.docs[p]=o?.merge?fondre(a,d):entrer(d)};
 const changer=(p,d)=>{if(!B.docs[p])throw Error('absent');for(const [c,v] of Object.entries(d)){const L=c.split('.'),f=L.pop();let o=B.docs[p];for(const k of L)o=o[k]??={};const n=entrer(v,o[f]);if(n===undefined)delete o[f];else o[f]=n}};
 const photo=p=>({id:p.split('/').pop(),ref:{p},exists:()=>!!B.docs[p],data:()=>sortir(B.docs[p]),metadata:{fromCache:false}});
 export const initializeApp=()=>({}),getFirestore=()=>({}),connectFirestoreEmulator=()=>{},connectAuthEmulator=()=>{};

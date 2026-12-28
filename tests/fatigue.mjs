@@ -43,6 +43,12 @@ ok('catégorie sous le nom',/Nice\s+Tour A\s+\+8/.test(await txt(m,'#x-hd [data-
 await m.click(case_(r,'18'));await attend('Vuelta refusée et expliquée',()=>txt(m,'#toast'),/28 points de fatigue au départ de La Vuelta, 19 au maximum/);
 await m.click(case_(r,'139'));await attend('chevauchement refusé',()=>txt(m,'#toast'),/Paris - Nice.*se chevauchent|se chevauchent/);
 await m.click(case_(r,'135'));await attend('retrait',()=>txt(m,case_(r,'18')),/^15$/);await m.click(case_(r,'18'));await attend('Vuelta acceptée',()=>txt(m,case_(r,'18')),/^P$/);
+// Programme terminé : à la main d'abord, puis tout seul quand il ne reste aucune course possible
+{const l=x=>m.locator('#x-tn tr',{has:m.locator(`[data-fini="${x}"]`)}),vert=x=>l(x).evaluate(e=>String(e.classList.contains('fini'))),case1=x=>`[data-fini="${x}"]`;
+ok('pas encore terminé',await vert(r2)==='false');await m.click(case1(r2));await attend('nom en vert à la main',()=>vert(r2),/true/);await m.reload();await attend('vert gardé après rechargement',()=>vert(r2),/true/);await m.click(case_(r2,'25'));await attend('programme encore modifiable',()=>txt(m,case_(r2,'25')),/^P$/);await m.click(case_(r2,'25'));ok('toujours vert',await vert(r2)==='true');
+const r3=S[6][0];for(let k=0;k<60;k++){const b=m.locator(`#x-tb [data-i="${r3}"][aria-pressed=false]:not(.rouge,.non)`);if(!await b.count())break;await b.first().click();await m.waitForTimeout(40)}await attend('vert tout seul',()=>vert(r3),/true/);ok('case automatique bloquée',await m.isDisabled(case1(r3))&&await m.isChecked(case1(r3)));await m.evaluate(()=>scrollTo(0,300));await m.screenshot({path:SORTIE+'/termine.png'});await m.emulateMedia({colorScheme:'dark'});await m.screenshot({path:SORTIE+'/termine-sombre.png'});await m.emulateMedia({colorScheme:'light'});
+await m.locator(`#x-tb [data-i="${r3}"][aria-pressed=true]`).first().click();await attend('une course se libère : plus vert',()=>vert(r3),/false/);for(let k=0;k<60;k++){const b=m.locator(`#x-tb [data-i="${r3}"][aria-pressed=true]`);if(!await b.count())break;await b.first().click();await m.waitForTimeout(40)}
+await tel.click('#n7');await tel.click('#x-vues [data-v=tableau]');await tel.screenshot({path:SORTIE+'/tableau-tel0.png'});await tel.click('#x-vues [data-v=course]')}
 await m.reload();await attend('gardé après rechargement',()=>m.locator('#x-tb [aria-pressed=true]').count().then(String),/^3$/);await m.screenshot({path:SORTIE+'/tableau.png'});
 // Manager sur téléphone, par course : l'équipe des autres reste invisible
 await tel.click('#n7');await attend('par course sur téléphone',()=>txt(tel,'#x-liste'),/Mois 1.*La Marseillaise.*0 \/ 5/);ok('inscriptions des autres invisibles',!(await txt(tel,'#x-liste')).includes(nom(S[0])));
@@ -55,9 +61,9 @@ await chef.fill('#x-courses [data-c="18"][data-q=x]','');await chef.keyboard.pre
 await chef.click('#x-courses [data-a="133"][data-b="139"]');await attend('chevauchement retiré',()=>chef.locator('#x-courses [data-a="133"][data-b="139"]').count().then(String),/^0$/);
 await chef.click('#x-fermer');await attend('fermé pour le manager',()=>txt(m,'#x-etat'),/Fermé/);ok('cases bloquées',await m.isDisabled(case_(r,'302')));await chef.click(case_(r,'302'));await attend('admin corrige, vu en direct',()=>txt(m,case_(r,'302')),/^P$/);
 if(process.env.CDB){
- await chef.goto(U+'#suivi');await chef.waitForSelector('#p-equipes li');await chef.waitForTimeout(500);
  // Rappel : une course du calendrier manque dans la base. Annuler ne télécharge rien.
  const saison=saison15();await poser('public/calendrier',{...saison,v:2,on:true,c:{...saison.c,'x-pump':{n:'Tour de Pump',k:'CB',nb:1,e:{}}},m:saison.m.map((x,k)=>k?x:{...x,l:[...x.l,'x-pump']})});await attend('course ajoutée',()=>chef.locator('#x-courses [data-c="x-pump"]').count().then(String),/^3$/);
+ await chef.goto(U+'#suivi');await chef.waitForSelector('#p-equipes li');await chef.waitForTimeout(500);
  let recus=0;chef.on('download',()=>recus++);await chef.setInputFiles('#p-fichier',process.env.CDB);await chef.waitForSelector('#p-rappel[open]');ok('rappel des courses absentes',(await txt(chef,'#p-r-titre')).startsWith('1 course')&&await txt(chef,'#p-r-liste')==='Tour de Pump',await txt(chef,'#p-rappel'));
  await chef.screenshot({path:SORTIE+'/rappel.png'});await chef.click('#p-rappel [value=non]');await attend('export annulé',()=>txt(chef,'#msg'),/Export annulé/);await chef.waitForTimeout(500);ok('rien de téléchargé',!recus);
  await chef.setInputFiles('#p-fichier',process.env.CDB);await chef.waitForSelector('#p-rappel[open]');const[f]=await Promise.all([chef.waitForEvent('download',{timeout:20000}),chef.click('#p-rappel [value=oui]')]);await attend('export annoncé',()=>txt(chef,'#msg'),/4 coureurs inscrits.*Fichier fatigue incomplet : Leo, Max, Pump|4 coureurs inscrits/);
@@ -65,7 +71,7 @@ if(process.env.CDB){
 }
 if(process.env.CDB){
  // Toutes les courses sont dans la base : pas de rappel.
- await poser('public/calendrier',{...saison15(),v:3,on:true});await attend('course enlevée',()=>chef.locator('#x-courses [data-c="x-pump"]').count().then(String),/^0$/);await Promise.all([chef.waitForEvent('download',{timeout:20000}),chef.setInputFiles('#p-fichier',process.env.CDB)]);ok('pas de rappel si rien ne manque',!await chef.locator('#p-rappel[open]').count());
+ await poser('public/calendrier',{...saison15(),v:3,on:true});await chef.evaluate(()=>{location.hash='fatigue'});await attend('course enlevée',()=>chef.locator('#x-courses [data-c="x-pump"]').count().then(String),/^0$/);await chef.evaluate(()=>{location.hash='suivi'});await Promise.all([chef.waitForEvent('download',{timeout:20000}),chef.setInputFiles('#p-fichier',process.env.CDB)]);ok('pas de rappel si rien ne manque',!await chef.locator('#p-rappel[open]').count());
 }
 // Aucun texte illisible, au repos ou sous le curseur, dans tous les onglets d'un admin.
 for(const h of['encheres','calendrier','resultats','uci','fatigue','coureurs','effectifs','suivi']){await chef.evaluate(x=>{location.hash=x},h);await chef.waitForTimeout(400);await chef.evaluate(()=>{for(const d of document.querySelectorAll('details'))d.open=true});if(h==='fatigue'&&await chef.isVisible('#x-vues'))await contraste(chef,ok,'fatigue par course');await contraste(chef,ok,'onglet '+h);await fichesPartout(chef,ok,h);if(['effectifs','suivi','fatigue'].includes(h))await chef.screenshot({path:SORTIE+`/fiches-${h}.png`,fullPage:h!=='effectifs'})}
