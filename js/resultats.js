@@ -1,7 +1,7 @@
 // Onglet Résultats : courses déjà jouées, puis classements de chaque étape. Lecture publique ; les admins ajoutent et retirent.
 import {$,esc,eur,nom} from './commun.js';
 import {T,pl,ieme} from './langue.js';
-import {avecMaillot,maillot} from './maillots.js';
+import {avecEquipe,nomsEquipe,maillot} from './maillots.js';
 import {drapeauDe} from './drapeaux.js';
 import {boutonFiche} from './fiche-coureur.js';
 import {BAREME,TITRES,classique,places,pointsDe,primes,terminee,corriger,equipesChrono,tempsAffiche} from './regles-uci.js';
@@ -14,7 +14,7 @@ export function etat(e){E=e;saisie.etat(E,U);dessiner()}
 // null = pas lisible, {c: {}} = aucune course.
 export function donnees(u){U=u;saisie.etat(E,U);dessiner()}
 export function activer(ok){admin=ok;$('r-admin').hidden=!ok;if(!ok){saisie.vider();corr=null}dessiner()}
-const equipe=t=>E?.t[t]?avecMaillot(t,E.t[t].n):'';
+const equipe=t=>E?.t[t]?avecEquipe(E,t):'';
 export const categorie=k=>`<span class="cat ${k}">${BAREME[k].n}</span>`;
 const temps=v=>esc(tempsAffiche(v));
 // Correction en cours : {j étape, q classement, avant, r}. Rien n'est enregistré avant le bouton.
@@ -35,7 +35,7 @@ function dessiner(){
  if(f)$('r-course').querySelector(`[data-k="${f}"]`)?.focus({preventScroll:true});$('r-course').querySelector('.jours [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'});
 }
 const ecrit=i=>i[0]==='?'?i.slice(1):nom(i);
-const podium=l=>`<ol class="podium">${l.slice(0,3).map((i,r)=>`<li>${maillot(C.t[i]||'')}<b>${ieme(r+1)}</b><span>${drapeauDe(i)}${esc(nom(i))}${boutonFiche(i)}</span><small>${esc(E?.t[C.t[i]]?.n||'')}</small></li>`).join('')}</ol>`;
+const podium=l=>`<ol class="podium">${l.slice(0,3).map((i,r)=>`<li>${maillot(C.t[i]||'')}<b>${ieme(r+1)}</b><span>${drapeauDe(i)}${esc(nom(i))}${boutonFiche(i)}</span>${E?.t[C.t[i]]?nomsEquipe(E,C.t[i]):''}</li>`).join('')}</ol>`;
 function course(){
  const cl=classique(C.k),e=C.e[jour],R=U.c[ouverte],dernier=cl||jour===C.nb,qs=['e','g','p','m'].filter(x=>e.r[x]);if(!qs.includes(q))q=qs[0];
  const edit=corr?.j===jour&&corr.q===q,l=edit?corr.r:e.r[q],pts=r=>q==='e'?e.x?0:pointsDe(C.k,q,r):dernier?pointsDe(C.k,q,r):0,avecPts=!!pts(0),final=!cl&&R.f?.g,gagnant=cl?C.e[1].r.e?.i:final;

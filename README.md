@@ -19,6 +19,7 @@ Le site est hébergé par GitHub Pages, sans étape de construction. Les donnée
 | --- | --- |
 | `js/regles.js` | Règles de la ligue : budgets, échanges, prolongations, annulation |
 | `js/regles-encheres.js` | Règles des enchères : mises, délais, contrats, remise à zéro |
+| `js/regles-managers.js` | Managers titulaires : pseudos, nom d'une équipe à plusieurs managers |
 | `js/lots.js` | Longues listes de coureurs, mises en forme seulement près de l'écran |
 | `polices/` | Police Archivo et sa licence |
 | `js/epingles.js` | Épingles et liste « Comparer les coureurs », communes aux trois onglets |
@@ -48,11 +49,11 @@ Les textes sont écrits en français dans `index.html` et dans le code, avec ``T
 
 ## Données
 
-- `public/effectifs` : coureurs, équipes, contrats et budgets totaux, lisibles par tous.
+- `public/effectifs` : coureurs, managers (`t`), noms d'équipes (`e`), contrats et budgets totaux, lisibles par tous.
 - `prive/etat` : l'état de référence, relu avant chaque écriture, pour les admins. `t.{équipe}.pcm` relie l'équipe à la base du jeu.
 - `public/encheres` : enchères en cours et remportées, lisibles par tous.
 - `prive/salaires` : salaires déposés au lancement, lus par les règles de sécurité.
-- `comptes/{adresse en minuscules}` : créé à la première connexion. `titulaire` et `t` (équipe) sont donnés par un admin.
+- `comptes/{adresse en minuscules}` : créé à la première connexion. `titulaire`, `t` (équipe) et `p` (pseudo) sont donnés par un admin.
 - `suivis/{adresse en minuscules}` : coureurs suivis aux enchères, lisibles par la personne seule.
 - `public/uci` : résumé de toutes les courses, d'où sont calculés les classements, lisible par tous.
 - `resultats/{IDrace}` : tous les classements d'une course, lisibles par tous.

@@ -51,6 +51,8 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Pas de serveur (offre Spark) : une enchère est gagnée par la seule heure de sa dernière mise. Les écrans la comptent aussitôt, et le premier admin connecté l'enregistre dans l'effectif.
 - « Manager titulaire » est un statut du compte (`comptes/{adresse}`), donné par un admin dans l'onglet Suivi. Il est indépendant des enchères, qui ne font que l'utiliser.
 - Une équipe peut avoir plusieurs managers titulaires (demande du propriétaire, 28 décembre 2026). Enchères, budget et inscriptions de fatigue sont rangés par équipe, donc partagés. Les « Suivis » restent propres à chaque compte. Le menu de Suivi montre le nom de l'équipe dans le jeu (`pcm.nom`) et range à part celles qui ont déjà un manager.
+- Nom d'équipe (demande du propriétaire, 28 décembre 2026) : celui de l'export (`pcm.nom`), publié dans `public/effectifs` (`e`). Classements, résultats, effectifs et menus l'affichent avec le manager à côté, moins visible : `avecEquipe`, `nomsEquipe` (`js/maillots.js`), `libelle` pour un menu. Les grandes listes de coureurs et les enchères gardent le manager seul, faute de place.
+- `E.t[id].n` est fait des pseudos des managers titulaires, joints par « + » (`js/regles-managers.js`). Le pseudo est dans `comptes/{adresse}.p`, modifiable dans Suivi. Le nom d'un compte Google et l'adresse ne sont jamais publiés.
 
 ## Résultats et classement UCI (codés dans `js/regles-uci.js`)
 - L'onglet Résultats est caché en ligne (`resultatsOuverts=false` dans `js/config.js`) jusqu'à ce que le propriétaire demande son ouverture, au début de la saison. Ce jour-là : publier `firestore.rules` dans la console Firebase, puis enlever cette ligne.

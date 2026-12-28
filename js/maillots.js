@@ -1,6 +1,7 @@
 // Maillots des équipes : un dessin simple par manager, utilisé partout où une équipe est affichée.
 // Dessin dans un carré de 100 sur 108 : le corps va de x = 24 à 76, les manches sont de part et d'autre.
 import {esc} from './commun.js';
+import {club} from './regles.js';
 const NOIR='#14141a',FORME='M34 6 6 20 0 50 20 54 24 40V102H76V40L80 54 100 50 94 20 66 6Q50 16 34 6Z';
 const p=(couleur,d)=>`<path fill="${couleur}" d="${d}"/>`,trait=(couleur,largeur,d)=>`<path fill="none" stroke="${couleur}" stroke-width="${largeur}" d="${d}"/>`,rond=(couleur,x,y,rx,ry=rx)=>`<ellipse fill="${couleur}" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`;
 const GAUCHE='M26 10 6 20-2 50 20 56 24 40Z',DROITE='M74 10 94 20 102 50 80 56 76 40Z',manches=c=>p(c,GAUCHE+DROITE),poignets=c=>p(c,'M-2 41 23 46 20 57-2 53ZM102 41 77 46 80 57 102 53Z'),col=c=>trait(c,9,'M32 5Q50 24 68 5');
@@ -32,6 +33,9 @@ const cle=id=>MAILLOTS[id]?id:IDS[[...String(id)].reduce((a,c)=>(a*31+c.charCode
 export const maillot=id=>`<i class="maillot m-${cle(id)}" aria-hidden="true"></i>`;
 // Nom d'équipe précédé de son maillot.
 export const avecMaillot=(id,texte)=>`${maillot(id)}${esc(texte)}`;
+// Nom de l'équipe, suivi de celui de son manager, moins visible.
+export const nomsEquipe=(E,t)=>{const e=club(E,t),n=E.t[t]?.n;return`<span class="club">${esc(e)}${n&&n!==e?` <small>${esc(n)}</small>`:''}</span>`};
+export const avecEquipe=(E,t)=>maillot(t)+nomsEquipe(E,t);
 
 // En-tête : les maillots sont suspendus dans un nouvel ordre à chaque visite. Seuls ceux qui tiennent dans la largeur se voient.
 const ordre=[...IDS];for(let i=ordre.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ordre[i],ordre[j]]=[ordre[j],ordre[i]]}

@@ -5,7 +5,7 @@ import {avecMaillot} from './maillots.js';
 import {boutonFiche} from './fiche-coureur.js';
 import {lots} from './lots.js';
 import {epingle,comparateur} from './epingles.js';
-import {bilan,depuisPublic,fin} from './regles.js';
+import {bilan,club,libelle,depuisPublic,fin} from './regles.js';
 const FIN='fin',K=[[T`Coureur`,1],['AVG',2,T`Moyenne générale`,56],...NOTES.map((s,i)=>[T(s[0]),i+4,s[1],42]),[T`Focus Tour`,18,'',58],[T`Focus classique`,19,'',72],[T`Salaire`,3,'',84],[T`Fin de contrat`,FIN,'',76]];
 let P=null,choisir=null,rs=[2,-1],opts='';
 const COLS=K.slice(1).map(c=>`<col style="width:${c[3]}px">`).join(''),noms=lots($('rn')),notes=lots($('rb'));$('ht').querySelector('colgroup').innerHTML=COLS;notes.colonnes(COLS);
@@ -16,8 +16,8 @@ export function effectifs(p){P=p;draw()}
 export function auClic(f){choisir=f;draw()}
 function draw(){
  $('rosters').hidden=!P;if(!P)return;$('v2msg').textContent='';if(cache('v2',draw))return;
- const B0=bilan(depuisPublic(P)).sort((a,b)=>a.n.localeCompare(b.n,'fr'));
- const o=`<option value="">${T`Tous les joueurs`}</option>`+B0.map(t=>`<option value="${esc(t.id)}">${esc(t.n)}</option>`).join('');
+ const E=depuisPublic(P),B0=bilan(E).sort((a,b)=>club(E,a.id).localeCompare(club(E,b.id),'fr'));
+ const o=`<option value="">${T`Toutes les équipes`}</option>`+B0.map(t=>`<option value="${esc(t.id)}">${esc(libelle(E,t.id))}</option>`).join('');
  if(opts!==o){const v=$('who').value;$('who').innerHTML=opts=o;$('who').value=P.t[v]?v:''}
  const h=K.map(([n,c,l])=>{const on=rs[0]===c;return`<th class="${on?'on':''}" aria-sort="${on?(rs[1]>0?'ascending':'descending'):'none'}"><button data-c="${c}" title="${l||n}">${n}${on?(rs[1]>0?' ↑':' ↓'):''}</button></th>`});
  $('hn').innerHTML=h[0];$('h2').innerHTML=h.slice(1).join('');
@@ -25,7 +25,7 @@ function draw(){
  for(const t of B0.filter(t=>!w||t.id===w)){
   const l=t.l.map(i=>[parId.get(i),P.r[i][1],i]).filter(x=>x[0]).sort((a,b)=>cmp(get(a[0],a[1]),get(b[0],b[1]))*rs[1]||b[0][2]-a[0][2]||cmp(a[0][1],b[0][1]));
   let A=`<tr class="t"><td>${avecMaillot(t.id,t.n)}</td></tr>`;
-  let B=`<tr class="t"><td colspan="${K.length-1}">${t.b===null?'':`<b>${T`Budget total ${eur(t.b)}`}</b> · `}${T`${t.c} coureur${pl(t.c)} · salaires ${eur(l.reduce((a,x)=>a+x[0][3],0))} · ${l.filter(x=>x[1]===2).length} en S16, ${l.filter(x=>x[1]===3).length} en S17`}${t.need?` · ${T`${t.need} à recruter`}`:''}</td></tr>`;
+  let B=`<tr class="t"><td colspan="${K.length-1}">${club(E,t.id)===t.n?'':`<span class="large"><b>${esc(club(E,t.id))}</b> · </span>`}${t.b===null?'':`<b>${T`Budget total ${eur(t.b)}`}</b> · `}${T`${t.c} coureur${pl(t.c)} · salaires ${eur(l.reduce((a,x)=>a+x[0][3],0))} · ${l.filter(x=>x[1]===2).length} en S16, ${l.filter(x=>x[1]===3).length} en S17`}${t.need?` · ${T`${t.need} à recruter`}`:''}</td></tr>`;
   for(const [x,s,i] of l){const n=esc(x[1]);A+=`<tr data-r="${esc(i)}"><td>${epingle(i)}${choisir?`<button data-r="${esc(i)}" title="${n}">${n}</button>`:`<span title="${n}">${n}</span>`}${boutonFiche(i)}</td></tr>`;B+=`<tr aria-label="${n}">${K.slice(1).map(c=>cell(x,s,c[1])).join('')}</tr>`}
   // Un lot par équipe : une ligne de titre de 52 pixels, puis 36 par coureur.
   const h=52+36*l.length;GA.push({html:A,h});GB.push({html:B,h});
