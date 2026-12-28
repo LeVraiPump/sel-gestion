@@ -32,7 +32,7 @@ else{
  const accueil=Promise.all([import('./acces.js'),import('./suivi.js'),import('./encheres.js'),import('./encheres-admin.js'),import('./managers.js'),import('./resultats.js'),import('./uci.js'),import('./calendrier.js'),import('./fatigue.js')]);
  const montrer=async()=>{
   const n=base.horloge(),E=P&&depuisPublic(P);const V=E&&avecGagnes(E,X,n);situerFiches(V);effectifs(E&&X?vuePublique(V):P);situer(V,X);if(E)nommerCintres(E);
-  const [,suivi,ench,panneau,managers,resultats,uci,,fatigue]=await accueil;managers.etat(E);fatigue.etat(V);resultats.etat(V);uci.etat(V);ench.donnees(P,X,recues,direct[1]);panneau.etat(E,X);suivi.encheres(X);verser();
+  const [,suivi,ench,panneau,,resultats,uci,,fatigue]=await accueil;fatigue.etat(V);resultats.etat(V);uci.etat(V);ench.donnees(P,X,recues,direct[1]);panneau.etat(E,X);suivi.encheres(X);verser();
   // Rien n'arrive du serveur quand un délai se termine : l'écran se met à jour tout seul à l'heure dite.
   clearTimeout(minuteur);const d=echeance(X,n)-base.horloge();minuteur=setTimeout(montrer,Math.min(Math.max(d+50,250),36e5));
  };

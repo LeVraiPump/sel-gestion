@@ -65,6 +65,11 @@ await cas('admin clôture',{},1,()=>updateDoc(doc(adj,'public/encheres'),{on:fal
 await cas('manager clôture',{},0,()=>updateDoc(doc(D.a,'public/encheres'),{on:false}));await cas('manager efface',{},0,()=>deleteDoc(doc(D.a,'public/encheres')));
 // Deux mises au même moment : sur le même coureur une seule passe, sur deux coureurs les deux passent.
 await poser();{const r=await Promise.allSettled([mise('a','2',4000),mise('b','2',4000)]);await t('mises simultanées',r.filter(x=>x.status==='fulfilled').length===1?Promise.resolve():Promise.reject(Error('les deux ou aucune')))}
+// Deux comptes pour la même équipe : même budget, même place dans les inscriptions.
+{const second=u('duo@x.fr'),nomme=()=>e.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'comptes/duo@x.fr'),{titulaire:true,t:'a'}));
+await poser({},{c:{a:20,b:29,c:20}});await nomme();await t('duo : deux coureurs au même moment',S(Promise.all([mise('a','2',4000),mise('a','4',4000,{qui:second})])));
+await poser({},{c:{a:20,b:29,c:20}});await nomme();await t('duo : le budget reste commun',Promise.allSettled([mise('a','2',40000),mise('a','4',40000,{qui:second})]).then(r=>{if(r.filter(x=>x.status==='fulfilled').length!==1)throw Error('budget dépassé')}));
+await poser({l:{4:{t:'a',m:4000,at:il(1),p:{a:4000}}},e:{a:{n:1,s:8000},b:{n:0,s:0},c:{n:0,s:0}}});await nomme();await t('duo : pas de surenchère entre eux',F(mise('a','4',4500,{qui:second,p:{a:4000}})));}
 await poser();await t('coureurs différents',S(Promise.all([mise('a','2',4000),mise('b','4',4000),mise('c','3',10000)])));
 await poser();await t('deux achats au-delà du budget',Promise.allSettled([mise('a','2',40000),mise('a','4',40000)]).then(r=>{if(r.filter(x=>x.status==='fulfilled').length!==1)throw Error('budget dépassé')}));
 // Comptes
