@@ -71,7 +71,7 @@ if(process.env.CDB){
 }
 if(process.env.CDB){
  // Toutes les courses sont dans la base : pas de rappel.
- await poser('public/calendrier',{...saison15(),v:3,on:true});await attend('course enlevée',()=>chef.locator('#x-courses [data-c="x-pump"]').count().then(String),/^0$/);await Promise.all([chef.waitForEvent('download',{timeout:20000}),chef.setInputFiles('#p-fichier',process.env.CDB)]);ok('pas de rappel si rien ne manque',!await chef.locator('#p-rappel[open]').count());
+ await poser('public/calendrier',{...saison15(),v:3,on:true});await chef.evaluate(()=>{location.hash='fatigue'});await attend('course enlevée',()=>chef.locator('#x-courses [data-c="x-pump"]').count().then(String),/^0$/);await chef.evaluate(()=>{location.hash='suivi'});await Promise.all([chef.waitForEvent('download',{timeout:20000}),chef.setInputFiles('#p-fichier',process.env.CDB)]);ok('pas de rappel si rien ne manque',!await chef.locator('#p-rappel[open]').count());
 }
 // Aucun texte illisible, au repos ou sous le curseur, dans tous les onglets d'un admin.
 for(const h of['encheres','calendrier','resultats','uci','fatigue','coureurs','effectifs','suivi']){await chef.evaluate(x=>{location.hash=x},h);await chef.waitForTimeout(400);await chef.evaluate(()=>{for(const d of document.querySelectorAll('details'))d.open=true});if(h==='fatigue'&&await chef.isVisible('#x-vues'))await contraste(chef,ok,'fatigue par course');await contraste(chef,ok,'onglet '+h);await fichesPartout(chef,ok,h);if(['effectifs','suivi','fatigue'].includes(h))await chef.screenshot({path:SORTIE+`/fiches-${h}.png`,fullPage:h!=='effectifs'})}
