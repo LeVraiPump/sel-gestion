@@ -51,11 +51,11 @@ function draw(){
  const pret=!!E,V=VUES[vue],C=V.C;$('e-corps').hidden=!pret;if(!pret)return;
  // Le nombre d'enchères à regarder s'affiche sur l'onglet, même fermé.
  if(cache('v3',draw)){entete();aChoisir();return}
- const S=tri(),q=plain($('e-q').value).split(/\s+/).filter(Boolean),pr=PROFILS[$('e-profil').value],K=NOTES.map(n=>n[0]),px=$('e-px').value,mg=$('e-mg').value,mins=MINS.filter(m=>$('e-m'+m[0]).value!=='').map(m=>[m[2],+$('e-m'+m[0]).value]),nf=mins.length+(px!==''?1:0)+(mg?1:0);
+ const S=tri(),q=plain($('e-q').value).split(/\s+/).filter(Boolean),px=$('e-px').value,mg=$('e-mg').value,mins=MINS.filter(m=>$('e-m'+m[0]).value!=='').map(m=>[m[2],+$('e-m'+m[0]).value]),nf=mins.length+(px!==''?1:0)+(mg?1:0);
  managers();
  for(const e of $('e-mins').querySelectorAll('input,select'))e.classList.toggle('on',e.value!=='');$('e-dett').textContent=T`Filtres`+(nf?` (${nf})`:'');
  const val=(i,k)=>k==='quand'?gagne(i).at:C.find(c=>c[0]===k)[2](i);
- const passe=i=>parId.has(i)&&q.every(w=>cles.get(i).includes(w))&&(!mg||managerDe(i)===mg||decouper(mg).includes(managerDe(i)))&&(px===''||salaire(i)<=+px)&&mins.every(([k,v])=>parId.get(i)[k]>=v)&&(!pr||Object.entries(pr).every(([k,v])=>parId.get(i)[K.indexOf(k)+4]>=v)),filtre=nf||pr||q.length,ids=V.ids().filter(passe)
+ const passe=i=>parId.has(i)&&q.every(w=>cles.get(i).includes(w))&&(!mg||managerDe(i)===mg||decouper(mg).includes(managerDe(i)))&&(px===''||salaire(i)<=+px)&&mins.every(([k,v])=>parId.get(i)[k]>=v),filtre=nf||q.length,ids=V.ids().filter(passe)
   .sort((a,b)=>{for(const[k,d]of S){const x=val(a,k),y=val(b,k),z=typeof x==='string'?x.localeCompare(y,'fr'):x-y;if(z)return z*d}return parId.get(b)[2]-parId.get(a)[2]||nom(a).localeCompare(nom(b),'fr')});
  const h=C.map(([k,n,,,,l])=>titreTri(k,n,l,S[0][0]===k?S[0][1]:0)),H=vue+h.join('');
  if(tete!==H){tete=H;$('e-hn').innerHTML=h[0];$('e-hd').innerHTML=h.slice(1).join('');const w=C.slice(1).reduce((a,c)=>a+c[4],0),cols=C.slice(1).map(c=>`<col style="width:${c[4]}px">`).join('');$('e-ht').querySelector('colgroup').innerHTML=cols;$('e-ht').style.minWidth=w+'px';COLB.colonnes(cols,w)}
@@ -161,9 +161,12 @@ $('e-vues').innerHTML=Object.keys(VUES).map(v=>`<button data-v="${v}"></button>`
 $('e-profil').insertAdjacentHTML('beforeend',Object.keys(PROFILS).map(p=>`<option value="${p}">${T(p)}</option>`).join(''));
 for(const z of['e-vues','e-vide'])$(z).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const garder=z==='e-vide';vue=b.dataset.v;choisie=true;r0=null;if(!garder)$('e-q').value='';$('e-bs').scrollLeft=0;refaire()});
 $('e-mins').innerHTML=`<label><span id="e-mgt">Manager</span><select id="e-mg"><option value="">${T`Tous`}</option></select></label><label>${T`Salaire maximum`}<input id="e-px" type="number" inputmode="numeric" min="0" step="500"></label>`+champsMinimums('e-m');
-$('e-mins').addEventListener('input',refaire);
+// Choisir un profil remplit les notes minimales. Le menu ne garde son nom que tant que les notes sont les siennes.
+const champ=k=>$('e-m'+k),profilDesNotes=()=>Object.keys(PROFILS).find(n=>MINS.every(([k])=>champ(k).value===String(PROFILS[n][k]??'')))||'';
+$('e-profil').addEventListener('input',e=>{const p=PROFILS[e.target.value]||{};for(const [k] of MINS)champ(k).value=p[k]??'';refaire()});
+$('e-mins').addEventListener('input',()=>{$('e-profil').value=profilDesNotes();refaire()});
 $('e-raz').addEventListener('click',()=>{for(const e of $('v3').querySelectorAll('.mins input,.mins select,#e-q,#e-profil'))e.value='';refaire()});
-for(const i of['e-q','e-profil'])$(i).addEventListener('input',refaire);
+$('e-q').addEventListener('input',refaire);
 $('e-hs').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.c;if(!k)return;const S=tri(),d=S[0][0]===k?-S[0][1]:VUES[vue].C.find(c=>c[0]===k)[6]||-1;sorts[vue]=[[k,d],...S.filter(s=>s[0]!==k)].slice(0,4);try{localStorage.setItem(KEY,JSON.stringify(sorts))}catch{}refaire();$('e-hs').querySelector(`[data-c="${k}"]`).focus({preventScroll:true})});
 for(const b of['e-tn','e-tb'])$(b).addEventListener('click',e=>{const i=e.target.closest('tr')?.dataset.r;if(i&&(vue!=='finies'||admin&&X?.l[i]))basculer(i)});
 try{const s=JSON.parse(localStorage.getItem(KEY));for(const v in VUES)if(Array.isArray(s?.[v])&&s[v].length&&s[v].every(([k,d])=>(k==='quand'&&v==='finies'||VUES[v].C.some(c=>c[0]===k))&&(d===1||d===-1)))sorts[v]=s[v]}catch{}
