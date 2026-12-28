@@ -26,8 +26,8 @@ const photo=p=>({id:p.split('/').pop(),ref:{p},exists:()=>!!B.docs[p],data:()=>s
 export const initializeApp=()=>({}),getFirestore=()=>({}),connectFirestoreEmulator=()=>{},connectAuthEmulator=()=>{};
 export const doc=(a,...s)=>{const p=[...(a.c?[a.c]:[]),...(s.length?s:[Math.random().toString(36).slice(2,12)])].join('/');return{p,id:p.split('/').pop()}};
 export const collection=(d,c)=>({c,q:[]});
-export const query=(r,...q)=>({c:r.c,q:[...r.q,...q]}),orderBy=(k,s)=>({o:k,s}),limit=n=>({n}),where=(k,_,v)=>({k,v});
-const chercher=r=>{let L=Object.keys(B.docs).filter(p=>p.startsWith(r.c+'/')).map(photo);const val=(d,k)=>k.split('.').reduce((o,x)=>o?.[x],B.docs[d.ref.p]);for(const q of r.q){if(q.k)L=L.filter(d=>val(d,q.k)>=q.v);if(q.o)L.sort((a,b)=>(val(a,q.o)-val(b,q.o))*(q.s==='desc'?-1:1));if(q.n)L=L.slice(0,q.n)}return{docs:L}};
+export const query=(r,...q)=>({c:r.c,q:[...r.q,...q]}),orderBy=(k,s)=>({o:k,s}),limit=n=>({n}),where=(k,o,v)=>({k,op:o,v});
+const chercher=r=>{let L=Object.keys(B.docs).filter(p=>p.startsWith(r.c+'/')).map(photo);const val=(d,k)=>k.split('.').reduce((o,x)=>o?.[x],B.docs[d.ref.p]);for(const q of r.q){if(q.k)L=L.filter(d=>q.op==='=='?val(d,q.k)===q.v:val(d,q.k)>=q.v);if(q.o)L.sort((a,b)=>(val(a,q.o)-val(b,q.o))*(q.s==='desc'?-1:1));if(q.n)L=L.slice(0,q.n)}return{docs:L}};
 const lire=r=>r.c?chercher(r):photo(r.p);
 export const getDoc=async r=>lire(r),getDocs=getDoc;
 export const onSnapshot=(r,ok)=>{let v;const f=()=>{const s=lire(r),n=B.z+JSON.stringify(r.c?s.docs.map(d=>[d.id,B.docs[d.ref.p]]):B.docs[r.p]??null);if(n!==v){v=n;ok(s)}};ecouteurs.add(f);queueMicrotask(f);return()=>ecouteurs.delete(f)};

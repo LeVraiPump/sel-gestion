@@ -19,6 +19,7 @@ Le site est hébergé par GitHub Pages, sans étape de construction. Les donnée
 | --- | --- |
 | `js/regles.js` | Règles de la ligue : budgets, échanges, prolongations, annulation |
 | `js/regles-encheres.js` | Règles des enchères : mises, délais, contrats, remise à zéro |
+| `js/regles-equipes.js` | Nombre d'équipes et budgets changés à la main : contrôles, historique, annulation |
 | `js/regles-managers.js` | Managers titulaires : pseudos, nom d'une équipe à plusieurs managers |
 | `js/commun.js` | Ce que plusieurs onglets partagent : notes, montants, recherche, filtres par note, titres de colonnes, boutons à deux états |
 | `js/lots.js` | Longues listes de coureurs, mises en forme seulement près de l'écran |
@@ -62,7 +63,7 @@ Les textes sont écrits en français dans `index.html` et dans le code, avec ``T
 - `profils/{course-étape-…}` : capture d'une étape, réduite dans le navigateur (700 Ko au plus).
 - `public/fatigue` : ouverture et réglages du fichier fatigue, lisibles par tous.
 - `inscriptions/{équipe}` : courses de chaque coureur et programmes marqués comme terminés (`ok`), lisibles par le manager de l'équipe et les admins.
-- `mouvements/*` : historique. Un mouvement s'annule mais ne s'efface pas.
+- `mouvements/*` : historique des transferts, des enchères remportées, et des changements de budget ou d'équipes (`k`). Un mouvement s'annule mais ne s'efface pas.
 - `admins/{adresse en minuscules}` : `role` vaut `owner` ou `admin`. Le premier propriétaire se crée à la main dans la console, les autres admins s'ajoutent depuis le site.
 
 ## Tests
