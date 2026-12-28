@@ -16,6 +16,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Longue liste de coureurs : passer par `lots()` de `js/lots.js`, en donnant la hauteur exacte des lignes. Dans un test, lire ces listes avec `textContent` : `innerText` est vide pour les lignes hors de l'écran.
 - Un onglet caché n'est pas dessiné : commencer sa fonction de dessin par `if(cache('v…',dessiner))return;`, après ce qui doit rester à jour ailleurs (compteur ou visibilité de l'onglet).
 - `public/effectifs` et `public/encheres` sont gardés dans le navigateur (`garder`, dans `js/base.js`) et affichés avant la réponse de Firebase. Ne rien enregistrer tout seul à partir de cette copie (`direct` dans `js/app.js`).
+- Fatigue : `programme()` calcule en une fois tout ce qu'il faut pour un coureur. Ne pas appeler `obstacle()` case par case dans un dessin.
 - Nouveau fichier dans `js/` : l'ajouter aux `modulepreload` d'`index.html`. `npm test` signale les oublis.
 
 ## Langues

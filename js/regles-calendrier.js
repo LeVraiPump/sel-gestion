@@ -8,10 +8,8 @@
 // Un morceau de course est désigné par ses étapes et non par sa place : deux admins peuvent travailler en même temps.
 import {plain} from './commun.js';
 import {T} from './langue.js';
-import {Refus} from './regles.js';
+import {no} from './regles.js';
 import {classique,idAutre} from './regles-uci.js';
-import {COURSES} from './courses.js';
-const no=m=>{throw new Refus(m)};
 export const VIDE={v:0,on:false,d:'',c:{},m:[],s:[],x:{}};
 export const CATEGORIES={TDF:T`Tour de France`,GT:T`Grand Tour`,MAJ:T`Monument`,CA:T`Classique A`,CB:T`Classique B`,TA:T`Tour A`,TB:T`Tour B`};
 export const RELIEFS={plat:T`Plat`,vallon:T`Vallonné`,moyenne:T`Moyenne montagne`,montagne:T`Haute montagne`,paves:T`Pavés`,clm:T`Chrono individuel`,clme:T`Chrono par équipes`,prologue:T`Prologue`};
@@ -31,10 +29,10 @@ const S16=[
  [2,[0,'Renewi Tour','TA',5,'2026'],[28,'Bretagne Classic','CA',1,'Alexandre27','stage.php?id=7495'],[0,'Memorial Ercole Baldini','CB',1,'','stage.php?id=7678']],
  [0,[0,'Tour du Lac Poyang','TA',5,'2023','race.php?id_race_year=1393'],[191,'Chrono des Nations','CA',1,'2022','stage.php?id=458'],[172,'Il Lombardia','MAJ',1,'2025','stage.php?id=7525']]];
 export const mois=L=>L.map(([r,...l])=>({r,l:l.map(([i,n,k,nb,w,u])=>({id:i?String(i):idAutre(n),n,k,nb,...(w?{w}:{}),...(u?{u:'https://pcmmod.com/race/'+u}:{})}))}));
-export const MODELE=mois(S16);
+const MODELE=mois(S16);
 
 // Dates : tous les mercredis, vendredis et dimanches à 20h35, heure de Paris.
-export const JOURS=[3,5,0];
+const JOURS=[3,5,0];
 const jour=s=>new Date(s+'T12:00:00Z'),iso=d=>d.toISOString().slice(0,10);
 // Colonne de la semaine : un jour inhabituel se range avec la soirée habituelle la plus proche.
 export const colonne=s=>[2,0,0,0,1,1,2][jour(s).getUTCDay()];

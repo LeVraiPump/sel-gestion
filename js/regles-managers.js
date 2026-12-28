@@ -1,8 +1,7 @@
 // Managers titulaires, sans affichage ni base de données. Une équipe peut en avoir plusieurs : son nom de joueur (E.t[id].n) est fait de leurs pseudos.
 // Compte : {mail, titulaire, t (équipe), p (pseudo)}. Seuls les pseudos deviennent publics, jamais l'adresse ni le nom du compte.
-import {Refus,decouper} from './regles.js';
+import {no,decouper} from './regles.js';
 import {T} from './langue.js';
-const no=m=>{throw new Refus(m)};
 export const managersDe=(C,t)=>C.filter(c=>c.titulaire&&c.t===t);
 // Un seul manager sans pseudo enregistré : c'est la partie du nom actuel qui n'appartient à personne d'autre.
 export function pseudos(n,L){

@@ -1,6 +1,6 @@
 // Onglet Suivi : transferts, budgets, historique et liste des admins. Réservé aux admins.
 import {COUREURS} from './donnees.js';
-import {$,esc,plain,eur,montant,parId,nom,say} from './commun.js';
+import {$,esc,plain,eur,montant,parId,cles,nom,say} from './commun.js';
 import {T,LOC,DP,pl} from './langue.js';
 import {avecEquipe} from './maillots.js';
 import {Refus,S_MAX,bilan,contrat,equipe,fin,transferer,annuler,annulable,recit,depart} from './regles.js';
@@ -9,7 +9,7 @@ import {boutonFiche} from './fiche-coureur.js';
 import * as pcm from './pcm.js';
 import * as managers from './managers.js';
 import * as base from './base.js';
-const cles=COUREURS.map(r=>plain(r[1])),PAGE=30;
+const PAGE=30;
 let R=null,X=null,E=null,LOG=[],moi={},stops=[],stopLog=null,tout=false,pick=null,open=new Set,sort=['need',-1],busy=false,sel=0,hits=[],sure=null,st;
 const coupe=()=>say(T`La connexion aux données partagées est coupée. Recharge la page.`,1);
 export function ouvrir(s){
@@ -72,7 +72,7 @@ export function choisir(id){pick=id;$('ext').checked=false;$('q').value=nom(id);
 export function viser(id){choisir(id);$('to').focus({preventScroll:true});$('f').scrollIntoView({block:'center'})}
 const clore=()=>{$('sug').hidden=true;$('q').setAttribute('aria-expanded','false')};
 function chercher(){
- const w=plain($('q').value).split(/\s+/).filter(Boolean),m=w.length&&E?COUREURS.filter((r,i)=>w.every(x=>cles[i].includes(x))):[];
+ const w=plain($('q').value).split(/\s+/).filter(Boolean),m=w.length&&E?COUREURS.filter(r=>w.every(x=>cles.get(String(r[0])).includes(x))):[];
  hits=m.filter(r=>contrat(E,r[0])).slice(0,7);sel=0;proposer();
  if(!pick)$('ci').textContent=hits.length||!w.length?'':m.length?T`${m[0][1]} est sans équipe : il passe par les enchères.`:T`Aucun coureur trouvé.`;
 }

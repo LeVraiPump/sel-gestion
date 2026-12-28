@@ -1,6 +1,6 @@
 // Ajout d'un résultat par un admin : lit les exports et les captures, montre ce qui a été compris, puis enregistre après vérification.
 import {boutonFiche} from './fiche-coureur.js';
-import {$,esc,parId,nom,say} from './commun.js';
+import {$,esc,nom} from './commun.js';
 import {COUREURS} from './donnees.js';
 import {COURSES} from './courses.js';
 import {T,DP,pl} from './langue.js';

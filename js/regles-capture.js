@@ -2,9 +2,9 @@
 // Sans affichage : js/capture.js lit l'image. mots = [{t texte, x0, y0, x1, y1}] ; dore(mot) dit si le mot est sur un onglet jaune, donc actif.
 import {plain} from './commun.js';
 import {T} from './langue.js';
-import {Refus} from './regles.js';
+import {no} from './regles.js';
 import {trouverCourse,ecart,duree} from './regles-uci.js';
-const no=m=>{throw new Refus(m)},cx=m=>(m.x0+m.x1)/2,cy=m=>(m.y0+m.y1)/2,net=s=>plain(s).replace(/[^a-z0-9]/g,'');
+const cx=m=>(m.x0+m.x1)/2,cy=m=>(m.y0+m.y1)/2,net=s=>plain(s).replace(/[^a-z0-9]/g,'');
 const phrase=L=>[...L].sort((a,b)=>a.x0-b.x0).map(m=>m.t).join(' ').trim();
 // L'en-tête du tableau donne l'échelle : tout le reste se place par rapport à lui, même si l'image est recadrée ou réduite.
 // u = un point sur une fenêtre de 1557 de large, x = début des noms, q = début des équipes, y = hauteur de l'en-tête, bord et droite = colonne des temps.
@@ -18,7 +18,7 @@ export function reperer(mots,fichier=''){
 export const LIGNES=20,ligneY=(G,k)=>G.y+(31+30*k)*G.u;
 export const zones=G=>[[G.x-100*G.u,G.x-45*G.u],[G.x+47*G.u,G.q-30*G.u],[G.q+14*G.u,G.bord],[G.bord,G.droite]];
 // Temps possibles pour un texte lu : [secondes, confiance]. L'apostrophe des minutes est souvent perdue (« 312 ») ou lue comme un 1 (« 2149 »).
-export function tempsLus(s){
+function tempsLus(s){
  const m=s.replace(/^\+/,'').replace(/\s/g,'').match(/^(?:(\d+)h)?(?:(\d{1,2})[^\dh]+)?(\d+)\D*$/);if(!m)return[];
  const [,h,mn,f]=m,H=(h||0)*3600,L=[],voir=(a,b,p)=>{if(+a<60&&+b<60&&b.length===2)L.push([H+a*60+ +b,p])};
  if(mn!==undefined||f.length===2)voir(mn||0,f,3);

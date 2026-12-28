@@ -3,9 +3,10 @@
 // Contrat : 2 finit en S16, 3 en S17 (fin du cycle).
 import {parId,nom,eur} from './commun.js';
 import {T,DP} from './langue.js';
+// Refus d'une action, avec un message à afficher tel quel.
 export class Refus extends Error{}
+export const no=m=>{throw new Refus(m)};
 export const S_MAX=3,EFFECTIF_MAX=30;
-const no=m=>{throw new Refus(m)};
 export const fin=s=>'S'+(14+(+s||0));
 export const equipe=(E,i)=>E.t[i]?.n||T`Sans équipe`;
 // Réglages relevés dans OfficialRelease.cdb le 26 décembre 2026, utilisés tant qu'un admin n'a rien changé.

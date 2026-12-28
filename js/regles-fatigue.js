@@ -8,8 +8,7 @@
 // Inscriptions I (inscriptions/{équipe}) : {coureur: [courses], ok: {coureur: true}}, ok = programmes que le manager a marqués comme terminés.
 import {nom} from './commun.js';
 import {T,DP} from './langue.js';
-import {Refus} from './regles.js';
-const no=m=>{throw new Refus(m)};
+import {no} from './regles.js';
 export const PLAFOND=22;
 // Valeurs du tableau de la saison 15. Une course à étapes coûte son nombre d'étapes, 10 au plus.
 const COUTS={TDF:19,GT:17,MAJ:4,CA:3,CB:2};
@@ -18,7 +17,7 @@ export const cout=(k,etapes)=>COUTS[k]??Math.min(10,etapes);
 const EXCEPTIONS={12:6};
 const places=(k,id)=>k==='TDF'||k==='GT'?6:id==='404'?3:5;
 const PLAFONDS={18:19};
-export const CHEVAUCHEMENTS=['133|139','13|281','167|173','15|167','87|167','32|135','72|135','74|599','74|552','8|25','25|348','25|186','18|405'];
+const CHEVAUCHEMENTS=['133|139','13|281','167|173','15|167','87|167','32|135','72|135','74|599','74|552','8|25','25|348','25|186','18|405'];
 export const paire=(a,b)=>[String(a),String(b)].sort((x,y)=>x-y||x.localeCompare(y)).join('|');
 // Saison prête à calculer, à partir du calendrier C : M = mois avec leurs courses, C = courses par identifiant.
 // Une course : id, n nom, k catégorie, nb étapes, p coût, q places, max plafond, h courses qui la chevauchent.
@@ -49,20 +48,25 @@ const cle=p=>p.avec?paire(p.id,p.avec):p.id;
 // Inscrits d'une course, parmi les coureurs de l'équipe : un coureur parti ne compte plus.
 export const inscrits=(I,equipe,id)=>equipe.filter(i=>I?.[i]?.includes(id));
 // Pourquoi un coureur ne peut pas être ajouté à une course ; vide s'il peut. Seuls les problèmes créés par cet ajout comptent.
-export function obstacle(S,I,equipe,i,id){
+// deja = problèmes de son programme actuel, à donner s'ils sont connus.
+export function obstacle(S,I,equipe,i,id,deja=new Set(parcours(S,I?.[i]||[]).pb.map(cle))){
  const c=S.C.get(id),L=I?.[i]||[];if(!c)return T`Cette course n’est plus au calendrier.`;if(!equipe.includes(i))return T`${nom(i)} n’est plus dans cette équipe.`;
- const avant=new Set(parcours(S,L).pb.map(cle)),neuf=parcours(S,[...L,id]).pb.find(p=>!avant.has(cle(p)));
+ const neuf=parcours(S,[...L,id]).pb.find(p=>!deja.has(cle(p)));
  if(neuf)return raison(S,neuf)+'.';
  return inscrits(I,equipe,id).length>=c.q?T`${c.n} : les ${c.q} places sont déjà prises.`:'';
 }
-// Programme complet : chaque course de la saison est choisie, ou impossible à ajouter.
-export const complet=(S,I,equipe,i)=>S.C.size>0&&[...S.C.keys()].every(id=>I?.[i]?.includes(id)||!!obstacle(S,I,equipe,i,id));
+// Programme d'un coureur, calculé en une fois : p parcours, non {course: pourquoi il ne peut pas être ajouté}, complet = chaque course de la saison est choisie ou impossible.
+export function programme(S,I,equipe,i){
+ const L=I?.[i]||[],p=parcours(S,L),deja=new Set(p.pb.map(cle)),non={};let complet=S.C.size>0;
+ for(const id of S.C.keys())if(!L.includes(id)){const m=obstacle(S,I,equipe,i,id,deja);if(m)non[id]=m;else complet=false}
+ return{p,non,complet};
+}
 // Nouvelle liste de courses du coureur, dans l'ordre du calendrier.
 export function basculer(S,I,equipe,i,id){
  const L=I?.[i]||[],on=L.includes(id);if(!on){const m=obstacle(S,I,equipe,i,id);if(m)no(nom(i)+DP+m)}
  return ordonner(S,on?L.filter(x=>x!==id):[...L,id]);
 }
-export const ordonner=(S,L)=>[...S.C.keys()].filter(id=>L.includes(id));
+const ordonner=(S,L)=>[...S.C.keys()].filter(id=>L.includes(id));
 // État d'une équipe : ok = courses complètes, n = courses, pb = problèmes à corriger, trop = courses avec trop d'inscrits.
 export function suivi(S,I,equipe){
  const C=[...S.C.values()],n=new Map(C.map(c=>[c.id,inscrits(I,equipe,c.id).length])),pb=equipe.flatMap(i=>parcours(S,I?.[i]||[]).pb.map(p=>nom(i)+DP+raison(S,p)));

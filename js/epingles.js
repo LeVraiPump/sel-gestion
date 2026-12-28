@@ -1,16 +1,16 @@
 // Coureurs épinglés : la même liste « Comparer les coureurs » dans chaque onglet, gardée dans le navigateur.
-import {esc,nom,parId} from './commun.js';
+import {esc,nom,parId,titreTri,interrupteur} from './commun.js';
 import {boutonFiche} from './fiche-coureur.js';
-import {T,DP} from './langue.js';
+import {T} from './langue.js';
 const KEY='epingles-v1',vues=[];
 let ids=[];try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s))ids=[...new Set(s.map(String))].filter(i=>parId.has(i))}catch{}
 // Bouton placé avant le nom du coureur, dans toutes les listes.
-const etat=(b,i)=>{const on=ids.includes(i),t=on?T`Retirer de la comparaison`:T`Épingler pour comparer`;b.setAttribute('aria-pressed',on);b.title=t;b.setAttribute('aria-label',t+DP+nom(i))};
-export const epingle=i=>{const on=ids.includes(String(i)),t=on?T`Retirer de la comparaison`:T`Épingler pour comparer`;return`<button type="button" class="ep" data-e="${esc(i)}" aria-pressed="${on}" title="${t}" aria-label="${esc(t+DP+nom(i))}"></button>`};
+const bouton=interrupteur('ep','e',i=>ids.includes(i),T`Retirer de la comparaison`,T`Épingler pour comparer`);
+export const epingle=bouton.html;
 function changer(L){
  const touches=[...new Set([...ids,...L])].filter(i=>ids.includes(i)!==L.includes(i));ids=L;
  try{localStorage.setItem(KEY,JSON.stringify(ids))}catch{}
- for(const v of vues){for(const i of touches){const b=v.ligne(i)?.querySelector('.ep');if(b)etat(b,i)}v.dessiner()}
+ for(const v of vues){for(const i of touches){const b=v.ligne(i)?.querySelector('.ep');if(b)bouton.maj(b,i)}v.dessiner()}
 }
 // Écouté avant les listes : toucher l'épingle n'ouvre pas la ligne de mise du coureur.
 document.addEventListener('click',e=>{
@@ -32,11 +32,11 @@ export function comparateur({avant,grille,colonnes,ligne,suite,plus=()=>''}){
  const aller=document.createElement('button');aller.type='button';aller.className='aller';aller.hidden=true;avant.before(D,aller);
  const q=s=>D.querySelector(s),hn=q('.head .nm tr'),hd=q('.win tr'),tn=q('.body .nm tbody'),tb=q('.scroll tbody'),corps=q('.scroll');
  let tri=[['AVG',-1]],tete='',vu='',C=[],haut=false;
- const bouton=()=>{aller.hidden=!ids.length||!haut;aller.textContent=`↑ ${T`Comparer (${ids.length})`}`};
+ const retour=()=>{aller.hidden=!ids.length||!haut;aller.textContent=`↑ ${T`Comparer (${ids.length})`}`};
  function dessiner(){
-  D.hidden=!ids.length;bouton();if(!ids.length)return;
+  D.hidden=!ids.length;retour();if(!ids.length)return;
   C=colonnes();const S=tri.filter(s=>C.some(c=>c.k===s[0]));if(!S.length)S.push(['AVG',-1]);
-  const h=C.map(c=>{const on=S[0][0]===c.k,d=S[0][1]>0;return`<th class="${on?'on':''}" aria-sort="${on?(d?'ascending':'descending'):'none'}"><button data-c="${c.k}" title="${c.t||c.n}">${c.n}${on?(d?' ↑':' ↓'):''}</button></th>`}),H=h.join('');
+  const h=C.map(c=>titreTri(c.k,c.n,c.t,S[0][0]===c.k?S[0][1]:0)),H=h.join('');
   if(tete!==H){
    tete=H;hn.innerHTML=h[0];hd.innerHTML=h.slice(1).join('');const w=C.slice(1).reduce((a,c)=>a+c.l,0);
    for(const g of D.querySelectorAll('colgroup')){g.innerHTML=C.slice(1).map(c=>`<col style="width:${c.l}px">`).join('');g.parentNode.style.minWidth=w+'px'}
@@ -50,7 +50,7 @@ export function comparateur({avant,grille,colonnes,ligne,suite,plus=()=>''}){
  q('.vider').addEventListener('click',()=>changer([]));
  aller.addEventListener('click',()=>D.scrollIntoView({block:'start'}));
  // Bouton de retour, seulement quand la comparaison est passée au-dessus de l'écran.
- new IntersectionObserver(([e])=>{haut=!e.isIntersecting&&e.boundingClientRect.bottom<=0&&e.boundingClientRect.height>0;bouton()}).observe(D);
+ new IntersectionObserver(([e])=>{haut=!e.isIntersecting&&e.boundingClientRect.bottom<=0&&e.boundingClientRect.height>0;retour()}).observe(D);
  grille(corps,q('.win table'),hd);
  const v={dessiner,ligne};vues.push(v);return v;
 }

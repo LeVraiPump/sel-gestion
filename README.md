@@ -20,6 +20,7 @@ Le site est hébergé par GitHub Pages, sans étape de construction. Les donnée
 | `js/regles.js` | Règles de la ligue : budgets, échanges, prolongations, annulation |
 | `js/regles-encheres.js` | Règles des enchères : mises, délais, contrats, remise à zéro |
 | `js/regles-managers.js` | Managers titulaires : pseudos, nom d'une équipe à plusieurs managers |
+| `js/commun.js` | Ce que plusieurs onglets partagent : notes, montants, recherche, filtres par note, titres de colonnes, boutons à deux états |
 | `js/lots.js` | Longues listes de coureurs, mises en forme seulement près de l'écran |
 | `polices/` | Police Archivo et sa licence |
 | `js/epingles.js` | Épingles et liste « Comparer les coureurs », communes aux trois onglets |

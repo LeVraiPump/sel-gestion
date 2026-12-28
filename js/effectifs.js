@@ -1,5 +1,5 @@
 // Onglet Effectifs : lecture seule, visible par tous, budgets totaux compris. Ne reçoit pas l'historique.
-import {$,NOTES,esc,eur,nom,parId,teinte,pastille,grille,cache} from './commun.js';
+import {$,NOTES,esc,eur,nom,parId,teinte,pastille,titreTri,grille,cache} from './commun.js';
 import {T,pl} from './langue.js';
 import {avecMaillot} from './maillots.js';
 import {boutonFiche} from './fiche-coureur.js';
@@ -19,7 +19,7 @@ function draw(){
  const E=depuisPublic(P),B0=bilan(E).sort((a,b)=>club(E,a.id).localeCompare(club(E,b.id),'fr'));
  const o=`<option value="">${T`Toutes les équipes`}</option>`+B0.map(t=>`<option value="${esc(t.id)}">${esc(libelle(E,t.id))}</option>`).join('');
  if(opts!==o){const v=$('who').value;$('who').innerHTML=opts=o;$('who').value=P.t[v]?v:''}
- const h=K.map(([n,c,l])=>{const on=rs[0]===c;return`<th class="${on?'on':''}" aria-sort="${on?(rs[1]>0?'ascending':'descending'):'none'}"><button data-c="${c}" title="${l||n}">${n}${on?(rs[1]>0?' ↑':' ↓'):''}</button></th>`});
+ const h=K.map(([n,c,l])=>titreTri(c,n,l,rs[0]===c?rs[1]:0));
  $('hn').innerHTML=h[0];$('h2').innerHTML=h.slice(1).join('');
  const w=$('who').value,get=(x,s)=>rs[0]===FIN?s:x[rs[0]],GA=[],GB=[];
  for(const t of B0.filter(t=>!w||t.id===w)){

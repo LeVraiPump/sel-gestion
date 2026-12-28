@@ -11,3 +11,7 @@ test('modulepreload : la liste suit les imports',()=>{
  };suivre('js/app.js');vus.delete('js/app.js');
  assert.deepEqual([...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(m=>m[1]).sort(),[...vus].sort());
 });
+test('rien d’importé sans être utilisé',()=>{
+ const L=[];for(const f of fs.readdirSync(R+'/js')){const s=fs.readFileSync(path.join(R,'js',f),'utf8');for(const m of s.matchAll(/^import \{([^}]+)\}/gm))for(const x of m[1].split(',')){const n=x.trim().split(' as ').pop();if(s.split(new RegExp('(?<![\\p{L}\\w$])'+n.replace('$','\\$')+'(?![\\p{L}\\w$])','u')).length<3)L.push(f+' : '+n)}}
+ assert.deepEqual(L,[]);
+});
