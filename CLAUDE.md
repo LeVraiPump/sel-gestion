@@ -81,6 +81,8 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Une course retirée de son mois (clic droit, ou ramenée dans la liste) reste dans `c`, avec ses étapes et ses soirées : elle est « À placer » et sort du fichier de fatigue.
 - L'onglet reste caché aux joueurs tant qu'un admin ne l'a pas montré (`on`). Son contenu n'est pas secret pour autant.
 - Une capture touchée s'ouvre en grand par-dessus la fiche (`#k-grand`), aussi depuis Fatigue. Sur téléphone, elle s'ouvre assez grande pour lire les petits textes, et se fait glisser.
+- Une soirée passée descend dans « Soirées passées », en bas de la vue par date, dès le lendemain (demande du propriétaire, 28 décembre 2026). Une soirée sans date ne bouge pas.
+- Start list (`js/departs.js`, demande du propriétaire, 28 décembre 2026) : dans la fiche d'une course, une carte par équipe comme dans le jeu, avec le « i » avant le nom. Cachée aux joueurs jusqu'à ce qu'un admin la montre (Fatigue > Panneau admin), une fois les fichiers fatigue définitifs. Les joueurs voient alors une copie des inscriptions (`profils/departs`, heure dans `dep` de `public/fatigue`) : un changement ensuite demande « Mettre à jour les start lists ». Les dossards suivent le classement UCI de la dernière saison terminée, le leader est la meilleure moyenne.
 - Une course retirée garde ses étapes et peut être remise. Les captures sont dans Firestore, car Firebase Storage demande une carte bancaire.
 
 ## Fichier fatigue (codé dans `js/regles-fatigue.js`)

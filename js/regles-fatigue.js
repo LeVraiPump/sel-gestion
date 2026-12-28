@@ -2,7 +2,7 @@
 // Chaque course ajoute son coût à la fatigue du coureur, chaque fin de mois de compétition en retire. Elle ne descend jamais sous 0.
 // Le plafond porte sur la fatigue au départ de la course, avant d'ajouter son coût : un coureur à 22 peut encore prendre le départ.
 // Vérifié sur les 352 inscriptions de la saison 15 : aucune ne dépasse, et toutes suivent l'ordre du calendrier.
-// Réglages F (public/fatigue) : on = ouvert aux managers, at = première ouverture, max = plafond,
+// Réglages F (public/fatigue) : on = ouvert aux managers, at = première ouverture, max = plafond, dep = heure où les start lists ont été montrées aux joueurs,
 //  c {course: {p: coût, n: coureurs par équipe, x: plafond de cette course}}, h ['133|139'] = courses qui se chevauchent.
 // Les courses, leur ordre et la récupération de chaque mois viennent du calendrier (js/regles-calendrier.js).
 // Inscriptions I (inscriptions/{équipe}) : {coureur: [courses], ok: {coureur: true}}, ok = programmes que le manager a marqués comme terminés.
@@ -76,6 +76,11 @@ export function suivi(S,I,equipe){
 // Contenu de la table STA_roster_listraces : [coureur, [courses]], par équipe. equipes = {équipe: coureurs}, tout = {équipe: inscriptions}.
 export function listes(S,equipes,tout){
  const R=[];for(const [t,l] of Object.entries(equipes))for(const i of l){const L=ordonner(S,tout[t]?.[i]||[]);if(L.length)R.push([+i,L])}
+ return R;
+}
+// Start lists de la saison : {course: {équipe: [coureurs]}}, sans les courses ni les équipes sans inscrit.
+export function departs(S,equipes,tout){
+ const R={};for(const id of S.C.keys())for(const [t,l] of Object.entries(equipes)){const L=inscrits(tout[t],l,id);if(L.length)(R[id]??={})[t]=L.sort()}
  return R;
 }
 // Change un réglage d'une course : p coût, n places, x plafond. Une valeur vide revient à la valeur habituelle.

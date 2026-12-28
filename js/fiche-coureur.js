@@ -15,7 +15,8 @@ const fermer=()=>{carte.hidden=true;ouvert='';fixe=false};
 function ouvrir(b){
  const i=b.dataset.fiche,r=parId.get(i),t=E?.r[i]?.[0];if(!r)return;ouvert=i;
  carte.innerHTML=`<header>${drapeauDe(i)}<b>${esc(nom(i))}</b>${t?maillot(t):''}</header><dl><div><dt>${T`Moyenne`}</dt><dd>${r[2]}</dd></div><div><dt>${T`Focus Tour`}</dt><dd>${pastille(r[18])}</dd></div><div><dt>${T`Focus classique`}</dt><dd>${pastille(r[19])}</dd></div></dl><ul>${ORDRE.map(k=>{const[n,j]=K.get(k);return`<li><abbr title="${n}">${T(k)}</abbr><span class="${teinte(r[j])}">${r[j]}</span></li>`}).join('')}</ul>`;
- carte.hidden=false;
+ // Une fenêtre ouverte passe devant tout le reste : la fiche s'affiche dedans.
+ (b.closest('dialog')||document.body).append(carte);carte.hidden=false;
  // À droite du bouton, ou là où il y a la place.
  const p=b.getBoundingClientRect(),w=carte.offsetWidth,h=carte.offsetHeight,x=p.right+8+w<=innerWidth-8?p.right+8:Math.max(8,Math.min(p.left-w-8,innerWidth-w-8)),cote=x>=p.right||x+w<=p.left;
  carte.style.left=x+'px';carte.style.top=Math.max(8,cote?Math.min(p.top-20,innerHeight-h-8):p.bottom+6+h<=innerHeight-8?p.bottom+6:p.top-h-6)+'px';
@@ -32,4 +33,4 @@ document.addEventListener('click',e=>{
 },true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')fermer()});
 // La fiche ne suit pas le défilement : elle se ferme.
-addEventListener('scroll',e=>{if(!carte.hidden&&e.target!==carte)fermer()},{capture:true,passive:true});addEventListener('hashchange',fermer);
+addEventListener('scroll',e=>{if(!carte.hidden&&e.target!==carte)fermer()},{capture:true,passive:true});addEventListener('hashchange',fermer);document.addEventListener('close',fermer,true);

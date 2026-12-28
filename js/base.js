@@ -123,8 +123,13 @@ export const suivreFatigue=(ok,ko)=>lire(fb.doc(db,'public/fatigue'),ok,ko);
 export const changerFatigue=fn=>fb.runTransaction(db,async tx=>{const r=fb.doc(db,'public/fatigue');tx.set(r,fn((await tx.get(r)).data()??{on:false}))});
 export const suivreInscriptions=(t,ok,ko)=>lire(fb.doc(db,'inscriptions',t),ok,ko);
 export const suivreToutesInscriptions=(ok,ko)=>fb.onSnapshot(fb.collection(db,'inscriptions'),s=>ok(Object.fromEntries(s.docs.map(d=>[d.id,d.data()]))),ko);
+// Start lists montrées aux joueurs : copie des inscriptions {course: {équipe: [coureurs]}}, à part pour n'être lue qu'à l'ouverture d'une course.
+// Rangée avec les captures : la règle de profils/ convient (lecture publique, écriture par les admins). d = null : ne plus les montrer.
+const DEPARTS=()=>fb.doc(db,'profils/departs');
+export const lireDeparts=async()=>(await fb.getDoc(DEPARTS())).data()?.d;
+export const montrerDeparts=d=>fb.runTransaction(db,async tx=>{const r=fb.doc(db,'public/fatigue'),{dep,...f}=(await tx.get(r)).data()??{on:false};tx.set(r,d?{...f,dep:horloge()}:f);tx.set(DEPARTS(),{d:d||{}})});
 // Efface les inscriptions de ces équipes et referme le fichier, comme s'il n'avait jamais été ouvert. Les réglages des courses restent.
-export const viderFatigue=T=>fb.runTransaction(db,async tx=>{const r=fb.doc(db,'public/fatigue'),{at,...f}=(await tx.get(r)).data()??{};tx.set(r,{...f,on:false});for(const t of T)tx.set(fb.doc(db,'inscriptions',t),{})});
+export const viderFatigue=T=>fb.runTransaction(db,async tx=>{const r=fb.doc(db,'public/fatigue'),{at,dep,...f}=(await tx.get(r)).data()??{};tx.set(r,{...f,on:false});tx.set(DEPARTS(),{d:{}});for(const t of T)tx.set(fb.doc(db,'inscriptions',t),{})});
 // Programme d'un coureur marqué comme terminé, ou non, par le manager ou un admin.
 export const terminer=(t,i,oui)=>fb.setDoc(fb.doc(db,'inscriptions',t),{ok:{[i]:oui||fb.deleteField()}},{merge:true});
 export const inscrire=(t,i,L)=>fb.setDoc(fb.doc(db,'inscriptions',t),{[i]:L.length?L:fb.deleteField()},{merge:true});

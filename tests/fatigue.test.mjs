@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {saison,parcours,programme,obstacle,basculer,suivi,listes,cout,paire,valeur,reglerCourse,chevaucher} from '../js/regles-fatigue.js';
+import {saison,parcours,programme,obstacle,basculer,suivi,listes,departs,cout,paire,valeur,reglerCourse,chevaucher} from '../js/regles-fatigue.js';
 import {ajouter} from '../js/regles-calendrier.js';
 import {saison15} from './saison15.mjs';
 import {Refus} from '../js/regles.js';import {COUREURS} from '../js/donnees.js';
@@ -65,3 +65,8 @@ test('une course sans mois ne compte plus, même dans les chevauchements',()=>{
 });
 test('programme : mêmes refus que course par course',()=>{const eq=ids.slice(0,6),I={[eq[0]]:['133','25'],[eq[1]]:['133'],[eq[2]]:['133'],[eq[3]]:['133'],[eq[4]]:['133']};
  for(const i of eq){const {p,non}=programme(S,I,eq,i);assert.deepEqual(p,parcours(S,I[i]||[]));for(const id of S.C.keys())if(!I[i]?.includes(id))assert.equal(non[id]||'',obstacle(S,I,eq,i,id))}});
+
+test('start lists : par course et par équipe, sans les coureurs partis ni les courses vides',()=>{
+ const S=saison(saison15(),{}),L=departs(S,{j01:['1','2'],j02:['3']},{j01:{1:['133','18'],2:['133'],9:['133'],ok:{1:true}},j02:{3:['18','x-inconnue']}});
+ assert.deepEqual(L,{133:{j01:['1','2']},18:{j01:['1'],j02:['3']}});
+});
