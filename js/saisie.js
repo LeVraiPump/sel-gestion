@@ -7,7 +7,7 @@ import {T,DP,pl} from './langue.js';
 import {Refus} from './regles.js';
 import {BAREME,TITRES,classique,places,trouver,lireExport,brouillon,fiche,ajuster,utiles,verifier,idAutre,equipesChrono,equipesDe,tempsAffiche} from './regles-uci.js';
 import {faire} from './actions.js';
-import {avecMaillot} from './maillots.js';
+import {avecEquipe} from './maillots.js';
 import * as base from './base.js';
 let E=null,U=null,B=[],num=0,lecture=Promise.resolve();
 export function etat(e,u){E=e;U=u;dessiner()}
@@ -51,7 +51,7 @@ function champs(b,q){
  return`<div class="cl"><h4>${classique(b.k)?T`Classement`:TITRES[q]}${l.length>n?`<small>${T`${l.length} classés`}</small>`:''}</h4><ol>${Array.from({length:n},(_,r)=>{const x=l[r]||{};return`<li><input list="r-noms" data-q="${q}" data-r="${r}" data-k="${b.id}${q}${r}" class="${x.n&&!x.i?'faux':x.doute?'doute':''}" value="${esc(x.i?nom(x.i):x.n||'')}" aria-label="${T`${TITRES[q]}, place ${r+1}`}" autocomplete="off" spellcheck="false">${x.i?boutonFiche(x.i):''}</li>`}).join('')}</ol></div>`;
 }
 // Classement des équipes tiré des coureurs, à vérifier avant l'enregistrement.
-const chrono=b=>`<div class="cl"><h4>${T`Équipes`}</h4><ol>${equipesChrono({i:b.r.e.map(x=>x.i||'?'),v:b.r.e.map(x=>x.v||'')},equipesDe(b,E)).slice(0,places(b.k,'e')).map(x=>`<li><span>${avecMaillot(x.t,E.t[x.t]?.n||'')}</span><small>${esc(tempsAffiche(x.v))}</small></li>`).join('')}</ol></div>`;
+const chrono=b=>`<div class="cl"><h4>${T`Équipes`}</h4><ol>${equipesChrono({i:b.r.e.map(x=>x.i||'?'),v:b.r.e.map(x=>x.v||'')},equipesDe(b,E)).slice(0,places(b.k,'e')).map(x=>`<li><span>${E.t[x.t]?avecEquipe(E,x.t):''}</span><small>${esc(tempsAffiche(x.v))}</small></li>`).join('')}</ol></div>`;
 function carte(b){
  const {err,info}=verifier(b,E,U),cl=classique(b.k),neuve=b.libre||b.course&&!fiche(b.course,U).n,U1=utiles(b),reste=['e','g','p','m'].filter(q=>b.r[q]?.length&&!U1.includes(q));
  // Un export sans souci reste replié : on ne voit que son résumé.

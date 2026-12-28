@@ -1,12 +1,12 @@
 // Onglet Fatigue : chaque manager titulaire inscrit ses coureurs aux courses de la saison, selon leurs points de fatigue. Les admins voient et corrigent toutes les équipes.
 import {$,NOTES,esc,nom,parId,say,grille,cache} from './commun.js';
 import {T,DP,pl} from './langue.js';
-import {avecMaillot} from './maillots.js';
+import {avecEquipe} from './maillots.js';
 import {boutonFiche} from './fiche-coureur.js';
 import {voir as voirCourse} from './calendrier.js';
 import {demander} from './encheres-admin.js';
 import {faire} from './actions.js';
-import {Refus} from './regles.js';
+import {Refus,parNom,libelle} from './regles.js';
 import {CATEGORIES,VIDE,reprendre} from './regles-calendrier.js';
 import {saison,parcours,obstacle,basculer,inscrits,complet,suivi,listes,reglerCourse,chevaucher,valeur,PLAFOND} from './regles-fatigue.js';
 import * as base from './base.js';
@@ -31,7 +31,7 @@ function ecouter(){
  dessiner();
 }
 const effectif=t=>Object.keys(E.r).filter(i=>E.r[i][0]===t&&parId.has(i)).sort((a,b)=>parId.get(b)[2]-parId.get(a)[2]||nom(a).localeCompare(nom(b),'fr'));
-const equipe=()=>admin?E.t[choisie]?choisie:equipeDe()||Object.keys(E.t).sort((a,b)=>E.t[a].n.localeCompare(E.t[b].n,'fr'))[0]:equipeDe();
+const equipe=()=>admin?E.t[choisie]?choisie:equipeDe()||parNom(E)[0]:equipeDe();
 const lues=t=>admin?TOUT?.[t]||{}:I;
 const modifiable=()=>admin||!!F?.on;
 const pts=n=>T`${n} point${pl(n)}`;
@@ -48,7 +48,7 @@ function dessiner(){
  if(admin&&F!==false)panneau();
  const montrer=pret&&F!==false&&!!t&&(admin||!!F?.at);$('x-corps').hidden=!montrer;if(!montrer)return;
  const L=effectif(t),J=lues(t),s=suivi(S,J,L);
- $('x-choix').hidden=!admin;if(admin){ecrire('x-t',Object.entries(E.t).sort((a,b)=>a[1].n.localeCompare(b[1].n,'fr')).map(([i,x])=>`<option value="${esc(i)}">${esc(x.n)}</option>`).join(''));$('x-t').value=t}
+ $('x-choix').hidden=!admin;if(admin){ecrire('x-t',parNom(E).map(i=>`<option value="${esc(i)}">${esc(libelle(E,i))}</option>`).join(''));$('x-t').value=t}
  $('x-ok').textContent=s.ok+' / '+s.n;$('x-nb').textContent=L.filter(i=>J[i]?.some(id=>S.C.has(id))).length+' / '+L.length;ecrire('x-pb',s.pb.map(p=>{const i=L.find(i=>p.startsWith(nom(i)+DP));return`<li>${i?`<span>${esc(nom(i))}${boutonFiche(i)}${esc(p.slice(nom(i).length))}</span>`:esc(p)}</li>`}).join(''));
  for(const b of $('x-vues').children)b.setAttribute('aria-pressed',b.dataset.v===vue);
  $('x-liste').hidden=vue!=='course';$('x-g').hidden=$('x-mois').hidden=vue!=='tableau';(vue==='course'?parCourse:tableau)(L,J);
@@ -114,7 +114,7 @@ $('x-max').addEventListener('change',async e=>{const v=e.target.value;if(!await 
 function panneau(){
  $('x-ouvrir').hidden=!!F?.on;$('x-ouvrir').disabled=!S.C.size;$('x-ouvrir').textContent=F?.at?T`Rouvrir aux managers`:T`Ouvrir aux managers`;$('x-fermer').hidden=!F?.on;$('x-vider').hidden=!F?.at;
  if(document.activeElement!==$('x-max'))$('x-max').value=F?.max??PLAFOND;
- ecrire('x-equipes',Object.entries(E.t).sort((a,b)=>a[1].n.localeCompare(b[1].n,'fr')).map(([t,x])=>{const s=suivi(S,TOUT?.[t]||{},effectif(t));return`<li><button data-e="${esc(t)}" data-k="${esc(t)}">${avecMaillot(t,x.n)}</button><span class="${s.pb.length?'err':''}">${s.pb.length?T`${s.pb.length} problème${pl(s.pb.length)}`+' · ':''}${T`${s.ok} / ${s.n} courses`}</span></li>`}).join(''));
+ ecrire('x-equipes',parNom(E).map(t=>{const s=suivi(S,TOUT?.[t]||{},effectif(t));return`<li><button data-e="${esc(t)}" data-k="${esc(t)}">${avecEquipe(E,t)}</button><span class="${s.pb.length?'err':''}">${s.pb.length?T`${s.pb.length} problème${pl(s.pb.length)}`+' · ':''}${T`${s.ok} / ${s.n} courses`}</span></li>`}).join(''));
  const champ=(c,q,v,h)=>`<td><input data-c="${esc(c.id)}" data-q="${q}" data-k="${esc(c.id)}-${q}" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="${h}, ${esc(c.n)}" value="${v}"></td>`,TOUTES=[...S.C.values()];
  ecrire('x-courses',TOUTES.map(c=>`<tr><td>${esc(c.n)}</td>${champ(c,'p',c.p,T`Coût`)}${champ(c,'n',c.q,T`Coureurs`)}${champ(c,'x',c.max,T`Plafond`)}<td class="chev">${c.h.map(o=>`<button data-a="${esc(c.id)}" data-b="${esc(o)}" title="${T`Retirer ce chevauchement`}">${esc(S.C.get(o).n)} ×</button>`).join('')}<select data-a="${esc(c.id)}" data-k="${esc(c.id)}-h" aria-label="${T`Ajouter un chevauchement`}, ${esc(c.n)}"><option value="">${T`Ajouter…`}</option>${TOUTES.filter(o=>o!==c&&!c.h.includes(o.id)).map(o=>`<option value="${esc(o.id)}">${esc(o.n)}</option>`).join('')}</select></td></tr>`).join(''));
 }

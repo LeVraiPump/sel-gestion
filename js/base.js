@@ -45,7 +45,7 @@ const ecrireE=(tx,E)=>{tx.set(ETAT,{...E,c:effectifsParEquipe(E)});tx.set(PUBLIC
 
 // Chaque écriture relit l'état dans une transaction : deux achats simultanés ne peuvent pas dépasser un budget.
 // Les enchères terminées sont d'abord versées dans les effectifs. mvt = id du mouvement à relire, pour une annulation.
-// fn(état, id, mouvement, enchères) renvoie {E, X?, l?, x?, texte}.
+// fn(état, id, mouvement, enchères) renvoie {E, X?, l?, x?, c?, texte}. c = {adresse: champs du compte}, null efface un champ.
 export function agir(fn,mvt){
  const ref=mvt?fb.doc(MVT,mvt):fb.doc(MVT);
  return fb.runTransaction(db,async tx=>{
@@ -58,6 +58,7 @@ export function agir(fn,mvt){
   // Ce qui est enregistré reste en français : chaque écran le traduit à l'affichage.
   for(const g of v.ls)tx.set(fb.doc(MVT,g.id),{...g.l,mail:q.mail,u:'fin de l’enchère'});
   if(o.l)tx.set(ref,{...o.l,...q});if(o.x)tx.update(ref,{x:q});
+  for(const [m,x] of Object.entries(o.c||{}))tx.set(fb.doc(db,'comptes',m),Object.fromEntries(Object.entries(x).map(([k,v])=>[k,v??fb.deleteField()])),{merge:true});
   return o.texte;
  });
 }
@@ -136,7 +137,6 @@ export function suivreCompte(mail,cb){
 export const suivreMarques=(mail,ok,ko)=>lire(fb.doc(db,'suivis',mail),ok,ko);
 export const marquer=(mail,m)=>fb.setDoc(fb.doc(db,'suivis',mail),Object.fromEntries(Object.entries(m).map(([i,on])=>[i,on||fb.deleteField()])),{merge:true});
 export const suivreComptes=(ok,ko)=>fb.onSnapshot(fb.collection(db,'comptes'),s=>ok(s.docs.map(d=>({mail:d.id,...d.data()}))),ko);
-export const nommer=(mail,t)=>fb.setDoc(fb.doc(db,'comptes',mail),t?{titulaire:true,t}:{titulaire:false,t:fb.deleteField()},{merge:true});
 
 // Admins : un document par adresse, en minuscules.
 export const suivreAdmins=(ok,ko)=>fb.onSnapshot(fb.collection(db,'admins'),s=>ok(s.docs.map(d=>({mail:d.id,...d.data()}))),ko);

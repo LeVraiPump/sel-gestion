@@ -2,18 +2,12 @@
 // Réglage d'une équipe, dans E.t[id].pcm : id = IDteam, nom = nom exact, tag = abréviation du maillot (jersey_sz_abbreviation).
 import {parId,plain,nom as nomCoureur} from './commun.js';
 import {T,pl} from './langue.js';
-import {Refus} from './regles.js';
+import {Refus,reglage} from './regles.js';
+export {reglage};
 import {phase} from './regles-encheres.js';
 const no=m=>{throw new Refus(m)},IMPOSSIBLE=T`Export impossible.`;
 // Équipe « - » de la base du jeu, où sont rangés les coureurs sans équipe.
 export const SANS=119;
-// Réglages relevés dans OfficialRelease.cdb le 26 décembre 2026, utilisés tant qu'un admin n'a rien changé.
-const DEPART={
- j01:[2,'XDS Astana','xat'],j02:[14,'Orgullo Paisa','org'],j03:[33,'US POSTAL','usp'],j04:[3,'Decathlon CMA CGM Team','dct'],j05:[15,'Team Bianchi','bia'],
- j06:[12,'Caisse d\'Épargne','gce'],j07:[10,'NBC Network','nbc'],j08:[1,'Santander','std'],j09:[6,'FDJ - Suez','fdj'],j10:[16,'Mitchelton - Scott','mts'],
- j11:[9,'Mercatone Uno - Bianchi','mer'],j12:[20,'Ben & Jerry\'s - Dan\'s Chocolates','bjd'],j13:[42,'Le Chocolat du Cyclisme','mil'],j14:[5,'SpaceX Cycling Team','spx']
-};
-export const reglage=(E,t)=>{const [id='',nom='',tag='']=DEPART[t]||[];return E.t[t]?.pcm||{id,nom,tag}};
 // Contrôle un champ saisi et renvoie sa valeur propre.
 export function champ(k,v){
  v=String(v).trim().replace(/\s+/g,' ');if(!v)return'';

@@ -8,13 +8,28 @@ export const S_MAX=3,EFFECTIF_MAX=30;
 const no=m=>{throw new Refus(m)};
 export const fin=s=>'S'+(14+(+s||0));
 export const equipe=(E,i)=>E.t[i]?.n||T`Sans équipe`;
+// Réglages relevés dans OfficialRelease.cdb le 26 décembre 2026, utilisés tant qu'un admin n'a rien changé.
+const DEPART={
+ j01:[2,'XDS Astana','xat'],j02:[14,'Orgullo Paisa','org'],j03:[33,'US POSTAL','usp'],j04:[3,'Decathlon CMA CGM Team','dct'],j05:[15,'Team Bianchi','bia'],
+ j06:[12,'Caisse d\'Épargne','gce'],j07:[10,'NBC Network','nbc'],j08:[1,'Santander','std'],j09:[6,'FDJ - Suez','fdj'],j10:[16,'Mitchelton - Scott','mts'],
+ j11:[9,'Mercatone Uno - Bianchi','mer'],j12:[20,'Ben & Jerry\'s - Dan\'s Chocolates','bjd'],j13:[42,'Le Chocolat du Cyclisme','mil'],j14:[5,'SpaceX Cycling Team','spx']
+};
+export const reglage=(E,t)=>{const [id='',nom='',tag='']=DEPART[t]||[];return E.t[t]?.pcm||{id,nom,tag}};
+// Nom de l'équipe, celui du menu « Export vers Pro Cycling Manager ». Les joueurs le reçoivent dans e, les admins dans pcm.
+const nomJeu=(E,t)=>E.t[t]?.pcm?E.t[t].pcm.nom:E.t[t]?.e??reglage(E,t).nom;
+export const club=(E,t)=>E.t[t]?nomJeu(E,t)||E.t[t].n:T`Sans équipe`;
+export const parNom=E=>Object.keys(E.t).sort((a,b)=>club(E,a).localeCompare(club(E,b),'fr'));
+// Dans un menu déroulant : « Team Bianchi (Rizzy) ».
+export const libelle=(E,t)=>{const e=club(E,t),n=E.t[t].n;return e===n?n:`${e} (${n})`};
+// Une équipe à plusieurs managers s'appelle « Rizzy + poochoo » : leurs pseudos, dans l'ordre d'arrivée.
+export const decouper=n=>String(n||'').split(' + ').filter(Boolean);
 export const contrat=(E,i)=>{const c=E.r[i];return c&&E.t[c[0]]?{t:c[0],s:c[1]}:null};
 // Nombre de coureurs par équipe : firestore.rules ne sait pas compter, il lit ce résumé pour contrôler les enchères.
 export const effectifsParEquipe=E=>{const c=Object.fromEntries(Object.keys(E.t).map(i=>[i,0]));for(const [t] of Object.values(E.r))c[t]=(c[t]||0)+1;return c};
-// Ce que tous les joueurs reçoivent : contrats, noms, budgets totaux (b) et prix minimum, sans l'historique.
-export const vuePublique=E=>({r:E.r,t:Object.fromEntries(Object.entries(E.t).map(([i,t])=>[i,t.n])),b:Object.fromEntries(Object.entries(E.t).map(([i,t])=>[i,t.b??null])),min:E.g.min,prix:E.g.price,c:effectifsParEquipe(E)});
+// Ce que tous les joueurs reçoivent : contrats, noms des managers (t) et des équipes (e), budgets totaux (b) et prix minimum, sans l'historique.
+export const vuePublique=E=>({r:E.r,t:Object.fromEntries(Object.entries(E.t).map(([i,t])=>[i,t.n])),e:Object.fromEntries(Object.keys(E.t).map(i=>[i,nomJeu(E,i)])),b:Object.fromEntries(Object.entries(E.t).map(([i,t])=>[i,t.b??null])),min:E.g.min,prix:E.g.price,c:effectifsParEquipe(E)});
 // L'inverse : un état sans historique, à partir du document public.
-export const depuisPublic=P=>({r:P.r,t:Object.fromEntries(Object.entries(P.t).map(([i,n])=>[i,{n,b:P.b?.[i]}])),g:{min:P.min,price:P.prix??8000},m:{}});
+export const depuisPublic=P=>({r:P.r,t:Object.fromEntries(Object.entries(P.t).map(([i,n])=>[i,{n,b:P.b?.[i],e:P.e?.[i]}])),g:{min:P.min,price:P.prix??8000},m:{}});
 // eng {équipe: {n, s}} : coureurs et argent engagés aux enchères. Ils comptent comme des places prises et de l'argent dépensé.
 export function bilan(E,eng={}){
  const c={};for(const [i,[t]] of Object.entries(E.r))(c[t]??=[]).push(i);

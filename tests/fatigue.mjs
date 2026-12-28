@@ -29,7 +29,7 @@ await chef.click('#n7');await attend('sans calendrier',()=>txt(chef,'#x-etat'),/
 const val=x=>x===null?{nullValue:null}:Array.isArray(x)?{arrayValue:{values:x.map(val)}}:typeof x==='object'?{mapValue:{fields:champs(x)}}:typeof x==='number'?{integerValue:String(x)}:typeof x==='boolean'?{booleanValue:x}:{stringValue:x},champs=o=>Object.fromEntries(Object.entries(o).map(([k,x])=>[k,val(x)]));
 const poser=(p,o)=>fetch(FS+p,{method:'PATCH',...own,body:JSON.stringify({fields:champs(o)})});
 await poser('public/calendrier',{...saison15(),v:1,on:true});await poser('comptes/pump@x.fr',{n:'P',at:1,titulaire:true,t:'j01'});await poser('comptes/max@x.fr',{n:'M',at:1,titulaire:true,t:'j02'});
-await attend('avancement des équipes',()=>txt(chef,'#x-equipes'),/Leo 0 \/ 40 courses.*Max.*Pump/);await chef.click('#x-ouvrir');await attend('ouvert',()=>txt(chef,'#x-etat'),/Ouvert aux managers/);
+await attend('avancement des équipes',()=>txt(chef,'#x-equipes'),/Orgullo Paisa Max 0 \/ 40 courses.*US POSTAL Leo.*XDS Astana Pump/);await chef.click('#x-ouvrir');await attend('ouvert',()=>txt(chef,'#x-etat'),/Ouvert aux managers/);
 await attend('visiteur : connexion demandée',()=>txt(v,'#x-etat'),/Connecte-toi/);ok('visiteur : rien d’autre',!await v.isVisible('#x-corps')&&!await v.isVisible('#x-admin'));
 // Manager sur PC, tableau
 const r=S[0][0],r2=S[3][0],case_=(i,c)=>`#x-tb [data-i="${i}"][data-c="${c}"]`;
@@ -85,7 +85,7 @@ await chef.fill('#q',nom(S[0]));await fichesPartout(chef,ok,'suggestions');await
 await chef.fill('#amt','0');await chef.click('#go');await attend('échange dans l’historique',()=>txt(chef,'#log li >> nth=0'),/en échange de/);ok('une fiche pour chacun des deux',await chef.locator('#log li >> nth=0').locator('.inf').count()===2);await fichesPartout(chef,ok,'historique');await chef.locator('#histo').screenshot({path:SORTIE+'/historique.png'})}
 // Fin des essais : tout s'efface, sauf les réglages. Annuler ne change rien.
 await chef.evaluate(()=>{location.hash='fatigue'});await chef.click('#x-vider');await chef.waitForSelector('#accord[open]');await chef.screenshot({path:SORTIE+'/vider.png'});await chef.click('#accord [value=non]');ok('effacement annulé',/Max 1 \/ 40/.test(await txt(chef,'#x-equipes')));
-await chef.click('#x-vider');await chef.click('#o-oui');await attend('inscriptions effacées',()=>txt(chef,'#x-equipes'),/Leo 0 \/ 40.*Max 0 \/ 40.*Pump 0 \/ 40/);await attend('onglet de nouveau caché au manager',()=>m.isVisible('#n7').then(String),/false/);ok('chevauchements gardés',!await chef.locator('#x-courses [data-a="133"][data-b="139"]').count());ok('bouton caché, réouverture possible',!await chef.isVisible('#x-vider')&&await chef.isVisible('#x-ouvrir'));
+await chef.click('#x-vider');await chef.click('#o-oui');await attend('inscriptions effacées',()=>txt(chef,'#x-equipes'),/Max 0 \/ 40.*Leo 0 \/ 40.*Pump 0 \/ 40/);await attend('onglet de nouveau caché au manager',()=>m.isVisible('#n7').then(String),/false/);ok('chevauchements gardés',!await chef.locator('#x-courses [data-a="133"][data-b="139"]').count());ok('bouton caché, réouverture possible',!await chef.isVisible('#x-vider')&&await chef.isVisible('#x-ouvrir'));
 const en=await page();await en.goto(U+'?lang=en#fatigue');await attend('anglais',()=>txt(en,'#x-etat'),/not open yet/);
 }catch(e){console.log('ARRÊT',e.message);bad++}
 console.log(bad?bad+' échec(s)':'tout est bon');await b.close();process.exit(bad?1:0);

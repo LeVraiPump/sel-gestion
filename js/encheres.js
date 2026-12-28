@@ -7,7 +7,7 @@ import {boutonFiche} from './fiche-coureur.js';
 import {lots} from './lots.js';
 import {epingle,comparateur} from './epingles.js';
 import {suivis,marque,majMarque,auChangement} from './suivis.js';
-import {Refus,EFFECTIF_MAX,S_MAX,depuisPublic,equipe,fin} from './regles.js';
+import {Refus,EFFECTIF_MAX,S_MAX,depuisPublic,decouper,equipe,fin} from './regles.js';
 import {JOUR,PAS,SAISON,salaire,phase,finEnchere,finChoix,total,miseMin,miseMax,situation,disponible,verifierMise,verifierDuree} from './regles-encheres.js';
 import * as base from './base.js';
 const cles=new Map(COUREURS.map(r=>[String(r[0]),plain(r[1])])),IDS=[...cles.keys()],KEY='encheres-v1';
@@ -36,7 +36,7 @@ const gagne=i=>{const x=X.l[i];return x?{t:x.t,s:x.s||(phase(x,now())==='fini'?S
 const managerDe=i=>{const s=vue==='suivis'&&ouEnEst(i).t;if(s)return equipe(E,s);const x=X?.l[i]||X?.g?.[i];return x?equipe(E,x.t):parId.get(i)[20]||''};
 const MANAGER={cours:T`Manager en tête`,miennes:T`Manager en tête`,libres:T`Dernier vainqueur connu`,finies:T`Remporté par`,suivis:T`Manager`},ANCIENS=COUREURS.map(r=>r[20]).filter(Boolean);
 function managers(){
- const w=$('e-mg'),L=[...new Set([...Object.values(E.t).map(t=>t.n),...ANCIENS])].sort((a,b)=>a.localeCompare(b,'fr')),h=`<option value="">${T`Tous`}</option>`+L.map(n=>`<option>${esc(n)}</option>`).join('');
+ const w=$('e-mg'),L=(noms=>[...new Set([...noms,...ANCIENS.filter(n=>!noms.some(x=>decouper(x).includes(n)))])])(Object.values(E.t).map(t=>t.n)).sort((a,b)=>a.localeCompare(b,'fr')),h=`<option value="">${T`Tous`}</option>`+L.map(n=>`<option>${esc(n)}</option>`).join('');
  if(w.dataset.h!==h){const v=w.value;w.innerHTML=w.dataset.h=h;w.value=L.includes(v)?v:''}
  $('e-mgt').textContent=MANAGER[vue];
 }
@@ -56,7 +56,7 @@ function draw(){
  managers();
  for(const e of $('e-mins').querySelectorAll('input,select'))e.classList.toggle('on',e.value!=='');$('e-dett').textContent=T`Filtres`+(nf?` (${nf})`:'');
  const val=(i,k)=>k==='quand'?gagne(i).at:C.find(c=>c[0]===k)[2](i);
- const passe=i=>parId.has(i)&&q.every(w=>cles.get(i).includes(w))&&(!mg||managerDe(i)===mg)&&(px===''||salaire(i)<=+px)&&mins.every(([k,v])=>parId.get(i)[k]>=v)&&(!pr||Object.entries(pr).every(([k,v])=>parId.get(i)[K.indexOf(k)+4]>=v)),filtre=nf||pr||q.length,ids=V.ids().filter(passe)
+ const passe=i=>parId.has(i)&&q.every(w=>cles.get(i).includes(w))&&(!mg||managerDe(i)===mg||decouper(mg).includes(managerDe(i)))&&(px===''||salaire(i)<=+px)&&mins.every(([k,v])=>parId.get(i)[k]>=v)&&(!pr||Object.entries(pr).every(([k,v])=>parId.get(i)[K.indexOf(k)+4]>=v)),filtre=nf||pr||q.length,ids=V.ids().filter(passe)
   .sort((a,b)=>{for(const[k,d]of S){const x=val(a,k),y=val(b,k),z=typeof x==='string'?x.localeCompare(y,'fr'):x-y;if(z)return z*d}return parId.get(b)[2]-parId.get(a)[2]||nom(a).localeCompare(nom(b),'fr')});
  const h=C.map(([k,n,,,,l,])=>{const on=S[0][0]===k;return`<th class="${on?'on':''}" aria-sort="${on?(S[0][1]>0?'ascending':'descending'):'none'}"><button data-c="${k}" title="${l||n}">${n}${on?(S[0][1]>0?' ↑':' ↓'):''}</button></th>`}),H=vue+h.join('');
  if(tete!==H){tete=H;$('e-hn').innerHTML=h[0];$('e-hd').innerHTML=h.slice(1).join('');const w=C.slice(1).reduce((a,c)=>a+c[4],0),cols=C.slice(1).map(c=>`<col style="width:${c[4]}px">`).join('');$('e-ht').querySelector('colgroup').innerHTML=cols;$('e-ht').style.minWidth=w+'px';COLB.colonnes(cols,w)}

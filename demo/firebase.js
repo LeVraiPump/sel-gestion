@@ -34,7 +34,7 @@ export const getDoc=async r=>lire(r),getDocs=getDoc;
 export const onSnapshot=(r,ok)=>{let v;const f=()=>{const s=lire(r),n=B.z+JSON.stringify(r.c?s.docs.map(d=>[d.id,B.docs[d.ref.p]]):B.docs[r.p]??null);if(n!==v){v=n;ok(s)}};ecouteurs.add(f);queueMicrotask(f);return()=>ecouteurs.delete(f)};
 const relire=()=>{B=lireB()||B},pause=()=>new Promise(r=>setTimeout(r,120));
 export const setDoc=async(r,d,o)=>{await pause();relire();mettre(r.p,d,o);garder()},updateDoc=async(r,d)=>{await pause();relire();changer(r.p,d);garder()},deleteDoc=async r=>{await pause();relire();delete B.docs[r.p];garder()};
-export const runTransaction=async(_,f)=>{await pause();relire();const L=[];const v=await f({get:async r=>photo(r.p),set:(r,d)=>L.push(()=>mettre(r.p,d)),update:(r,d)=>L.push(()=>changer(r.p,d)),delete:r=>L.push(()=>{delete B.docs[r.p]})});for(const w of L)w();garder();return v};
+export const runTransaction=async(_,f)=>{await pause();relire();const L=[];const v=await f({get:async r=>photo(r.p),set:(r,d,o)=>L.push(()=>mettre(r.p,d,o)),update:(r,d)=>L.push(()=>changer(r.p,d)),delete:r=>L.push(()=>{delete B.docs[r.p]})});for(const w of L)w();garder();return v};
 // Connexion : on choisit qui on est dans la barre du bas, sans mot de passe.
 const auth={currentUser:null};const suivis=new Set;
 function connecter(){const m=essai.moi,c=comptes.find(c=>c.mail===m);auth.currentUser=m?{email:m,emailVerified:true,displayName:c?.n||null,reload:async()=>{},getIdToken:async()=>{}}:null;for(const f of suivis)f(auth.currentUser)}

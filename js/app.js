@@ -25,8 +25,8 @@ else{
  const lent=setTimeout(()=>{$('v2msg').textContent=$('e-etat').textContent=T`Les données tardent à arriver. Vérifie ta connexion.`},10000);
  // direct = données arrivées de Firebase, et non la copie gardée dans le navigateur : [effectifs, enchères].
  let P=null,X=null,recues=false,direct=[false,false],admin=false,minuteur,verse=0;
- // Document public enregistré avant l'ajout des budgets : le premier admin connecté le complète.
- const completer=()=>{if(admin&&direct[0]&&P&&!P.b)base.agir(E=>({E})).catch(()=>{})};
+ // Document public enregistré avant l'ajout des budgets ou des noms d'équipes : le premier admin connecté le complète.
+ const completer=()=>{if(admin&&direct[0]&&P&&!(P.b&&P.e))base.agir(E=>({E})).catch(()=>{})};
  // Verse dans les effectifs les enchères terminées. En cas d'échec, nouvel essai au plus tôt une minute après.
  const verser=()=>{if(!admin||!direct[1]||!aSolder(X,base.horloge())||Date.now()<verse)return;verse=Date.now()+60000;base.agir(E=>({E})).then(()=>{verse=0},()=>{})};
  const accueil=Promise.all([import('./acces.js'),import('./suivi.js'),import('./encheres.js'),import('./encheres-admin.js'),import('./managers.js'),import('./resultats.js'),import('./uci.js'),import('./calendrier.js'),import('./fatigue.js')]);
