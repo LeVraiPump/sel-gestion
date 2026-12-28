@@ -31,6 +31,9 @@ await attend('budget public au départ','Pump',/ · Budget total 1 055 460 € �
 // deuxième admin, refusé puis ajouté en direct
 const c=await page();await creer(c,'adj@x.fr');await c.waitForSelector('#a-refuse:visible');ok('non admin refusé',true);
 await a.fill('#na','ADJ@x.fr');await a.click('#newa button');ok('admin ajouté',await msg(a,/adj@x.fr est admin/));await c.waitForSelector('#bord:visible');ok('accès ouvert tout seul',true);ok('adjoint ne gère pas les admins',!await c.isVisible('#chef'));
+// adresse confirmée ailleurs, puis page rechargée : l'accès s'affiche sans bouton à toucher ni erreur
+{const d=await page();await d.goto(U+'#suivi');await d.fill('#a-mail','rec@x.fr');await d.fill('#a-mdp','motdepasse1');await d.click('#a-creer');await d.waitForSelector('#a-verifier:visible');await fetch((await oob('rec@x.fr')).oobLink);
+await d.reload();await d.waitForSelector('#a-refuse:visible');await d.waitForTimeout(500);ok('adresse confirmée puis page rechargée',await txt(d,'#msg')==='',await txt(d,'#msg'));await d.context().close()}
 // transfert
 const mv=async(p,n,t,m,{swap,ext,ext2,prep}={})=>{await p.fill('#q',n);await p.click('#sug button >> nth=0');await p.selectOption('#to',{label:t});if(ext)await p.check('#ext');if(swap!=null){await p.selectOption('#swap',{index:swap});if(ext2)await p.check('#ext2')}await p.fill('#amt',m);if(!prep)await p.click('#go')};
 const bud=(p,n)=>p.evaluate(n=>[...document.querySelectorAll('#teams li')].find(l=>l.children[0].value===n).children[1].value,n);
