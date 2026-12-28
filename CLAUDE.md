@@ -73,6 +73,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - `MODELE` = liste « Parcours S16 V1 » du propriétaire (27 décembre 2026), avec ses catégories, parfois différentes de celles de la base du jeu. Les mois sont une proposition. Une course « x-… » n'est pas encore dans la base du jeu : lui donner son IDrace quand elle y sera. pcmmod.com interdit la lecture automatique : les étapes se saisissent à la main.
 - Une course retirée de son mois (clic droit, ou ramenée dans la liste) reste dans `c`, avec ses étapes et ses soirées : elle est « À placer » et sort du fichier de fatigue.
 - L'onglet reste caché aux joueurs tant qu'un admin ne l'a pas montré (`on`). Son contenu n'est pas secret pour autant.
+- Une capture touchée s'ouvre en grand par-dessus la fiche (`#k-grand`), aussi depuis Fatigue. Sur téléphone, elle s'ouvre assez grande pour lire les petits textes, et se fait glisser.
 - Une course retirée garde ses étapes et peut être remise. Les captures sont dans Firestore, car Firebase Storage demande une carte bancaire.
 
 ## Fichier fatigue (codé dans `js/regles-fatigue.js`)

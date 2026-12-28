@@ -62,7 +62,7 @@ function fiche(){
 const IMAGES=new Map;
 // Les images arrivent une par une : chacune se place sans redessiner les autres.
 function montrerImages(){
- for(const x of $('k-detail').querySelectorAll('[data-capture]')){const u=IMAGES.get(x.dataset.capture);if(u===undefined||x.firstElementChild)continue;if(!u){x.textContent=T`Cette image n’a pas pu être chargée.`;continue}const g=new Image;g.alt=x.dataset.alt;g.src=u;x.replaceChildren(g)}
+ for(const x of $('k-detail').querySelectorAll('[data-capture]')){const u=IMAGES.get(x.dataset.capture);if(u===undefined||x.firstElementChild)continue;if(!u){x.textContent=T`Cette image n’a pas pu être chargée.`;continue}const b=document.createElement('button'),g=new Image;b.dataset.grand='';g.alt=x.dataset.alt;g.src=u;b.append(g,T`Agrandir`);x.replaceChildren(b)}
 }
 async function charger(i){
  if(!IMAGES.has(i)){let u='';try{u=await base.lireProfil(i)}catch(e){console.error(e)}IMAGES.set(i,/^data:image\/(webp|jpeg|png);base64,/.test(u)?u:'');montrerImages();if(!IMAGES.get(i))IMAGES.delete(i)}
@@ -73,8 +73,37 @@ $('k-vues').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){vue=v;
 $('k-fiche').addEventListener('click',e=>{
  // Un clic à côté de la fenêtre la ferme.
  if(e.target===$('k-fiche')||e.target.closest('[data-fermer]'))return $('k-fiche').close();
- const c=C.c[ouverte],b=e.target.closest('[data-i]');if(!c)return;
+ const c=C.c[ouverte],b=e.target.closest('[data-i]'),g=e.target.closest('[data-grand]');if(!c)return;
+ if(g)return agrandir(g.firstElementChild);
  if(e.target.closest('[data-tout]')){const L=captures(c),oui=!toutOuvert(c);ouvertes.clear();if(oui)L.forEach(i=>ouvertes.add(i));fiche();if(oui)L.forEach(charger)}
  else if(b){const i=b.dataset.i;if(ouvertes.delete(i))return fiche();ouvertes.add(i);fiche();charger(i)}
 });
 $('k-fiche').addEventListener('close',()=>{ouverte=vuF='';ouvertes.clear();$('k-detail').innerHTML=''});
+
+// ── Capture en grand ──
+// Deux tailles : l'image entière, ou assez grande pour lire les petits textes, à faire glisser dans l'écran.
+const G=$('k-grand'),Z=$('k-zoom'),I=$('k-photo');let grand=false,glisse=null;
+const entiere=()=>Math.min(Z.clientWidth,Z.clientHeight*I.naturalWidth/I.naturalHeight,I.naturalWidth*1.5);
+const lisibleA=()=>Math.max(entiere()*1.8,Math.min(I.naturalWidth*1.5,Z.clientHeight*I.naturalWidth/I.naturalHeight));
+// (x, y) : point de l'écran qui reste sous le doigt quand la taille change.
+function taille(oui,x=0,y=0){
+ const a=I.getBoundingClientRect(),u=a.width?(x-a.left)/a.width:0,v=a.height?(y-a.top)/a.height:0;
+ grand=oui;I.style.width=Math.floor(oui?lisibleA():entiere())+'px';$('k-taille').textContent=oui?T`Voir en entier`:T`Agrandir`;Z.classList.toggle('loupe',!oui);
+ const b=I.getBoundingClientRect();Z.scrollLeft+=b.left+u*b.width-x;Z.scrollTop+=b.top+v*b.height-y;
+}
+async function agrandir(g){
+ I.src=g.src;I.alt=g.alt;$('k-legende').textContent=g.alt;G.showModal();
+ try{await I.decode()}catch{return G.close()}
+ // Sur un téléphone, l'image entière est déjà dans la fiche : on commence en grand.
+ Z.scrollLeft=Z.scrollTop=0;taille(entiere()<I.naturalWidth*.6);
+}
+G.addEventListener('click',e=>{
+ if(e.target.closest('[data-fermer]')||e.target===Z)return G.close();
+ if(e.target.id==='k-taille'){const z=Z.getBoundingClientRect();taille(!grand,z.left+z.width/2,z.top+z.height/2)}
+ else if(e.target===I&&!glisse?.bouge)taille(!grand,e.clientX,e.clientY);
+});
+G.addEventListener('close',()=>{I.removeAttribute('src');I.style.width=''});
+addEventListener('resize',()=>{if(G.open)taille(grand)});
+// À la souris, l'image se tire comme une carte. Au doigt, le défilement du navigateur suffit.
+Z.addEventListener('pointerdown',e=>{glisse=e.pointerType==='mouse'&&e.button===0?{x:e.clientX,y:e.clientY,l:Z.scrollLeft,t:Z.scrollTop,bouge:false}:null});
+addEventListener('pointermove',e=>{if(!glisse||!G.open||!(e.buttons&1))return;const x=e.clientX-glisse.x,y=e.clientY-glisse.y;if(Math.hypot(x,y)>5)glisse.bouge=true;if(glisse.bouge){Z.scrollLeft=glisse.l-x;Z.scrollTop=glisse.t-y}});
