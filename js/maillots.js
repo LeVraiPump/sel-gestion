@@ -15,9 +15,9 @@ export const MAILLOTS={
  j05:['#87d63f',p('#7fdcc8','M20 56H80L72 66Q56 70 20 78Z')+p('#2c3f86','M20 77Q60 73 80 54Q76 92 20 104Z')+p('#fff','M22 33Q50 28 78 33V55H22Z')+trait('#2c3f86',5,'M33 40H67')+trait('#14141a',3,'M39 49H61')+trait('#2c3f86',6,'M28 9 9 20M72 9 91 20')+poignets('#fff')+col('#fff')], // Rizzy, Liquigas
  j08:['#e3241d',manches('#fff')+trait('#14141a',4,'M-2 38 24 43M102 38 76 43')+trait('#e3241d',3,'M-2 42 23 47M102 42 77 47')+p('#fff','M36 33H68V38H36Z')+rond('#fff',31,35.5,3.5)+col('#29292e')],                                             // Pepito, Santander
  j02:['#25467f',p('#bcb722',GAUCHE)+p('#2f9e63',DROITE)+p('#e2492f','M102 41 77 46 80 57 102 53Z')+p('#c5dc2c','M33 52H67V63H33Z')+rond('#fff',42,42,9)+rond('#fff',59,42,9)+rond('#f59a1c',42,42,4.2)+rond('#f59a1c',59,42,4.2)+p('#fff','M38 71H62V75H38Z')],  // JgCol, 100% Huevos
+ j04:['#5fc48c','<linearGradient id="d" x2="0" y2="1"><stop offset=".36" stop-color="#2447b8"/><stop offset=".78" stop-color="#ee2526"/></linearGradient>'+p('url(#d)','M38 0Q38 15 29 21 23 26 24 42V110H76V42Q77 26 71 21 62 15 62 0Z')+p('#fff','M37 36H69V42H37ZM34 47H66V53H34Z')+rond('#fff',32,39,3.5,3)+trait('#2a2f7c',3.5,'M23 19 12 26 8 42M77 19 88 26 92 42')],  // KTrenard, Decathlon CMA CGM
  // Maillots provisoires, à remplacer quand le manager aura donné le sien.
  j01:['#ff7a1a',p(NOIR,'M0 46H100V62H0ZM0 67H100V72H0Z')],                   // Francesco Bonavita
- j04:['#8e1f3c',p('#ffcb1f','M42 0H58V46H100V62H58V110H42V62H0V46H42Z')],    // KTrenard
  j07:['#7cc7f2',p('#6b3fc9','M0 0H100V34H0Z')],                              // Paul67
  j12:['#fff',Array.from({length:64},(_,i)=>rond('#e6362c',1+i%8*14+(i>>3)%2*7,10+(i>>3)*13,4.4)).join('')], // cocopi
  j13:['#a9e5cf',p('#1f2a5c','M50 0H100V110H50Z')],                           // danielmiko
