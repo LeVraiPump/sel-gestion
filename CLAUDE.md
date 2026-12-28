@@ -49,6 +49,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Le salaire n'est jamais compris dans la mise. Coût total = mise + salaire annuel × nombre de saisons, même pour une seule saison (comme sur PCM Multi).
 - Une enchère en tête compte comme un coureur et de l'argent dépensé (mise + salaire d'une saison) : mêmes limites que les transferts (20, 30, 8 000 € par place vide).
 - Contrat de 1 saison (S16). Le gagnant a 24 h pour choisir 2 saisons (S17) contre un salaire de plus, sinon 1 saison.
+- Un coureur à 79 de moyenne ou plus, remporté aux enchères, signe pour 2 saisons au maximum (demande du propriétaire, 28 décembre 2026) : `finMax`. Sans effet en S16 et S17, où le cycle s'arrête avant : elle ne joue qu'en première saison d'un cycle. Au prochain cycle, le choix de 3 saisons sera à ajouter à l'écran (`js/encheres.js`), à `js/base.js` et à `firestore.rules`, avec cette limite aux trois endroits. Les règles Firebase ne connaissent pas encore les moyennes.
 - Clôturer bloque les nouvelles enchères ; celles en cours vont au bout de leurs 24 h. Remettre à zéro annule et rembourse toutes les enchères, mais garde les transferts, sauf ceux d'un coureur remporté aux enchères.
 - L'argent est déduit dès la fin de l'enchère. Le coureur n'entre dans l'effectif qu'une fois la durée de son contrat fixée (choix du manager, ou 24 h sans réponse).
 - Pas de serveur (offre Spark) : une enchère est gagnée par la seule heure de sa dernière mise. Les écrans la comptent aussitôt, et le premier admin connecté l'enregistre dans l'effectif.
