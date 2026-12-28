@@ -123,6 +123,8 @@ export const suivreInscriptions=(t,ok,ko)=>lire(fb.doc(db,'inscriptions',t),ok,k
 export const suivreToutesInscriptions=(ok,ko)=>fb.onSnapshot(fb.collection(db,'inscriptions'),s=>ok(Object.fromEntries(s.docs.map(d=>[d.id,d.data()]))),ko);
 // Efface les inscriptions de ces équipes et referme le fichier, comme s'il n'avait jamais été ouvert. Les réglages des courses restent.
 export const viderFatigue=T=>fb.runTransaction(db,async tx=>{const r=fb.doc(db,'public/fatigue'),{at,...f}=(await tx.get(r)).data()??{};tx.set(r,{...f,on:false});for(const t of T)tx.set(fb.doc(db,'inscriptions',t),{})});
+// Programme d'un coureur marqué comme terminé, ou non, par le manager ou un admin.
+export const terminer=(t,i,oui)=>fb.setDoc(fb.doc(db,'inscriptions',t),{ok:{[i]:oui||fb.deleteField()}},{merge:true});
 export const inscrire=(t,i,L)=>fb.setDoc(fb.doc(db,'inscriptions',t),{[i]:L.length?L:fb.deleteField()},{merge:true});
 
 // Comptes : chacun s'inscrit à sa première connexion, un admin le nomme ensuite manager titulaire d'une équipe.

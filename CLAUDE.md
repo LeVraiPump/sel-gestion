@@ -85,6 +85,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - « Effacer toutes les inscriptions » (panneau admin) vide toutes les équipes, ferme le fichier et oublie son ouverture (`at`) : l'export ne touche alors plus aux listes de départ. Les réglages des courses restent.
 - Avant de créer le .cdb, un rappel liste les courses de la saison absentes de la base choisie, même sans inscrit, et permet d'annuler (demande du propriétaire, 27 décembre 2026).
 - Affichage (demandé par le propriétaire) : noms des courses à l'horizontale, case rouge dès que la fatigue au départ dépasse le plafond de la course (23 et plus, 20 et plus pour la Vuelta), hachures pour les autres refus. Le nom d'une course ouvre sa fiche du calendrier, le « i » d'un coureur ses notes.
+- Nom sur fond vert = programme terminé (demande du propriétaire, 28 décembre 2026) : tout seul quand chaque case du coureur est P, hachurée ou rouge, ou à la main avec la case à côté du nom, gardée dans `ok` de `inscriptions/{équipe}`. Le programme reste modifiable.
 - Les chevauchements préremplis sont ceux de la S15. Le propriétaire définit les autres dans Fatigue > Panneau admin (confirmé le 27 décembre 2026, avec le plafond au départ et le minimum de 0).
 
 ## Export vers Pro Cycling Manager

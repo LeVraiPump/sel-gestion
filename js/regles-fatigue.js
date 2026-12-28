@@ -5,7 +5,7 @@
 // Réglages F (public/fatigue) : on = ouvert aux managers, at = première ouverture, max = plafond,
 //  c {course: {p: coût, n: coureurs par équipe, x: plafond de cette course}}, h ['133|139'] = courses qui se chevauchent.
 // Les courses, leur ordre et la récupération de chaque mois viennent du calendrier (js/regles-calendrier.js).
-// Inscriptions I (inscriptions/{équipe}) : {coureur: [courses]}.
+// Inscriptions I (inscriptions/{équipe}) : {coureur: [courses], ok: {coureur: true}}, ok = programmes que le manager a marqués comme terminés.
 import {nom} from './commun.js';
 import {T,DP} from './langue.js';
 import {Refus} from './regles.js';
@@ -55,6 +55,8 @@ export function obstacle(S,I,equipe,i,id){
  if(neuf)return raison(S,neuf)+'.';
  return inscrits(I,equipe,id).length>=c.q?T`${c.n} : les ${c.q} places sont déjà prises.`:'';
 }
+// Programme complet : chaque course de la saison est choisie, ou impossible à ajouter.
+export const complet=(S,I,equipe,i)=>S.C.size>0&&[...S.C.keys()].every(id=>I?.[i]?.includes(id)||!!obstacle(S,I,equipe,i,id));
 // Nouvelle liste de courses du coureur, dans l'ordre du calendrier.
 export function basculer(S,I,equipe,i,id){
  const L=I?.[i]||[],on=L.includes(id);if(!on){const m=obstacle(S,I,equipe,i,id);if(m)no(nom(i)+DP+m)}
