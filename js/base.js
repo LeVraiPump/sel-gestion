@@ -28,7 +28,8 @@ function garder(cle,suivre,ok,ko){
 }
 export const suivrePublic=(ok,ko)=>garder('effectifs',(f,g)=>lire(PUBLIC,f,g),ok,ko);
 export const suivreEtat=(ok,ko)=>lire(ETAT,ok,ko);
-export const suivreMouvements=(n,ok,ko)=>fb.onSnapshot(fb.query(MVT,fb.orderBy('at','desc'),fb.limit(n)),s=>ok(s.docs.map(d=>({...d.data(),id:d.id}))),ko);
+// sorte : un seul genre de mouvement (l.k). Trié ici, car trier aussi dans la base demanderait un index à créer dans la console Firebase.
+export const suivreMouvements=(n,ok,ko,sorte)=>fb.onSnapshot(sorte?fb.query(MVT,fb.where('k','==',sorte)):fb.query(MVT,fb.orderBy('at','desc'),fb.limit(n)),s=>ok(s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at).slice(0,n)),ko);
 // Heure du serveur : celle d'un téléphone peut être décalée de plusieurs minutes, ce qui fausserait les chronos.
 let ecart=0;
 export const horloge=()=>Date.now()+ecart;

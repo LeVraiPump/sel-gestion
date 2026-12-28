@@ -39,7 +39,7 @@ export function bilan(E,eng={}){
 const prolonger=(i,o)=>{if(o.s>=S_MAX)no(T`Le contrat de ${nom(i)} va déjà jusqu’en ${fin(S_MAX)}, le maximum.`);return parId.get(String(i))[3]};
 // b = budget, m = à payer, vides = places encore vides après le mouvement : le prix minimum est gardé pour chacune.
 function payer(E,x,m,vides){
- if(!(m>0))return;if(x.b===null)no(T`Renseigne d’abord le budget de ${x.n} en bas de page.`);
+ if(!(m>0))return;if(x.b===null)no(T`Renseigne d’abord le budget de ${x.n} dans l’onglet Suivi.`);
  const libre=x.b-x.es,eng=x.es?T`, ${eur(x.es)} engagés aux enchères`:'';if(m>libre)no(T`Le manager n’a pas le budget. (${x.n}${eng})`);const max=libre-vides*E.g.price;
  if(m>max)no(T`Le manager n’a pas le budget pour valider ce transfert puis compléter son effectif derrière. (${x.n} : ${eur(Math.max(0,max))} maximum pour ce transfert, ${eur(m)} à payer${eng})`);
 }
@@ -55,7 +55,7 @@ export function transferer(E,id,{r,t='',montant=0,r2='',ext=false,ext2=false},X)
  const e=t&&ext?prolonger(r,o):0,e2=o2&&ext2?prolonger(r2,o2):0,p=(t?montant:0)+e,s=t?(e?S_MAX:o.s):0,s2=o2?(e2?S_MAX:o2.s):0;
  const B0=bilan(E,X?.e),A=B0.find(x=>x.id===t),V=B0.find(x=>x.id===f),vides=(x,d)=>Math.max(0,E.g.min-x.c-x.en-d);
  if(A&&!r2&&A.c+A.en>=EFFECTIF_MAX)no(T`Transfert refusé : ${A.n} a déjà ${A.c} coureurs${A.en?T` et ${A.en} aux enchères`:''}, le maximum est de ${EFFECTIF_MAX}.`);
- if(p-e>0&&V.b===null)no(T`Renseigne d’abord le budget de ${V.n} en bas de page.`);
+ if(p-e>0&&V.b===null)no(T`Renseigne d’abord le budget de ${V.n} dans l’onglet Suivi.`);
  if(A)payer(E,A,p,vides(A,r2?0:1));if(e2)payer(E,{...V,b:V.b===null?null:V.b+p-e},e2,vides(V,0));
  const N=structuredClone(E);if(t)N.r[r]=[t,s];else delete N.r[r];if(r2)N.r[r2]=[f,s2];
  solde(N,t,-p);solde(N,f,p-e-e2);

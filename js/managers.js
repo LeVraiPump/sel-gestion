@@ -1,7 +1,7 @@
 // Managers titulaires, dans l'onglet Suivi : relie un compte à une équipe, qui peut en avoir plusieurs. Statut propre au compte, utilisé par les enchères.
 import {$,esc} from './commun.js';
 import {T} from './langue.js';
-import {Refus,club as clubDe} from './regles.js';
+import {club as clubDe} from './regles.js';
 import {managersDe,pseudos,attribuer,surnommer} from './regles-managers.js';
 import {faire} from './actions.js';
 import * as base from './base.js';
@@ -38,11 +38,5 @@ const redessiner=()=>{vu='';comptes()};
 const enregistrer=async f=>{const ok=await faire(()=>base.agir(f));if(!ok)redessiner();return ok};
 const nommer=(m,t,texte)=>enregistrer(N=>({...attribuer(N,C,m,t),texte}));
 const surnommerCompte=(m,v)=>enregistrer(N=>{const o=surnommer(N,C,m,v);return{...o,texte:T`Pseudo enregistré : ${o.E.t[C.find(c=>c.mail===m).t].n}.`}});
-// Nom de joueur changé dans « Règles, joueurs et budgets » : c'est le pseudo du manager, s'il y en a un.
-export function renommer(t,v){
- const L=managersDe(C,t);if(L.length===1)return surnommerCompte(L[0].mail,v);
- return enregistrer(N=>{
-  if(!N.t[t])throw new Refus(T`Ce joueur a été retiré.`);if(L.length)throw new Refus(T`Cette équipe a plusieurs managers : change leurs pseudos dans « Managers titulaires ».`);
-  N=structuredClone(N);N.t[t].n=v;return{E:N,texte:T`Nom enregistré.`};
- });
-}
+// Pseudos des managers titulaires d'une équipe, '' si elle n'en a pas.
+export const gerants=t=>C.filter(c=>c.titulaire&&c.t===t).map(appeler).join(', ');

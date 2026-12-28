@@ -41,6 +41,8 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Un manager ne prolonge pas ses propres coureurs : ils repartent aux enchères.
 - Un coureur sans équipe ne se transfère pas : il passe par les enchères.
 - Tout mouvement reste annulable, même des jours plus tard, en commençant par le plus récent du coureur.
+- Équipes et budgets (demande du propriétaire, 28 décembre 2026, codés dans `js/regles-equipes.js`) : dans Suivi, on choisit le nombre d'équipes, et on ajoute ou enlève un montant au budget d'une équipe (jamais un total tapé à la main). Chaque changement est un mouvement (`k` = `budget` ou `equipe`), annulable. Une équipe ne se retire que sans coureur, sans mise et sans manager titulaire.
+- Effectif minimum (20) et prix minimum (8 000 €) n'ont plus de réglage dans le site : ils restent dans `prive/etat` (`g`).
 
 ## Enchères (codées dans `js/regles-encheres.js` ET `firestore.rules` : modifier les deux)
 - Mise minimum = salaire du coureur, puis au moins + 500 €. Gagnée après 24 h sans nouvelle mise.
