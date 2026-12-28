@@ -8,7 +8,8 @@ import {demander} from './encheres-admin.js';
 import {faire} from './actions.js';
 import {Refus,parNom,libelle} from './regles.js';
 import {CATEGORIES,VIDE,reprendre} from './regles-calendrier.js';
-import {saison,programme,basculer,inscrits,suivi,listes,reglerCourse,chevaucher,valeur,PLAFOND} from './regles-fatigue.js';
+import {saison,programme,basculer,inscrits,suivi,listes,departs,reglerCourse,chevaucher,valeur,PLAFOND} from './regles-fatigue.js';
+import * as startlists from './departs.js';
 import * as base from './base.js';
 // F = undefined tant que rien n'est arrivé, false si les règles Firebase ne sont pas publiées. TOUT = inscriptions de toutes les équipes, pour les admins.
 let E=null,C=null,F,S=saison(null),moi=null,admin=false,TOUT=null,I={},suivie='',stop=null,choisie='',vue=matchMedia('(max-width:720px)').matches?'course':'tableau',ouverte='',vu={};
@@ -31,6 +32,7 @@ function ecouter(){
  dessiner();
 }
 const effectif=t=>Object.keys(E.r).filter(i=>E.r[i][0]===t&&parId.has(i)).sort((a,b)=>parId.get(b)[2]-parId.get(a)[2]||nom(a).localeCompare(nom(b),'fr'));
+const duMoment=()=>departs(S,Object.fromEntries(parNom(E).map(t=>[t,effectif(t)])),TOUT);
 const equipe=()=>admin?E.t[choisie]?choisie:equipeDe()||parNom(E)[0]:equipeDe();
 const lues=t=>admin?TOUT?.[t]||{}:I;
 const modifiable=()=>admin||!!F?.on;
@@ -39,6 +41,7 @@ const pts=n=>T`${n} point${pl(n)}`;
 const forts=i=>NOTES.map((n,k)=>[n[0],parId.get(i)[k+4]]).filter(([n])=>n!=='BAR'&&n!=='DES').sort((a,b)=>b[1]-a[1]).slice(0,2).map(([n,v])=>`${T(n)} ${v}`).join(' · ');
 function dessiner(){
  if(!E||F===undefined)return;
+ startlists.situer({E,dep:F?.dep||0,direct:admin&&TOUT&&F?.at?duMoment:null});
  const pret=S.C.size>0,t=equipe();$('n7').hidden=!(admin||F&&F.at);$('x-admin').hidden=!admin||!F&&F!==null;if(cache('v7',dessiner))return;
  $('x-etat').textContent=F===false?admin?T`Les nouvelles règles ne sont pas encore publiées dans Firebase.`:T`Le fichier fatigue n’est pas encore ouvert.`:!admin&&!F?.at?T`Le fichier fatigue n’est pas encore ouvert.`:!pret?T`Le calendrier de la saison n’est pas encore prêt.`
   :admin?F?.on?T`Ouvert aux managers.`:F?.at?T`Fermé aux managers. Tu peux encore tout modifier.`:T`Pas encore ouvert : seuls les admins voient cet onglet.`
@@ -86,7 +89,7 @@ function tableau(L,J){
  let x=0;ecrire('x-mois',S.M.map((m,k)=>{const g=x;x+=m.c.length*104+56;return`<button data-g="${g}" data-k="g${k}">${mois(k)}</button>`}).join(''));
 }
 grille($('x-bs'),$('x-ht'),$('x-hd'));
-$('x-corps').addEventListener('click',e=>{const f=e.target.closest('[data-f]'),g=e.target.closest('[data-g]');if(f)voirCourse(f.dataset.f);else if(g)$('x-bs').scrollTo({left:+g.dataset.g,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+$('x-corps').addEventListener('click',e=>{const f=e.target.closest('[data-f]'),g=e.target.closest('[data-g]');if(f)voirCourse(f.dataset.f,true);else if(g)$('x-bs').scrollTo({left:+g.dataset.g,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
 $('x-vues').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){vue=v;dessiner()}});
 $('x-t').addEventListener('change',e=>{choisie=e.target.value;ouverte='';dessiner()});
 for(const id of['x-liste','x-tb'])$(id).addEventListener('click',async e=>{
@@ -109,9 +112,21 @@ $('x-vider').addEventListener('click',async()=>{
  if(await demander(T`Effacer toutes les inscriptions ?`,T`Les inscriptions de toutes les équipes seront effacées et le fichier fermé : les joueurs ne verront plus l’onglet jusqu’à la prochaine ouverture. Les coûts, les plafonds et les chevauchements sont gardés. Impossible de revenir en arrière.`,T`Tout effacer`))
   faire(()=>base.viderFatigue([...new Set([...Object.keys(E.t),...Object.keys(TOUT||{})])]),T`Toutes les inscriptions sont effacées et le fichier est fermé.`);
 });
+$('x-dep').addEventListener('click',async()=>{
+ if(!TOUT)return;const L=parNom(E).filter(t=>{const s=suivi(S,TOUT[t]||{},effectif(t));return s.ok<s.n||s.pb.length}).map(t=>E.t[t].n);
+ if(await demander(T`Montrer les start lists aux joueurs ?`,(L.length?T`Attention, fichier fatigue incomplet ou à corriger : ${L.join(', ')}.`:T`Toutes les équipes ont terminé leur fichier fatigue.`)+' '+T`Tout le monde verra les coureurs inscrits à chaque course. Si des inscriptions changent ensuite, reviens ici pour mettre à jour les start lists.`,T`Montrer`))
+  faire(()=>base.montrerDeparts(duMoment()),T`Les start lists sont visibles dans le calendrier.`);
+});
+$('x-dep-non').addEventListener('click',()=>faire(()=>base.montrerDeparts(null),T`Les start lists sont de nouveau cachées aux joueurs.`));
 $('x-max').addEventListener('change',async e=>{const v=e.target.value;if(!await changer(f=>({...f,max:valeur(v,0,99)}),T`Plafond enregistré.`))e.target.value=F?.max??PLAFOND});
+startlists.alArrivee(()=>{if(E&&admin&&F&&!$('v7').hidden)panneau()});
+// Firebase ne garde pas l'ordre des clés.
+const canon=d=>JSON.stringify(Object.keys(d).sort().map(c=>[c,Object.keys(d[c]).sort().map(t=>[t,d[c][t]])]));
 function panneau(){
  $('x-ouvrir').hidden=!!F?.on;$('x-ouvrir').disabled=!S.C.size;$('x-ouvrir').textContent=F?.at?T`Rouvrir aux managers`:T`Ouvrir aux managers`;$('x-fermer').hidden=!F?.on;$('x-vider').hidden=!F?.at;
+ const vues=startlists.publies(),change=!!(F?.dep&&vues&&TOUT&&canon(vues)!==canon(duMoment()));
+ $('x-dep').disabled=!TOUT;$('x-departs').hidden=!F?.at;$('x-dep').hidden=!!F?.dep&&!change;$('x-dep').textContent=change?T`Mettre à jour les start lists`:T`Montrer les start lists aux joueurs`;$('x-dep-non').hidden=!F?.dep;
+ $('x-dep-etat').textContent=!F?.dep?T`Start lists : cachées aux joueurs. Tu en as un aperçu en touchant une course du calendrier.`:change?T`Start lists : visibles des joueurs, mais des inscriptions ou des effectifs ont changé depuis.`:T`Start lists : visibles des joueurs dans le calendrier.`;
  if(document.activeElement!==$('x-max'))$('x-max').value=F?.max??PLAFOND;
  ecrire('x-equipes',parNom(E).map(t=>{const s=suivi(S,TOUT?.[t]||{},effectif(t));return`<li><button data-e="${esc(t)}" data-k="${esc(t)}">${avecEquipe(E,t)}</button><span class="${s.pb.length?'err':''}">${s.pb.length?T`${s.pb.length} problème${pl(s.pb.length)}`+' · ':''}${T`${s.ok} / ${s.n} courses`}</span></li>`}).join(''));
  const champ=(c,q,v,h)=>`<td><input data-c="${esc(c.id)}" data-q="${q}" data-k="${esc(c.id)}-${q}" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="${h}, ${esc(c.n)}" value="${v}"></td>`,TOUTES=[...S.C.values()];

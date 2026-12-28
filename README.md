@@ -35,6 +35,7 @@ Le site est hébergé par GitHub Pages, sans étape de construction. Les donnée
 | `js/regles-calendrier.js` | Calendrier : courses, étapes, mois de compétition, soirées et dates |
 | `js/calendrier.js`, `js/calendrier-admin.js` | Onglet Calendrier, et sa modification par les admins |
 | `js/regles-fatigue.js`, `js/fatigue.js` | Fichier fatigue : règles, onglet des managers et panneau admin |
+| `js/departs.js` | Start list d'une course, dans sa fiche du calendrier |
 | `js/fiche-coureur.js` | Fiche d'un coureur avec ses notes, ouverte par le « i » placé après chaque nom sur tout le site |
 | `js/capture.js`, `js/regles-capture.js`, `vendor/ocr` | Lecture d'une capture d'écran, dans le navigateur |
 | `js/pays.js`, `js/courses.js`, `js/drapeaux.js`, `drapeaux.png` | Pays des coureurs et courses, tirés de la base du jeu par `outils/donnees-pcm.mjs` |
@@ -61,6 +62,7 @@ Les textes sont écrits en français dans `index.html` et dans le code, avec ``T
 - `resultats/{IDrace}` : tous les classements d'une course, lisibles par tous.
 - `public/calendrier` : courses, étapes, mois et soirées, lisible par tous. Son format est décrit au début de `js/regles-calendrier.js`.
 - `profils/{course-étape-…}` : capture d'une étape, réduite dans le navigateur (700 Ko au plus).
+- `profils/departs` : start lists montrées aux joueurs, copiées des inscriptions par un admin.
 - `public/fatigue` : ouverture et réglages du fichier fatigue, lisibles par tous.
 - `inscriptions/{équipe}` : courses de chaque coureur et programmes marqués comme terminés (`ok`), lisibles par le manager de l'équipe et les admins.
 - `mouvements/*` : historique des transferts, des enchères remportées, et des changements de budget ou d'équipes (`k`). Un mouvement s'annule mais ne s'efface pas.
