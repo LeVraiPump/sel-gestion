@@ -3,10 +3,10 @@ import {$,eur,nom} from './commun.js';
 import {T,LOC,pl} from './langue.js';
 import {equipe} from './regles.js';
 import {faire} from './actions.js';
-import {ouvrir,finir,nouvelleSerie,supprimer,retirerMise,phase} from './regles-encheres.js';
+import {ouvrir,finir,nouvelleSerie,retirerMise,phase} from './regles-encheres.js';
 import {terminees} from './regles-historique.js';
 import * as base from './base.js';
-import {actuel,droits,fermer,quand} from './encheres.js';
+import {actuel,correction,droits,fermer,quand} from './encheres.js';
 let E=null,X=null;
 export function activer(ok){$('e-admin').hidden=!ok;droits(ok);if(ok)draw()}
 export function etat(e,x){E=e;X=x;if(!$('e-admin').hidden)draw()}
@@ -37,12 +37,13 @@ $('g-lancer').addEventListener('click',async()=>{if(await demander(T`Lancer les 
 $('g-clore').addEventListener('click',async()=>{if(await demander(T`Clôturer les enchères ?`,T`Plus aucun coureur ne pourra être mis aux enchères. Celles déjà ouvertes continuent, surenchères comprises, jusqu’à 24 heures sans nouvelle mise. Une fois la dernière terminée et les contrats choisis, cet onglet disparaît pour les joueurs, et le détail passe dans Effectifs > Historique. Tu pourras rouvrir.`,T`Clôturer`))faire(()=>base.agir((e,_,l,x)=>ouvrir(e,x,false)))});
 $('g-finir').addEventListener('click',async()=>{
  const n=enCours();
- if(await demander(T`Tout arrêter maintenant ?`,T`${n} enchère${pl(n)} en cours : chaque coureur est gagné tout de suite par l’équipe en tête, à sa mise actuelle. Plus aucune mise ne passe. Les gagnants ont ensuite 24 heures pour choisir la durée du contrat. Rouvrir les enchères ne relancera pas celles-ci.`,T`Oui, tout arrêter`))faire(()=>base.agir((e,_,l,x)=>finir(e,x,base.horloge())));
+ if(await demander(T`Tout arrêter maintenant ?`,T`${n} enchère${pl(n)} en cours : chaque coureur est gagné tout de suite par l’équipe en tête, à sa mise actuelle, avec un contrat de 1 saison. Ceux dont le contrat restait à choisir signent aussi pour 1 saison. Plus aucune mise ne passe, et rouvrir les enchères ne relancera pas celles-ci. Tu pourras corriger ou annuler chacune dans « Remportées ».`,T`Oui, tout arrêter`))faire(()=>base.agir((e,_,l,x)=>finir(e,x,base.horloge())));
 });
 $('g-rouvrir').addEventListener('click',()=>faire(()=>base.agir((e,_,l,x)=>ouvrir(e,x,true))));
 $('g-zero').addEventListener('click',async()=>{
  const n=Object.values(X.l).filter(l=>phase(l,base.horloge())==='cours').length,g=Object.keys(X.l).length-n+Object.keys(X.g).length;
  if(await demander(T`Tout annuler et remettre à zéro ?`,T`${n} enchère${pl(n)} en cours et ${g} remportée${pl(g)} seront effacées. Les managers sont remboursés et les coureurs remportés redeviennent disponibles. Les transferts sont gardés, sauf ceux d’un coureur remporté pendant ces enchères. Impossible de revenir en arrière.`,T`Tout remettre à zéro`))faire(base.remettreAZero);
 });
-$('f-suppr').addEventListener('click',async()=>{const i=actuel();if(await demander(T`Supprimer l’enchère de ${nom(i)} ?`,T`Le coureur redevient disponible et l’argent engagé est libéré.`,T`Supprimer`))if(await faire(()=>base.agir((e,_,l,x)=>supprimer(e,x,i))))fermer()});
+$('f-suppr').addEventListener('click',async()=>{const i=actuel();if(await demander(T`Annuler l’enchère de ${nom(i)} ?`,T`Le coureur redevient disponible et l’argent est rendu à l’équipe.`,T`Annuler l’enchère`))if(await faire(()=>base.annulerEnchere(i)))fermer()});
+$('f-corr').addEventListener('submit',async e=>{e.preventDefault();const {i,m,s,vu}=correction();if(await faire(()=>base.corrigerEnchere(i,m,s,vu)))if(actuel()===i)fermer()});
 $('f-retirer').addEventListener('click',async()=>{const i=actuel(),x=X.l[i];if(await demander(T`Retirer la mise de ${equipe(E,x.t)} ?`,T`Sa mise de ${eur(x.m)} est effacée. Le manager précédent reprend la tête, avec un nouveau délai de 24 heures.`,T`Retirer la mise`))if(await faire(()=>base.agir((e,_,l,y)=>retirerMise(e,y,i,base.horloge()))))fermer()});

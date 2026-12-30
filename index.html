@@ -55,9 +55,9 @@
 <form id="g-plan"><b>Programmer (facultatif)</b><p id="g-prevu"></p>
 <div class="row"><label id="g-ouvl">Ouverture<input id="g-ouv" type="datetime-local"></label><label>Fermeture<input id="g-ferm" type="datetime-local"></label><button class="go">Enregistrer</button><button type="button" id="g-deplan" hidden>Ne plus programmer</button></div>
 <p class="note">À l’heure de ton appareil. Laisse un champ vide pour ne rien programmer. La fermeture a le même effet que « Clôturer » : les enchères déjà ouvertes vont au bout de leurs 24 heures. Les boutons ci-dessus marchent toujours, à tout moment.</p></form>
-<p class="note">Pour corriger une seule enchère, touche le coureur dans la liste : tu peux retirer la dernière mise ou supprimer l’enchère.</p>
+<p class="note">Pour corriger une seule enchère, touche le coureur dans la liste : tu peux changer le montant, la durée du contrat, retirer la dernière mise ou annuler l’enchère. Cela marche aussi dans « Remportées ».</p>
 <p class="note">Seuls les managers titulaires peuvent miser. Tu les choisis dans l’onglet <a href="#suivi">Suivi</a>.</p>
-<div id="g-stop" hidden><button id="g-finir" class="danger">⚠ Tout arrêter maintenant</button><p>Sans attendre les 24 heures : plus aucune mise, et chaque enchère en cours est gagnée tout de suite par l’équipe en tête.</p></div></details>
+<div id="g-stop" hidden><button id="g-finir" class="danger">⚠ Tout arrêter maintenant</button><p>Sans attendre les 24 heures : plus aucune mise, et chaque enchère en cours est gagnée tout de suite par l’équipe en tête, avec un contrat de 1 saison.</p></div></details>
 <div id="e-choix"></div>
 <dl id="e-moi" hidden><div><dt>budget restant</dt><dd id="e-max"></dd></div><div><dt>engagés</dt><dd id="e-eng"></dd></div><div><dt>coureurs</dt><dd id="e-pl"></dd></div></dl>
 <div id="e-corps" hidden>
@@ -70,7 +70,7 @@
 <div id="mise" role="group"><p id="f-info"></p>
 <form id="f-form"><div class="pas"><button type="button" id="f-moins" aria-label="Baisser de 500 €">−</button><input id="f-m" type="text" inputmode="numeric" autocomplete="off" aria-label="Ta mise en euros"><button type="button" id="f-plus" aria-label="Monter de 500 €">+</button></div><button class="go" id="f-ok"></button></form>
 <p id="f-non" class="err" aria-live="polite"></p><button type="button" id="f-min" class="lien" hidden></button><p id="f-err" class="err" role="alert"></p><small id="f-aide"></small>
-<div id="f-admin" class="row" hidden><span>Admin</span><button id="f-retirer">Retirer la dernière mise</button><button id="f-suppr">Supprimer l’enchère</button></div></div>
+<div id="f-admin" hidden><form id="f-corr" class="row"><b>Admin</b><label>Mise en euros<input id="c-m" type="text" inputmode="numeric" autocomplete="off"></label><label id="c-sl">Contrat<select id="c-s"></select></label><button>Corriger</button></form><div class="row"><button id="f-retirer">Retirer la dernière mise</button><button id="f-suppr">Annuler l’enchère</button></div></div></div>
 <p class="note">Touche un coureur pour miser. Une enchère est gagnée après 24 heures sans nouvelle mise. Le gagnant paie sa mise, plus le salaire du coureur pour chaque saison de contrat. Touche un en-tête pour trier.</p></div>
 </section>
 

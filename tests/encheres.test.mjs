@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {finir,aHeure,programmer,finMax,total,JOUR,SAISON,salaire,phase,situation,miseMax,verifierMise,verifierDuree,avecGagnes,engages,echeance,aSolder,solder,sansEncheres,lancer,ouvrir,supprimer,retirerMise} from '../js/regles-encheres.js';
+import {finir,corriger,retirer,aHeure,programmer,finMax,total,JOUR,SAISON,salaire,phase,situation,miseMax,verifierMise,verifierDuree,avecGagnes,engages,echeance,aSolder,solder,sansEncheres,lancer,ouvrir,supprimer,retirerMise} from '../js/regles-encheres.js';
 import {transferer,annuler,bilan,recit,Refus} from '../js/regles.js';import {COUREURS} from '../js/donnees.js';
 const ids=COUREURS.map(r=>String(r[0])),H=JOUR/24,T=1e12,pasCher=ids.filter(i=>salaire(i)===4000),L=pasCher[0],M=pasCher[1];
 const autres=ids.filter(i=>salaire(i)!==4000);
@@ -57,12 +57,26 @@ test('programme : dates refusées, et décisions à la main',()=>{
  // Closes avec une enchère en cours : l'ouverture rouvre la même série. Une fois tout fini, elle en commence une nouvelle.
  const Z=ouvrir(E,mettre(E,X,'a',L,4000,T),false).X,r=aHeure(programmer(E,Z,T+H,0,T).X,T+H);assert.equal(r.at,X.at);assert.ok(r.l[L]);
  const g={...X,on:false,g:{[M]:{t:'a',m:1,s:2,p:1,at:T}}},p=programmer(E,g,T+H,0,T).X;assert.ok(p.g[M]);assert.deepEqual(aHeure(p,T+H).g,{});assert.equal(aHeure(p,T+H).at,T+H)});
-test('tout arrêter : les enchères en cours sont gagnées tout de suite',()=>{
+test('tout arrêter : les enchères en cours sont gagnées tout de suite, pour 1 saison',()=>{
  const E=etat(20,20,1e5,1e5);refuse(()=>finir(E,null,T),/en cours/);refuse(()=>finir(E,{...X0(E),on:false},T),/en cours/);
  let X=programmer(E,X0(E),0,T+9*H,T).X;X=mettre(E,X,'a',L,4000,T);X=mettre(E,X,'b',L,4500,T+H);X=mettre(E,X,'a',M,4000,T+2*H);
- const n=T+3*H,F=finir(E,X,n).X;assert.equal(F.on,false);assert.ok(!('ferm'in F));for(const i of[L,M])assert.equal(phase(F.l[i],n),'choix');
+ const n=T+3*H,F=finir(E,X,n).X;assert.equal(F.on,false);assert.ok(!('ferm'in F));for(const i of[L,M])assert.equal(phase(F.l[i],n),'fini');
  refuse(()=>mettre(E,F,'a',L,5000,n),/terminée/);refuse(()=>mettre(E,F,'a',pasCher[2],4000,n),/closes/);
- const V=avecGagnes(E,F,n);assert.equal(V.t.b.b,1e5-4500-4000);assert.equal(V.t.a.b,1e5-8000);verifierDuree(E,F,'b',L,3,n+23*H);
- const S=solder(E,F,n+25*H,id);assert.deepEqual([S.E.r[L],S.E.r[M]],[['b',2],['a',2]]);
- // Un coureur déjà gagné, dont le contrat reste à choisir, garde son délai.
- const Y=finir(E,mettre(E,X,'b',pasCher[2],4000,T+20*H),T+26*H+1).X;assert.equal(Y.l[L].at,X.l[L].at)});
+ const S=solder(E,F,n,id);assert.deepEqual([S.E.r[L],S.E.r[M],S.E.t.b.b,S.E.t.a.b],[['b',2],['a',2],1e5-4500-4000,1e5-8000]);
+ // Un coureur gagné plus tôt, dont le contrat restait à choisir : 1 saison aussi. Une durée déjà choisie reste.
+ let Z=mettre(E,X,'b',pasCher[2],4000,T+20*H);const Y=finir(E,Z,T+26*H+1).X;assert.deepEqual([Y.l[L].at,Y.l[L].s],[X.l[L].at,2]);
+ Z=structuredClone(Z);Z.l[L].s=3;assert.equal(finir(E,Z,T+26*H+1).X.l[L].s,3)});
+test('corriger une enchère : en cours, à choisir, puis dans l’effectif',()=>{
+ const E=etat(20,20,1e5,1e5),X=mettre(E,X0(E),'a',L,9000,T),v=m=>({t:'a',m}),s=salaire(L);
+ let Y=corriger(E,X,L,10000,0,v(9000),T+H,'n').X;assert.deepEqual([Y.l[L].m,Y.l[L].at,Y.l[L].p,Y.e.a],[10000,T,{a:10000},{n:1,s:10000+s}]);
+ refuse(()=>corriger(E,X,L,10000,0,v(8500),T+H,'n'),/vient de changer/);refuse(()=>corriger(E,X,L,9000,0,v(9000),T+H,'n'),/Rien n’a changé/);refuse(()=>corriger(E,X,L,9100,0,v(9000),T+H,'n'),/de 500/);refuse(()=>corriger(E,X,L,3500,0,v(9000),T+H,'n'),/minimum/);refuse(()=>corriger(E,X,L,150000,0,v(9000),T+H,'n'),/Budget insuffisant/);
+ // Contrat à choisir : le montant seul le laisse au manager, une durée le fixe.
+ assert.equal(phase(corriger(E,X,L,10000,0,v(9000),T+25*H,'n').X.l[L],T+25*H),'choix');Y=corriger(E,X,L,9000,3,v(9000),T+25*H,'n').X;assert.equal(phase(Y.l[L],T+25*H),'fini');assert.equal(Y.e.a.s,9000+2*s);
+ // Dans l'effectif : nouveau mouvement à la même date, budget et contrat à jour, puis annulable.
+ const S=solder(E,X,T+49*H,id),l={...S.ls[0].l,id:S.ls[0].id,u:'x',mail:'x'},o=corriger(S.E,S.X,L,7000,3,{t:'a',m:9000},T+50*H,'n',l);
+ assert.equal(o.x,true);assert.deepEqual([o.E.r[L],o.E.t.a.b,o.E.m[L]],[['a',3],1e5-7000-2*s,'n']);assert.deepEqual([o.l.at,o.l.p,o.l.e,o.l.s,o.l.o,o.l.mail,o.l.id],[l.at,7000+2*s,2*s,3,{a:7000},undefined,undefined]);assert.deepEqual(o.X.g[L],{...S.X.g[L],m:7000,s:3,p:7000+2*s});
+ const A=retirer(o.E,o.X,L,{...o.l,id:'n'});assert.equal(A.E.t.a.b,1e5);assert.equal(A.E.r[L],undefined);assert.equal(A.x,true);
+ const V=transferer(S.E,'t',{r:L,t:'b',montant:0},S.X);refuse(()=>corriger(V.E,S.X,L,7000,2,v(9000),T+50*H,'n',{...V.l,id:'t'}),/bougé/);refuse(()=>retirer(V.E,S.X,L,{...V.l,id:'t'}),/bougé/);
+ assert.equal(retirer(E,X,L).X.l[L],undefined);
+ // La remise à zéro suit la correction.
+ assert.deepEqual(sansEncheres(o.E,o.X,[{...o.l,id:'n'}]).E.t,E.t)});

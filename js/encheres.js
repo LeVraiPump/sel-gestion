@@ -8,7 +8,7 @@ import {lots} from './lots.js';
 import {epingle,comparateur} from './epingles.js';
 import {suivis,marque,majMarque,auChangement} from './suivis.js';
 import {Refus,EFFECTIF_MAX,S_MAX,depuisPublic,decouper,equipe,fin} from './regles.js';
-import {PAS,SAISON,salaire,phase,finEnchere,finChoix,total,miseMin,miseMax,situation,disponible,verifierMise,verifierDuree} from './regles-encheres.js';
+import {PAS,SAISON,finMax,salaire,phase,finEnchere,finChoix,total,miseMin,miseMax,situation,disponible,verifierMise,verifierDuree} from './regles-encheres.js';
 import * as base from './base.js';
 const IDS=[...cles.keys()],KEY='encheres-v1';
 let recues=false,direct=false,choisie=false,E=null,X=null,moi=null,admin=null,vue='cours',sorts={},r0=null,sure=false,lignes=new Map,ordre='',tete='',avant=null;
@@ -110,7 +110,7 @@ const erreur=e=>e instanceof Refus?e.message:e?.code==='permission-denied'?T`Ref
 const D=$('mise'),LM=(()=>{const a=document.createElement('tr'),b=document.createElement('tr');a.className=b.className='sous';a.innerHTML='<td></td>';b.innerHTML='<td colspan="30"></td>';return{a,b}})(),GARAGE=D.parentNode;D.hidden=true;
 new ResizeObserver(()=>$('e-g').style.setProperty('--hm',D.offsetHeight+'px')).observe(D);
 new ResizeObserver(()=>$('e-g').style.setProperty('--lg',$('e-g').clientWidth+'px')).observe($('e-g'));
-function basculer(i){if(r0===i)return fermer();r0=i;sure=false;$('f-err').textContent='';$('f-m').value='';D.dataset.neuf='1';D.setAttribute('aria-label',T`Miser sur ${nom(i)}`);draw();if(matchMedia('(pointer:fine)').matches&&!$('f-form').hidden)$('f-m').select();D.scrollIntoView({block:'nearest'})}
+function basculer(i){if(r0===i)return fermer();r0=i;corr='';sure=false;$('f-err').textContent='';$('f-m').value='';D.dataset.neuf='1';D.setAttribute('aria-label',T`Miser sur ${nom(i)}`);draw();if(matchMedia('(pointer:fine)').matches&&!$('f-form').hidden)$('f-m').select();D.scrollIntoView({block:'nearest'})}
 export function fermer(){r0=null;draw()}
 const saisie=()=>+montant($('f-m').value);
 function panneau(){
@@ -128,8 +128,15 @@ function panneau(){
   $('f-aide').textContent=T`Coût total pour 1 saison : ${eur(m+salaire(i))} (mise + ${eur(salaire(i))} de salaire). Ta mise maximum sur ce coureur : ${eur(Math.max(0,miseMax(E,X,k,i)))}.`;
  }
  for(const k of['f-non','f-aide'])$(k).hidden=!peut;if(!peut)$('f-min').hidden=true;
- $('f-admin').hidden=!admin||!x;if(admin&&x)$('f-retirer').hidden=ph!=='cours'||Object.keys(x.p||{}).length<2;
+ const a=admin&&(x||X?.g?.[i])?gagne(i):null;$('f-admin').hidden=!a;if(!a)return;$('f-retirer').hidden=ph!=='cours'||Object.keys(x.p||{}).length<2;
+ // La saisie de l'admin n'est effacée que si l'enchère a changé.
+ const cle=[i,a.t,a.m,a.s,ph].join();if(cle===corr)return;corr=cle;vu={t:a.t,m:a.m};$('c-m').value=f0(a.m);$('c-sl').hidden=ph==='cours';
+ $('c-s').innerHTML=(ph==='choix'?`<option value="0">${T`Au choix du manager`}</option>`:'')+[[SAISON,T`1 saison`],[S_MAX,T`2 saisons`]].filter(([s])=>s<=finMax(i)).map(([s,n])=>`<option value="${s}">${n+T`, fin ${fin(s)}`}</option>`).join('');$('c-s').value=a.s||(ph==='choix'?0:SAISON);
+
 }
+// Ce que l'admin a saisi, et l'enchère qu'il avait sous les yeux.
+let corr='',vu=null;
+export const correction=()=>({i:r0,m:+montant($('c-m').value),s:$('c-sl').hidden?0:+$('c-s').value,vu});
 const change=v=>{$('f-m').value=v?f0(v):'';sure=false;$('f-err').textContent='';panneau()};
 $('f-m').addEventListener('input',()=>{sure=false;$('f-err').textContent='';panneau()});
 $('f-m').addEventListener('blur',()=>{if(saisie())$('f-m').value=f0(saisie())});
@@ -170,7 +177,7 @@ $('e-mins').addEventListener('input',()=>{$('e-profil').value=profilDesNotes();r
 $('e-raz').addEventListener('click',()=>{for(const e of $('v3').querySelectorAll('.mins input,.mins select,#e-q,#e-profil'))e.value='';refaire()});
 $('e-q').addEventListener('input',refaire);
 $('e-hs').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.c;if(!k)return;const S=tri(),d=S[0][0]===k?-S[0][1]:VUES[vue].C.find(c=>c[0]===k)[6]||-1;sorts[vue]=[[k,d],...S.filter(s=>s[0]!==k)].slice(0,4);try{localStorage.setItem(KEY,JSON.stringify(sorts))}catch{}refaire();$('e-hs').querySelector(`[data-c="${k}"]`).focus({preventScroll:true})});
-for(const b of['e-tn','e-tb'])$(b).addEventListener('click',e=>{const i=e.target.closest('tr')?.dataset.r;if(i&&(vue!=='finies'||admin&&X?.l[i]))basculer(i)});
+for(const b of['e-tn','e-tb'])$(b).addEventListener('click',e=>{const i=e.target.closest('tr')?.dataset.r;if(i&&(vue!=='finies'||admin))basculer(i)});
 try{const s=JSON.parse(localStorage.getItem(KEY));for(const v in VUES)if(Array.isArray(s?.[v])&&s[v].length&&s[v].every(([k,d])=>(k==='quand'&&v==='finies'||VUES[v].C.some(c=>c[0]===k))&&(d===1||d===-1)))sorts[v]=s[v]}catch{}
 grille($('e-bs'),$('e-ht'),$('e-hd'));
 // Comparaison : colonnes de la liste affichée. Celles d'une enchère restent vides pour un coureur qui n'est pas dans cette liste.
