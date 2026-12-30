@@ -1,7 +1,7 @@
 // Onglet Fatigue : chaque manager titulaire inscrit ses coureurs aux courses de la saison, selon leurs points de fatigue. Les admins voient et corrigent toutes les équipes.
 import {$,NOTES,esc,nom,parId,say,grille,cache} from './commun.js';
 import {T,DP,pl} from './langue.js';
-import {avecEquipe} from './maillots.js';
+import {maillot,avecEquipe} from './maillots.js';
 import {boutonFiche} from './fiche-coureur.js';
 import {voir as voirCourse} from './calendrier.js';
 import {demander} from './encheres-admin.js';
@@ -52,6 +52,8 @@ function dessiner(){
  const montrer=pret&&F!==false&&!!t&&(admin||!!F?.at);$('x-corps').hidden=!montrer;if(!montrer)return;
  const L=effectif(t),J=lues(t),s=suivi(S,J,L);
  $('x-choix').hidden=!admin;if(admin){ecrire('x-t',parNom(E).map(i=>`<option value="${esc(i)}">${esc(libelle(E,i))}</option>`).join(''));$('x-t').value=t}
+ // Un admin chez une autre équipe que la sienne : on le lui rappelle, car ses choix s'enregistrent chez elle.
+ const mien=equipeDe();$('x-main').hidden=!admin||t===mien;$('x-retour').hidden=!mien;if(admin)ecrire('x-main-t',T`Tu as la main sur les start lists de ${maillot(t)+esc(libelle(E,t))}. Chaque choix s’enregistre à la place du manager.`);
  $('x-ok').textContent=s.ok+' / '+s.n;$('x-nb').textContent=L.filter(i=>J[i]?.some(id=>S.C.has(id))).length+' / '+L.length;ecrire('x-pb',s.pb.map(p=>{const i=L.find(i=>p.startsWith(nom(i)+DP));return`<li>${i?`<span>${esc(nom(i))}${boutonFiche(i)}${esc(p.slice(nom(i).length))}</span>`:esc(p)}</li>`}).join(''));
  for(const b of $('x-vues').children)b.setAttribute('aria-pressed',b.dataset.v===vue);
  $('x-liste').hidden=vue!=='course';$('x-g').hidden=$('x-mois').hidden=vue!=='tableau';(vue==='course'?parCourse:tableau)(L,J);
@@ -91,6 +93,7 @@ function tableau(L,J){
 grille($('x-bs'),$('x-ht'),$('x-hd'));
 $('x-corps').addEventListener('click',e=>{const f=e.target.closest('[data-f]'),g=e.target.closest('[data-g]');if(f)voirCourse(f.dataset.f,true);else if(g)$('x-bs').scrollTo({left:+g.dataset.g,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
 $('x-vues').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){vue=v;dessiner()}});
+$('x-retour').addEventListener('click',()=>{choisie='';ouverte='';dessiner();$('x-t').focus({preventScroll:true})});
 $('x-t').addEventListener('change',e=>{choisie=e.target.value;ouverte='';dessiner()});
 for(const id of['x-liste','x-tb'])$(id).addEventListener('click',async e=>{
  const o=e.target.closest('[data-o]');if(o){ouverte=ouverte===o.dataset.o?'':o.dataset.o;return dessiner()}
@@ -128,7 +131,7 @@ function panneau(){
  $('x-dep').disabled=!TOUT;$('x-departs').hidden=!F?.at;$('x-dep').hidden=!!F?.dep&&!change;$('x-dep').textContent=change?T`Mettre à jour les start lists`:T`Montrer les start lists aux joueurs`;$('x-dep-non').hidden=!F?.dep;
  $('x-dep-etat').textContent=!F?.dep?T`Start lists : cachées aux joueurs. Tu en as un aperçu en touchant une course du calendrier.`:change?T`Start lists : visibles des joueurs, mais des inscriptions ou des effectifs ont changé depuis.`:T`Start lists : visibles des joueurs dans le calendrier.`;
  if(document.activeElement!==$('x-max'))$('x-max').value=F?.max??PLAFOND;
- ecrire('x-equipes',parNom(E).map(t=>{const s=suivi(S,TOUT?.[t]||{},effectif(t));return`<li><button data-e="${esc(t)}" data-k="${esc(t)}">${avecEquipe(E,t)}</button><span class="${s.pb.length?'err':''}">${s.pb.length?T`${s.pb.length} problème${pl(s.pb.length)}`+' · ':''}${T`${s.ok} / ${s.n} courses`}</span></li>`}).join(''));
+ ecrire('x-equipes',parNom(E).map(t=>{const s=suivi(S,TOUT?.[t]||{},effectif(t));return`<li data-e="${esc(t)}"><div><button data-k="${esc(t)}">${avecEquipe(E,t)}</button><span class="${s.pb.length?'err':''}">${s.pb.length?T`${s.pb.length} problème${pl(s.pb.length)}`+' · ':''}${T`${s.ok} / ${s.n} courses`}</span></div><button class="main" data-k="m${esc(t)}" aria-label="${T`Compléter`}${DP}${esc(libelle(E,t))}">${T`Compléter`}</button></li>`}).join(''));
  const champ=(c,q,v,h)=>`<td><input data-c="${esc(c.id)}" data-q="${q}" data-k="${esc(c.id)}-${q}" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="${h}, ${esc(c.n)}" value="${v}"></td>`,TOUTES=[...S.C.values()];
  ecrire('x-courses',TOUTES.map(c=>`<tr><td>${esc(c.n)}</td>${champ(c,'p',c.p,T`Coût`)}${champ(c,'n',c.q,T`Coureurs`)}${champ(c,'x',c.max,T`Plafond`)}<td class="chev">${c.h.map(o=>`<button data-a="${esc(c.id)}" data-b="${esc(o)}" title="${T`Retirer ce chevauchement`}">${esc(S.C.get(o).n)} ×</button>`).join('')}<select data-a="${esc(c.id)}" data-k="${esc(c.id)}-h" aria-label="${T`Ajouter un chevauchement`}, ${esc(c.n)}"><option value="">${T`Ajouter…`}</option>${TOUTES.filter(o=>o!==c&&!c.h.includes(o.id)).map(o=>`<option value="${esc(o.id)}">${esc(o.n)}</option>`).join('')}</select></td></tr>`).join(''));
 }
