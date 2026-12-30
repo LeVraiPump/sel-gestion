@@ -109,11 +109,34 @@ export function ouvrir(E,X,on){
 }
 // Fin immédiate : chaque enchère en cours est gagnée par l'équipe en tête, à sa mise actuelle. Sa dernière mise est datée de 24 heures plus tôt :
 // les écrans et firestore.rules la voient finie, sans rien d'autre à changer. 5 secondes de marge, car l'horloge de l'admin n'est pas exacte.
-// Le gagnant garde ensuite ses 24 heures pour choisir la durée du contrat.
+// Contrat d'une saison pour tous, y compris les coureurs gagnés plus tôt dont la durée restait à choisir : un admin peut ensuite corriger.
 export function finir(E,X,now){
- const L=Object.entries(X?.l||{}).filter(([,l])=>phase(l,now)==='cours');if(!X?.on&&!L.length)no(T`Aucune enchère n’est en cours.`);
+ const L=Object.entries(X?.l||{}).filter(([,l])=>phase(l,now)!=='fini');if(!X?.on&&!L.length)no(T`Aucune enchère n’est en cours.`);
  const {ouv,ferm,neuf,...N}=X,at=Math.max(now-5000,X.at)-JOUR;
- return{E,X:{...N,on:false,l:{...X.l,...Object.fromEntries(L.map(([i,l])=>[i,{...l,at:Math.min(l.at,at)}]))}},texte:T`Enchères terminées. Coureurs attribués à l’équipe en tête : ${L.length}.`};
+ return{E,X:{...N,on:false,l:{...X.l,...Object.fromEntries(L.map(([i,l])=>[i,{...l,at:Math.min(l.at,at),s:SAISON}]))}},texte:T`Enchères terminées. Coureurs attribués pour 1 saison : ${L.length}.`};
+}
+// Correction par un admin : montant de la mise et durée du contrat, même une fois le coureur dans l'effectif. s = 0 : durée laissée au gagnant.
+// vu = {t, m} affichés à l'admin : si une mise vient de passer, rien n'est changé. l = dernier mouvement du coureur.
+// Un mouvement ne se modifie pas : l'ancien est annulé, et un nouveau le remplace à la même date.
+export function corriger(E,X,i,m,s,vu,now,id,l){
+ if(!Number.isInteger(m)||m%PAS)no(T`Les mises vont de ${eur(PAS)} en ${eur(PAS)}.`);if(m<salaire(i))no(T`La mise minimum est de ${eur(salaire(i))}.`);
+ if(s>finMax(i))no(T`Un coureur à ${MOYENNE_LIMITEE} de moyenne ou plus signe pour ${SAISONS_LIMITEES} saisons au maximum.`);
+ const x=X?.l[i],verse=!x&&l?.k==='enchere'&&l.r===i?l:null,g=X?.g?.[i],avant=x||g;
+ if(!avant||avant.t!==vu.t||avant.m!==vu.m||x&&phase(x,now)==='fini')no(T`Cette enchère vient de changer. Vérifie, puis recommence.`);
+ if(!x&&(!verse||!annulable(E,l)))no(T`Ce coureur a bougé depuis : annule d’abord son mouvement le plus récent, dans Suivi.`);
+ const t=avant.t,duree=x&&phase(x,now)==='cours'?0:s||(x?0:SAISON),ancien=x?total(i,x):l.p,p=total(i,{m,s:duree}),d=p-ancien;
+ if(m===avant.m&&duree===(avant.s||0))no(T`Rien n’a changé.`);
+ const S=situation(E,X,t),reste=S.b-S.s-Math.max(0,E.g.min-S.c-S.n)*E.g.price;if(d>0&&d>reste)no(T`Budget insuffisant : il reste ${eur(Math.max(0,reste))} à ${equipe(E,t)}, une fois ses enchères et ses places vides comptées.`);
+ const Y=structuredClone(X),texte=T`Enchère corrigée : ${nom(i)}, ${equipe(E,t)}, mise de ${eur(m)}`+(duree?T`, fin ${fin(duree)}`:'')+'.';
+ if(x){Y.l[i]={...x,m,p:{...x.p,[t]:m},...(duree?{s:duree}:{})};engager(Y,t,0,d);return{E,X:Y,texte}}
+ const N=structuredClone(E),{id:_,u,mail,...reprise}=l;N.r[i]=[t,duree];N.t[t].b-=d;N.m[i]=id;Y.g[i]={...g,m,s:duree,p};
+ return{E:N,X:Y,x:true,l:{...reprise,s:duree,p,e:salaires(i,duree),o:{...l.o,[t]:m}},texte};
+}
+// Annulation par un admin, à tout moment : enchère en cours, contrat à choisir, ou coureur déjà dans l'effectif.
+export function retirer(E,X,i,l){
+ if(X?.l[i])return supprimer(E,X,i);
+ if(l?.k!=='enchere'||l.r!==i)no(T`Ce coureur a bougé depuis : annule d’abord son mouvement le plus récent, dans Suivi.`);
+ return{...annuler(E,l,X),x:true};
 }
 // Une nouvelle série commence si la précédente est finie, ou s'il n'y en a jamais eu. Sinon, l'ouverture programmée rouvre celle qui est close.
 export const nouvelleSerie=(X,now)=>!X?.at||Object.values(X.l).every(l=>phase(l,now)==='fini');

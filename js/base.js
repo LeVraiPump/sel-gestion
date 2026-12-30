@@ -3,7 +3,7 @@ import * as fb from '../vendor/firebase.js';
 import {config,emulateurs} from './config.js';
 import {T,anglais} from './langue.js';
 import {Refus,S_MAX,vuePublique,effectifsParEquipe} from './regles.js';
-import {aHeure,solder,aSolder,lancer,programmer,sansEncheres,verifierMise,verifierDuree,salaire} from './regles-encheres.js';
+import {aHeure,solder,aSolder,lancer,programmer,corriger,retirer,sansEncheres,verifierMise,verifierDuree,salaire} from './regles-encheres.js';
 import {poser,oter,remplacer,resumer,SAISON_UCI} from './regles-uci.js';
 import {VIDE} from './regles-calendrier.js';
 import {publier} from './regles-historique.js';
@@ -59,25 +59,31 @@ const ecrireE=(tx,E)=>{tx.set(ETAT,{...E,c:effectifsParEquipe(E)});tx.set(PUBLIC
 
 // Chaque écriture relit l'état dans une transaction : deux achats simultanés ne peuvent pas dépasser un budget.
 // Les enchères terminées sont d'abord versées dans les effectifs. mvt = id du mouvement à relire, pour une annulation.
-// fn(état, id, mouvement, enchères) renvoie {E, X?, l?, x?, c?, texte}. c = {adresse: champs du compte}, null efface un champ.
-export function agir(fn,mvt){
- const ref=mvt?fb.doc(MVT,mvt):fb.doc(MVT);
+// mvt peut être une fonction de l'état. fn(état, id, mouvement, enchères) renvoie {E, X?, l?, x?, c?, texte}. c = {adresse: champs du compte}, null efface un champ.
+export function agir(fn,cible){
+ const neuf=fb.doc(MVT);
  return fb.runTransaction(db,async tx=>{
   const s=await tx.get(ETAT);if(!s.exists())throw new Refus(T`Les effectifs de départ ne sont pas encore chargés.`);
+  const mvt=typeof cible==='function'?cible(s.data()):cible,ref=mvt?fb.doc(MVT,mvt):neuf;
   let l=null;if(mvt){const m=await tx.get(ref);if(!m.exists())throw new Refus(T`Ce mouvement n’existe plus.`);l={...m.data(),id:mvt}}
   const brut=await encheres(tx),X=aHeure(brut,horloge()),v=X&&aSolder(X,horloge())?solder(s.data(),X,horloge(),()=>fb.doc(MVT).id):{E:s.data(),X,ls:[]};
-  const o=fn(v.E,ref.id,l,v.X),q=qui(),H={};let Y=o.X||v.X;
-  if(o.x&&l.k==='enchere'&&Y?.g[l.r]){Y={...Y,g:{...Y.g}};delete Y.g[l.r]}
+  const o=fn(v.E,neuf.id,l,v.X),q=qui(),H={};let Y=o.X||v.X;
+  if(o.x&&!o.l&&l.k==='enchere'&&Y?.g[l.r]){Y={...Y,g:{...Y.g}};delete Y.g[l.r]}
   ecrireE(tx,o.E);if(Y&&Y!==brut)tx.set(ENCH,ecrireX(Y));
   // Ce qui est enregistré reste en français : chaque écran le traduit à l'affichage.
   for(const g of v.ls){tx.set(fb.doc(MVT,g.id),{...g.l,mail:q.mail,u:'fin de l’enchère'});H[g.id]=publier(g.l)}
-  if(o.l){tx.set(ref,{...o.l,...q});const p=publier({...o.l,at:q.at});if(p)H[ref.id]=p}
+  // Une enchère corrigée garde sa date.
+  if(o.l){const c={...o.l,...q,at:o.l.at||q.at};tx.set(neuf,c);const p=publier(c);if(p)H[neuf.id]=p}
   if(o.x){tx.update(ref,{x:q});if(publier(l))H[ref.id]=null}
   ecrireH(tx,H);
   for(const [m,x] of Object.entries(o.c||{}))tx.set(fb.doc(db,'comptes',m),Object.fromEntries(Object.entries(x).map(([k,v])=>[k,v??fb.deleteField()])),{merge:true});
   return o.texte;
  });
 }
+// Correction ou annulation d'une enchère. Celles qui sont finies sont d'abord versées : le mouvement à remplacer existe alors toujours.
+const surEnchere=async(i,fn)=>{if(aSolder(lireX((await fb.getDoc(ENCH)).data()??null),horloge()))await agir(E=>({E}));return agir(fn,E=>E.m[i])};
+export const corrigerEnchere=(i,m,s,vu)=>surEnchere(i,(E,id,l,X)=>corriger(E,X,i,m,s,vu,horloge(),id,l));
+export const annulerEnchere=i=>surEnchere(i,(E,_,l,X)=>retirer(E,X,i,l));
 export const charger=E=>fb.runTransaction(db,async tx=>{if((await tx.get(ETAT)).exists())throw new Refus(T`Les effectifs sont déjà chargés.`);ecrireE(tx,E);return T`Effectifs de départ chargés. Le site est en service.`});
 
 // Lancement, tout de suite ou programmé : dépose aussi les salaires, que les règles de sécurité lisent pour contrôler chaque mise.
