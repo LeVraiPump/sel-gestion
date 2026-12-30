@@ -29,6 +29,12 @@ await cas('pas un multiple de 500',{},0,()=>mise('a','2',4100));
 await cas('coureur sous contrat',{},0,()=>mise('b','1',4000));
 await cas('coureur inconnu',{},0,()=>mise('b','99',4000));
 await cas('enchères closes',{on:false},0,()=>mise('a','2',4000));
+{const h=x=>Date.now()+x*H;
+await cas('ouverture programmée, trop tôt',{on:false,ouv:h(.1),neuf:true},0,()=>mise('a','2',4000));await cas('ouverture programmée, heure passée',{on:false,ouv:h(-.1),neuf:true},1,()=>mise('a','2',4000));
+await cas('… avec fermeture à venir',{on:false,ouv:h(-1),ferm:h(1)},1,()=>mise('a','2',4000));await cas('… et fermeture passée',{on:false,ouv:h(-2),ferm:h(-1)},0,()=>mise('a','2',4000));
+await cas('fermeture programmée à venir',{ferm:h(.1)},1,()=>mise('a','2',4000));await cas('fermeture programmée passée',{ferm:h(-.1)},0,()=>mise('a','2',4000));
+await cas('manager change le programme',{ferm:h(1)},0,()=>mise('a','2',4000,{ferm:h(9)}));await cas('manager programme',{on:false},0,()=>updateDoc(doc(D.a,'public/encheres'),{ouv:h(-1)}));await cas('admin programme',{on:false},1,()=>updateDoc(doc(adj,'public/encheres'),{ouv:h(1),neuf:true}));
+await cas('surenchère après la fermeture programmée',{l:{4:{t:'b',m:4000,at:il(1),p:{b:4000}}},e:{a:{n:0,s:0},b:{n:1,s:8000},c:{n:0,s:0}},ferm:h(-.1)},1,()=>mise('a','4',4500,{up:{t:'b',s:8000},p:{b:4000}}));}
 await cas('au nom d’une autre équipe',{},0,()=>mise('b','2',4000,{t:'a'}));
 await cas('compte sans statut',{},0,()=>mise('a','2',4000,{qui:joueur}));
 await cas('sans connexion',{},0,()=>mise('a','2',4000,{qui:anon}));

@@ -4,7 +4,7 @@ import {situer} from './coureurs.js';
 import {situerFiches} from './fiche-coureur.js';
 import {effectifs,auClic} from './effectifs.js';
 import {nommerCintres} from './maillots.js';
-import {avecGagnes,echeance,aSolder} from './regles-encheres.js';
+import {aHeure,avecGagnes,echeance,aSolder} from './regles-encheres.js';
 import {depuisPublic,vuePublique} from './regles.js';
 import {relier} from './suivis.js';
 import {terminees} from './regles-historique.js';
@@ -27,23 +27,24 @@ if(!base.pret){$('v2msg').textContent=T`Les effectifs seront bientôt en ligne.`
 else{
  const lent=setTimeout(()=>{$('v2msg').textContent=$('e-etat').textContent=T`Les données tardent à arriver. Vérifie ta connexion.`},10000);
  // direct = données arrivées de Firebase, et non la copie gardée dans le navigateur : [effectifs, enchères].
- let P=null,X=null,recues=false,direct=[false,false],admin=false,minuteur,verse=0;
+ // brut = enchères enregistrées, X = les mêmes à l'heure qu'il est (ouverture et fermeture programmées).
+ let P=null,X=null,brut=null,recues=false,direct=[false,false],admin=false,minuteur,verse=0;
  // Document public enregistré avant l'ajout des budgets ou des noms d'équipes : le premier admin connecté le complète.
  const completer=()=>{if(admin&&direct[0]&&P&&!(P.b&&P.e))base.agir(E=>({E})).catch(()=>{})};
- // Verse dans les effectifs les enchères terminées. En cas d'échec, nouvel essai au plus tôt une minute après.
- const verser=()=>{if(!admin||!direct[1]||!aSolder(X,base.horloge())||Date.now()<verse)return;verse=Date.now()+60000;base.agir(E=>({E})).then(()=>{verse=0},()=>{})};
- const cloturer=()=>{const f=terminees(X,base.horloge()),r=f&&!admin;if(f===finies&&r===reserve)return;finies=f;reserve=r;$('n3').hidden=r;vue()};
+ // Verse dans les effectifs les enchères terminées, et enregistre une ouverture ou une fermeture programmée dont l'heure est passée. En cas d'échec, nouvel essai au plus tôt une minute après.
+ const verser=()=>{if(!admin||!direct[1]||!aSolder(X,base.horloge())&&X===brut||Date.now()<verse)return;verse=Date.now()+60000;base.agir(E=>({E})).then(()=>{verse=0},()=>{})};
+ const cloturer=()=>{const f=terminees(X,base.horloge())&&!X.ouv,r=f&&!admin;if(f===finies&&r===reserve)return;finies=f;reserve=r;$('n3').hidden=r;vue()};
  const accueil=Promise.all([import('./acces.js'),import('./suivi.js'),import('./encheres.js'),import('./encheres-admin.js'),import('./managers.js'),import('./resultats.js'),import('./uci.js'),import('./calendrier.js'),import('./fatigue.js')]);
  const montrer=async()=>{
-  const n=base.horloge(),E=P&&depuisPublic(P);const V=E&&avecGagnes(E,X,n);situerFiches(V);effectifs(E&&X?vuePublique(V):P);situer(V,X);historique.etat(V,X);cloturer();if(E)nommerCintres(E);
+  const n=base.horloge();X=aHeure(brut,n);const E=P&&depuisPublic(P);const V=E&&avecGagnes(E,X,n);situerFiches(V);effectifs(E&&X?vuePublique(V):P);situer(V,X);historique.etat(V,X);cloturer();if(E)nommerCintres(E);
   const [,suivi,ench,panneau,,resultats,uci,,fatigue]=await accueil;fatigue.etat(V);resultats.etat(V);uci.etat(V);ench.donnees(P,X,recues,direct[1]);panneau.etat(E,X);suivi.encheres(X);verser();
   // Rien n'arrive du serveur quand un délai se termine : l'écran se met à jour tout seul à l'heure dite.
   clearTimeout(minuteur);const d=echeance(X,n)-base.horloge();minuteur=setTimeout(montrer,Math.min(Math.max(d+50,250),36e5));
  };
- base.regler().then(()=>{if(X)montrer()});
+ base.regler().then(()=>{if(brut)montrer()});
  base.suivrePublic((p,d)=>{if(d)clearTimeout(lent);direct[0]=d;P=p;montrer();completer();if(!p)$('v2msg').textContent=$('e-etat').textContent=T`Les effectifs seront bientôt en ligne.`},()=>{clearTimeout(lent);$('v2msg').textContent=T`Les effectifs ne sont pas accessibles pour le moment. Recharge la page.`});
  // Refusé tant que les nouvelles règles ne sont pas publiées dans Firebase : le site marche alors comme avant les enchères.
- base.suivreEncheres((x,d)=>{X=x;recues=true;direct[1]=d;montrer()},()=>{X=null;recues=true;direct[1]=true;montrer()});
+ base.suivreEncheres((x,d)=>{brut=x;recues=true;direct[1]=d;montrer()},()=>{brut=null;recues=true;direct[1]=true;montrer()});
  const [{afficherAcces},suivi,ench,panneau,managers,resultats,uci,calendrier,fatigue]=await accueil;
  fatigue.demarrer();
  // Illisibles tant que les nouvelles règles ne sont pas publiées dans Firebase : le reste du site continue.

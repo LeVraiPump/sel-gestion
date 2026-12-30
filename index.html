@@ -52,6 +52,9 @@
 <details id="e-admin" hidden><summary>Panneau admin</summary>
 <p class="note" id="g-info"></p>
 <div class="row"><button class="go" id="g-lancer">Lancer les enchères</button><button id="g-clore">Clôturer</button><button id="g-rouvrir">Rouvrir</button><button id="g-zero" class="danger">Tout annuler et remettre à zéro</button></div>
+<form id="g-plan"><b>Programmer (facultatif)</b><p id="g-prevu"></p>
+<div class="row"><label id="g-ouvl">Ouverture<input id="g-ouv" type="datetime-local"></label><label>Fermeture<input id="g-ferm" type="datetime-local"></label><button class="go">Enregistrer</button><button type="button" id="g-deplan" hidden>Ne plus programmer</button></div>
+<p class="note">À l’heure de ton appareil. Laisse un champ vide pour ne rien programmer. La fermeture a le même effet que « Clôturer » : les enchères déjà ouvertes vont au bout de leurs 24 heures. Les boutons ci-dessus marchent toujours, à tout moment.</p></form>
 <p class="note">Pour corriger une seule enchère, touche le coureur dans la liste : tu peux retirer la dernière mise ou supprimer l’enchère.</p>
 <p class="note">Seuls les managers titulaires peuvent miser. Tu les choisis dans l’onglet <a href="#suivi">Suivi</a>.</p></details>
 <div id="e-choix"></div>

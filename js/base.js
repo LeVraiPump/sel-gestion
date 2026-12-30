@@ -3,7 +3,7 @@ import * as fb from '../vendor/firebase.js';
 import {config,emulateurs} from './config.js';
 import {T,anglais} from './langue.js';
 import {Refus,S_MAX,vuePublique,effectifsParEquipe} from './regles.js';
-import {solder,aSolder,lancer,sansEncheres,verifierMise,verifierDuree,salaire} from './regles-encheres.js';
+import {aHeure,solder,aSolder,lancer,programmer,sansEncheres,verifierMise,verifierDuree,salaire} from './regles-encheres.js';
 import {poser,oter,remplacer,resumer,SAISON_UCI} from './regles-uci.js';
 import {VIDE} from './regles-calendrier.js';
 import {publier} from './regles-historique.js';
@@ -65,10 +65,10 @@ export function agir(fn,mvt){
  return fb.runTransaction(db,async tx=>{
   const s=await tx.get(ETAT);if(!s.exists())throw new Refus(T`Les effectifs de départ ne sont pas encore chargés.`);
   let l=null;if(mvt){const m=await tx.get(ref);if(!m.exists())throw new Refus(T`Ce mouvement n’existe plus.`);l={...m.data(),id:mvt}}
-  const X=await encheres(tx),v=X&&aSolder(X,horloge())?solder(s.data(),X,horloge(),()=>fb.doc(MVT).id):{E:s.data(),X,ls:[]};
+  const brut=await encheres(tx),X=aHeure(brut,horloge()),v=X&&aSolder(X,horloge())?solder(s.data(),X,horloge(),()=>fb.doc(MVT).id):{E:s.data(),X,ls:[]};
   const o=fn(v.E,ref.id,l,v.X),q=qui(),H={};let Y=o.X||v.X;
   if(o.x&&l.k==='enchere'&&Y?.g[l.r]){Y={...Y,g:{...Y.g}};delete Y.g[l.r]}
-  ecrireE(tx,o.E);if(Y&&Y!==X)tx.set(ENCH,ecrireX(Y));
+  ecrireE(tx,o.E);if(Y&&Y!==brut)tx.set(ENCH,ecrireX(Y));
   // Ce qui est enregistré reste en français : chaque écran le traduit à l'affichage.
   for(const g of v.ls){tx.set(fb.doc(MVT,g.id),{...g.l,mail:q.mail,u:'fin de l’enchère'});H[g.id]=publier(g.l)}
   if(o.l){tx.set(ref,{...o.l,...q});const p=publier({...o.l,at:q.at});if(p)H[ref.id]=p}
@@ -80,18 +80,20 @@ export function agir(fn,mvt){
 }
 export const charger=E=>fb.runTransaction(db,async tx=>{if((await tx.get(ETAT)).exists())throw new Refus(T`Les effectifs sont déjà chargés.`);ecrireE(tx,E);return T`Effectifs de départ chargés. Le site est en service.`});
 
-// Lancement : dépose aussi les salaires, que les règles de sécurité lisent pour contrôler chaque mise.
-export const lancerEncheres=()=>fb.runTransaction(db,async tx=>{
+// Lancement, tout de suite ou programmé : dépose aussi les salaires, que les règles de sécurité lisent pour contrôler chaque mise.
+const preparer=fn=>fb.runTransaction(db,async tx=>{
  const s=await tx.get(ETAT);if(!s.exists())throw new Refus(T`Les effectifs de départ ne sont pas encore chargés.`);
- const X=lireX((await tx.get(ENCH)).data()??null),o=lancer(s.data(),X,horloge());
+ const n=horloge(),X=aHeure(lireX((await tx.get(ENCH)).data()??null),n),o=fn(s.data(),X,n);
  ecrireE(tx,o.E);tx.set(SAL,{p:Object.fromEntries(COUREURS.map(r=>[r[0],r[3]]))});tx.set(ENCH,ecrireX(o.X));
  return o.texte;
 });
+export const lancerEncheres=()=>preparer(lancer);
+export const programmerEncheres=(ouv,ferm)=>preparer((E,X,n)=>programmer(E,X,ouv,ferm,n));
 // Remise à zéro : toutes les enchères disparaissent, les remportées sont annulées et remboursées. Les transferts restent.
 export async function remettreAZero(){
- const depuis=(await fb.getDoc(ENCH)).data()?.at??0,L=(await fb.getDocs(fb.query(MVT,fb.where('at','>=',depuis)))).docs.map(d=>({...d.data(),id:d.id})).filter(l=>!l.x);
+ const depuis=aHeure((await fb.getDoc(ENCH)).data(),horloge())?.at??0,L=(await fb.getDocs(fb.query(MVT,fb.where('at','>=',depuis)))).docs.map(d=>({...d.data(),id:d.id})).filter(l=>!l.x);
  return fb.runTransaction(db,async tx=>{
-  const s=await tx.get(ETAT),X=(await tx.get(ENCH)).data(),o=sansEncheres(s.data(),X,L),x=qui();
+  const s=await tx.get(ETAT),X=aHeure((await tx.get(ENCH)).data(),horloge()),o=sansEncheres(s.data(),X,L),x=qui();
   ecrireE(tx,o.E);tx.set(ENCH,{on:false,at:0,l:{},e:{},g:{},d:X?.d??null});
   for(const id of o.ids)tx.update(fb.doc(MVT,id),{x});ecrireH(tx,Object.fromEntries(o.ids.map(i=>[i,null])));
   return T`Remise à zéro faite : toutes les enchères sont effacées et remboursées.`;
