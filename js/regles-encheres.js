@@ -78,7 +78,7 @@ export function solder(E,X,now,nouvelId){
   const s=l.s||SAISON,p=total(i,l),id=nouvelId();
   liberer(Y,i);if(N.r[i]||!N.t[l.t])continue;
   N.r[i]=[l.t,s];N.t[l.t].b=(N.t[l.t].b??0)-p;Y.g[i]={t:l.t,m:l.m,s,p,at:finEnchere(l)};
-  ls.push({id,l:{k:'enchere',r:i,f:'',t:l.t,fn:'Enchères',tn:N.t[l.t].n,fs:0,s,p,at:finEnchere(l),e:salaires(i,s),...(E.m[i]?{a:E.m[i]}:{})}});N.m[i]=id;
+  ls.push({id,l:{k:'enchere',r:i,f:'',t:l.t,fn:'Enchères',tn:N.t[l.t].n,fs:0,s,p,at:finEnchere(l),e:salaires(i,s),o:l.p||{},...(E.m[i]?{a:E.m[i]}:{})}});N.m[i]=id;
  }
  return{E:N,X:Y,ls};
 }

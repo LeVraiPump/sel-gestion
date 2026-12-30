@@ -218,3 +218,8 @@ dialog{border:0;padding:18px;width:min(460px,calc(100vw - 24px));background:var(
 @media(min-width:721px){.clt td>button .club{max-width:none;white-space:nowrap}}
 #g-comptes li>span{flex:1 1 0}#g-comptes input{flex:0 0 170px;min-width:0}#managers :is(#g-comptes,#g-ajout){max-width:760px}
 @media(max-width:720px){.grid .large{display:none}.club small{display:block;margin:0;font-size:12px;white-space:normal;overflow-wrap:anywhere}.clt td.eq .club{display:none}#g-comptes li{flex-wrap:wrap}#g-comptes li>span{flex:1 0 100%}#g-comptes input{flex:1 1 40%}}
+/* Historique public, dans l'onglet Effectifs */
+#h-corps{max-width:860px;margin-top:12px}#h-liste h3{margin:22px 0 4px;font-size:16px;font-weight:800}#h-liste h3::first-letter{text-transform:uppercase}#h-liste>ul{border-bottom:1px solid var(--line)}#h-liste>ul>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;padding:10px 0}
+.h-c{grid-column:1}.h-c>b{font-size:17px;font-weight:800}.h-de{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;margin-top:2px;font-weight:600}.h-eq{display:inline-flex;align-items:center;margin-right:10px}#h-liste .club{max-width:none}.h-eq i:not(.maillot){margin-right:10px;font-style:normal;color:var(--mut)}#h-liste .club small{display:inline;font-weight:500}
+#h-liste strong{grid-area:1/2;align-self:start;text-align:right;font-size:19px;font-weight:900;white-space:nowrap}#h-liste strong small{font-size:13px;font-weight:500}
+#h-liste details{grid-column:1/-1;margin:0;border:0;padding:0}#h-liste summary{min-height:32px;font-size:14px}#h-liste ol{list-style:none;margin:0;padding:0 0 0 14px;max-width:460px}.h-seul{grid-column:1/-1}#h-etat{font-weight:600}#h-etat:empty{display:none}#h-plus{margin-top:14px}

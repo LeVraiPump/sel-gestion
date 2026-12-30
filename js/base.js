@@ -6,6 +6,7 @@ import {Refus,S_MAX,vuePublique,effectifsParEquipe} from './regles.js';
 import {solder,aSolder,lancer,sansEncheres,verifierMise,verifierDuree,salaire} from './regles-encheres.js';
 import {poser,oter,remplacer,resumer,SAISON_UCI} from './regles-uci.js';
 import {VIDE} from './regles-calendrier.js';
+import {publier} from './regles-historique.js';
 import {COUREURS} from './donnees.js';
 export const pret=!!config;
 let db,auth,ETAT,PUBLIC,MVT,ENCH,SAL,UCI,CAL;
@@ -42,6 +43,18 @@ const qui=()=>{const u=auth.currentUser;return{at:horloge(),u:u.displayName||u.e
 const refuse=e=>e?.code==='permission-denied';
 // Tant que les nouvelles règles ne sont pas copiées dans la console Firebase, les enchères sont illisibles : le reste du site continue.
 const encheres=async tx=>{try{return lireX((await tx.get(ENCH)).data()??null)}catch(e){if(refuse(e))return null;throw e}};
+// Historique public : écrit dans la même transaction que les mouvements. H = {mouvement: version publique, ou null pour l'enlever}.
+// Rangé avec les captures : la règle de profils/ convient (lecture publique, écriture par les admins).
+const HIST=()=>fb.doc(db,'profils/historique');
+const ecrireH=(tx,H,plus)=>{if(plus||Object.keys(H).length)tx.set(HIST(),{...plus,m:Object.fromEntries(Object.entries(H).map(([i,l])=>[i,l??fb.deleteField()]))},{merge:true})};
+export const suivreHistorique=(ok,ko)=>lire(HIST(),d=>ok(d?.m||{}),ko);
+// À la connexion d'un admin : rattrape ce qui manque. Tout la première fois, puis les derniers mouvements, qu'un onglet resté sur une ancienne version a pu enregistrer.
+export async function completerHistorique(){
+ const h=(await fb.getDoc(HIST())).data(),L=(await fb.getDocs(h?.c?fb.query(MVT,fb.orderBy('at','desc'),fb.limit(100)):MVT)).docs.filter(d=>!!publier(d.data())!==!!h?.m?.[d.id]);
+ if(h?.c&&!L.length)return;
+ // Relus dans la transaction : un mouvement annulé entre-temps ne revient pas.
+ await fb.runTransaction(db,async tx=>{const D=await Promise.all(L.map(d=>tx.get(d.ref)));ecrireH(tx,Object.fromEntries(D.map(d=>[d.id,publier(d.data())])),{c:true})});
+}
 const ecrireE=(tx,E)=>{tx.set(ETAT,{...E,c:effectifsParEquipe(E)});tx.set(PUBLIC,vuePublique(E))};
 
 // Chaque écriture relit l'état dans une transaction : deux achats simultanés ne peuvent pas dépasser un budget.
@@ -53,12 +66,14 @@ export function agir(fn,mvt){
   const s=await tx.get(ETAT);if(!s.exists())throw new Refus(T`Les effectifs de départ ne sont pas encore chargés.`);
   let l=null;if(mvt){const m=await tx.get(ref);if(!m.exists())throw new Refus(T`Ce mouvement n’existe plus.`);l={...m.data(),id:mvt}}
   const X=await encheres(tx),v=X&&aSolder(X,horloge())?solder(s.data(),X,horloge(),()=>fb.doc(MVT).id):{E:s.data(),X,ls:[]};
-  const o=fn(v.E,ref.id,l,v.X),q=qui();let Y=o.X||v.X;
+  const o=fn(v.E,ref.id,l,v.X),q=qui(),H={};let Y=o.X||v.X;
   if(o.x&&l.k==='enchere'&&Y?.g[l.r]){Y={...Y,g:{...Y.g}};delete Y.g[l.r]}
   ecrireE(tx,o.E);if(Y&&Y!==X)tx.set(ENCH,ecrireX(Y));
   // Ce qui est enregistré reste en français : chaque écran le traduit à l'affichage.
-  for(const g of v.ls)tx.set(fb.doc(MVT,g.id),{...g.l,mail:q.mail,u:'fin de l’enchère'});
-  if(o.l)tx.set(ref,{...o.l,...q});if(o.x)tx.update(ref,{x:q});
+  for(const g of v.ls){tx.set(fb.doc(MVT,g.id),{...g.l,mail:q.mail,u:'fin de l’enchère'});H[g.id]=publier(g.l)}
+  if(o.l){tx.set(ref,{...o.l,...q});const p=publier({...o.l,at:q.at});if(p)H[ref.id]=p}
+  if(o.x){tx.update(ref,{x:q});if(publier(l))H[ref.id]=null}
+  ecrireH(tx,H);
   for(const [m,x] of Object.entries(o.c||{}))tx.set(fb.doc(db,'comptes',m),Object.fromEntries(Object.entries(x).map(([k,v])=>[k,v??fb.deleteField()])),{merge:true});
   return o.texte;
  });
@@ -78,7 +93,7 @@ export async function remettreAZero(){
  return fb.runTransaction(db,async tx=>{
   const s=await tx.get(ETAT),X=(await tx.get(ENCH)).data(),o=sansEncheres(s.data(),X,L),x=qui();
   ecrireE(tx,o.E);tx.set(ENCH,{on:false,at:0,l:{},e:{},g:{},d:X?.d??null});
-  for(const id of o.ids)tx.update(fb.doc(MVT,id),{x});
+  for(const id of o.ids)tx.update(fb.doc(MVT,id),{x});ecrireH(tx,Object.fromEntries(o.ids.map(i=>[i,null])));
   return T`Remise à zéro faite : toutes les enchères sont effacées et remboursées.`;
  });
 }
