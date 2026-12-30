@@ -7,14 +7,17 @@ import {nommerCintres} from './maillots.js';
 import {avecGagnes,echeance,aSolder} from './regles-encheres.js';
 import {depuisPublic,vuePublique} from './regles.js';
 import {relier} from './suivis.js';
+import {terminees} from './regles-historique.js';
+import * as historique from './historique.js';
 import * as base from './base.js';
 import * as reglages from './config.js';
 const VUES={'#coureurs':['v0','n0'],'#effectifs':['v2','n2'],'#encheres':['v3','n3'],'#calendrier':['v6','n6'],'#resultats':['v4','n4'],'#uci':['v5','n5'],'#fatigue':['v7','n7'],'#suivi':['v1','n1']};
 // Absent des réglages des tests et de la version d'essai : l'onglet y est visible.
 const resultatsOuverts=reglages.resultatsOuverts!==false;if(!resultatsOuverts)delete VUES['#resultats'];$('n4').hidden=!resultatsOuverts;
-let apres=()=>{};
+// Enchères toutes terminées : leur onglet ne reste visible que des admins (reserve), et la page d'accueil devient Effectifs.
+let apres=()=>{},finies=false,reserve=false;
 function vue(){
- const h=VUES[location.hash]?location.hash:'#encheres';for(const [k,[v,n]] of Object.entries(VUES)){$(v).hidden=k!==h;$(n).toggleAttribute('aria-current',k===h)}$('toast').hidden=true;
+ const h=VUES[location.hash]&&!(reserve&&location.hash==='#encheres')?location.hash:finies?'#effectifs':'#encheres';for(const [k,[v,n]] of Object.entries(VUES)){$(v).hidden=k!==h;$(n).toggleAttribute('aria-current',k===h)}$('toast').hidden=true;
  // Un seul bloc de connexion, affiché dans l'onglet qui en a besoin.
  if(h==='#encheres')$('e-acces').append($('acces'));else if(h==='#fatigue')$('x-acces').append($('acces'));else $('v1').prepend($('acces'));
  for(const d of document.querySelectorAll('dialog[open]'))d.close();reveler();apres();
@@ -29,9 +32,10 @@ else{
  const completer=()=>{if(admin&&direct[0]&&P&&!(P.b&&P.e))base.agir(E=>({E})).catch(()=>{})};
  // Verse dans les effectifs les enchères terminées. En cas d'échec, nouvel essai au plus tôt une minute après.
  const verser=()=>{if(!admin||!direct[1]||!aSolder(X,base.horloge())||Date.now()<verse)return;verse=Date.now()+60000;base.agir(E=>({E})).then(()=>{verse=0},()=>{})};
+ const cloturer=()=>{const f=terminees(X,base.horloge()),r=f&&!admin;if(f===finies&&r===reserve)return;finies=f;reserve=r;$('n3').hidden=r;vue()};
  const accueil=Promise.all([import('./acces.js'),import('./suivi.js'),import('./encheres.js'),import('./encheres-admin.js'),import('./managers.js'),import('./resultats.js'),import('./uci.js'),import('./calendrier.js'),import('./fatigue.js')]);
  const montrer=async()=>{
-  const n=base.horloge(),E=P&&depuisPublic(P);const V=E&&avecGagnes(E,X,n);situerFiches(V);effectifs(E&&X?vuePublique(V):P);situer(V,X);if(E)nommerCintres(E);
+  const n=base.horloge(),E=P&&depuisPublic(P);const V=E&&avecGagnes(E,X,n);situerFiches(V);effectifs(E&&X?vuePublique(V):P);situer(V,X);historique.etat(V,X);cloturer();if(E)nommerCintres(E);
   const [,suivi,ench,panneau,,resultats,uci,,fatigue]=await accueil;fatigue.etat(V);resultats.etat(V);uci.etat(V);ench.donnees(P,X,recues,direct[1]);panneau.etat(E,X);suivi.encheres(X);verser();
   // Rien n'arrive du serveur quand un délai se termine : l'écran se met à jour tout seul à l'heure dite.
   clearTimeout(minuteur);const d=echeance(X,n)-base.horloge();minuteur=setTimeout(montrer,Math.min(Math.max(d+50,250),36e5));
@@ -50,7 +54,7 @@ else{
  let avant='',compte=null,mail='';
  base.session(s=>{
   const cle=JSON.stringify(s);if(cle===avant)return;avant=cle;
-  $('a-attente').hidden=true;afficherAcces(s);const ok=admin=s.etat==='admin';say('');completer();verser();
+  $('a-attente').hidden=true;afficherAcces(s);const ok=admin=s.etat==='admin';say('');completer();verser();cloturer();if(ok)base.completerHistorique().catch(()=>{});
   if(ok)suivi.ouvrir(s);else suivi.fermer();panneau.activer(ok);managers.activer(ok);resultats.activer(ok);calendrier.activer(ok);fatigue.activer(ok);
   const m=ok||s.etat==='refuse'?s.mail:'';if(m!==mail){mail=m;relier(m);compte?.();compte=null;ench.compte(m?{}:null);fatigue.compte(m?{}:null);if(m)compte=base.suivreCompte(m,c=>{ench.compte(c||{});fatigue.compte(c||{})})}
   auClic(ok?r=>{location.hash='suivi';vue();suivi.viser(r)}:null);
