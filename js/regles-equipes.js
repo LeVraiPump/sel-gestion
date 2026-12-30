@@ -1,5 +1,5 @@
 // Nombre d'équipes et budgets changés à la main, sans affichage ni base de données. Chaque changement est un mouvement de l'historique, annulable.
-// k = 'budget' : t équipe, tn son nom, p montant ajouté (négatif s'il est enlevé), b [budget avant, après], c motif.
+// k = 'budget' : t équipe, tn son nom, p montant ajouté (négatif s'il est enlevé), b [budget avant, après], c motif, dette = true pour une dette doublée.
 // k = 'equipe' : t équipe, tn son nom, et d = ce que contenait l'équipe si elle a été retirée.
 import {eur} from './commun.js';
 import {T,pl} from './langue.js';
@@ -36,7 +36,7 @@ export const reglageAnnulable=(E,l)=>!l.x&&(l.d?!E.t[l.t]:!!E.t[l.t]);
 export function annulerReglage(E,l,X,gerant,now){
  if(l.x)no(T`Ce mouvement est déjà annulé.`);if(!reglageAnnulable(E,l))no(l.d?T`Cette équipe est déjà revenue.`:T`Impossible d’annuler : une des équipes a été retirée.`);
  if(l.k==='equipe'){if(!l.d)return{E:retirerEquipe(E,X,l.t,gerant).E,texte:T`Mouvement annulé : ${l.tn} est retirée.`};const N=structuredClone(E);N.t[l.t]=l.d;return{E:N,texte:T`Mouvement annulé : ${l.tn} est de retour.`}}
- const N=structuredClone(E),n=club(E,l.t);N.t[l.t].b=(N.t[l.t].b??0)-l.p;const b=affiche(N,X,l.t,now);
- return{E:N,texte:T`Mouvement annulé : budget de ${n} ramené à ${eur(b)}.`+(b<0?T` Attention : le budget de ${n} est maintenant négatif (${eur(b)}).`:'')};
+ const N=structuredClone(E),n=club(E,l.t);N.t[l.t].b=(N.t[l.t].b??0)-l.p;const b=affiche(N,X,l.t,now);let Y;if(l.dette&&X?.dettes){Y={...X,dettes:{...X.dettes}};delete Y.dettes[l.t]}
+ return{E:N,...(Y?{X:Y}:{}),texte:T`Mouvement annulé : budget de ${n} ramené à ${eur(b)}.`+(b<0?T` Attention : le budget de ${n} est maintenant négatif (${eur(b)}).`:'')};
 }
-export const reciter=l=>l.k==='equipe'?l.d?T`équipe retirée, avec un budget de ${eur(l.d.b??0)}`:T`équipe ajoutée`:T`budget ${signe(l.p)}`+` · ${eur(l.b[0])} → ${eur(l.b[1])}`+(l.c?` · ${l.c}`:'');
+export const reciter=l=>l.k==='equipe'?l.d?T`équipe retirée, avec un budget de ${eur(l.d.b??0)}`:T`équipe ajoutée`:T`budget ${signe(l.p)}`+` · ${eur(l.b[0])} → ${eur(l.b[1])}`+(l.dette?' · '+T`dette doublée`:l.c?` · ${l.c}`:'');

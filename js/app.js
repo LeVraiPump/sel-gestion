@@ -36,7 +36,7 @@ else{
  const cloturer=()=>{const f=terminees(X,base.horloge())&&!X.ouv,r=f&&!admin;if(f===finies&&r===reserve)return;finies=f;reserve=r;$('n3').hidden=r;vue()};
  const accueil=Promise.all([import('./acces.js'),import('./suivi.js'),import('./encheres.js'),import('./encheres-admin.js'),import('./managers.js'),import('./resultats.js'),import('./uci.js'),import('./calendrier.js'),import('./fatigue.js')]);
  const montrer=async()=>{
-  const n=base.horloge();X=aHeure(brut,n);const E=P&&depuisPublic(P);const V=E&&avecGagnes(E,X,n);situerFiches(V);effectifs(E&&X?vuePublique(V):P);situer(V,X);historique.etat(V,X);cloturer();if(E)nommerCintres(E);
+  const n=base.horloge();X=aHeure(brut,n);const E=P&&depuisPublic(P);const V=E&&avecGagnes(E,X,n);situerFiches(V);effectifs(E&&X?vuePublique(V):P,terminees(X,n)?X.dettes||{}:null);situer(V,X);historique.etat(V,X);cloturer();if(E)nommerCintres(E);
   const [,suivi,ench,panneau,,resultats,uci,,fatigue]=await accueil;fatigue.etat(V);resultats.etat(V);uci.etat(V);ench.donnees(P,X,recues,direct[1]);panneau.etat(E,X);suivi.encheres(X);verser();
   // Rien n'arrive du serveur quand un délai se termine : l'écran se met à jour tout seul à l'heure dite.
   clearTimeout(minuteur);const d=echeance(X,n)-base.horloge();minuteur=setTimeout(montrer,Math.min(Math.max(d+50,250),36e5));

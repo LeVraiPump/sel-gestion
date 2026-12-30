@@ -23,16 +23,18 @@ function enchere(l){
  return coureur(l.r,equipe(l.t,l.tn),T`Contrat jusqu’en ${fin(l.s)}`+' · '+T`${eur(l.e||0)} de salaire en plus de la mise`)+`<strong>${eur(l.p-(l.e||0))}<small>${T`aux enchères`}</small></strong>`
   +(o.length>1?`<details><summary>${T`${o.length} équipes ont misé`}</summary><ol>${o.map(([t,m])=>`<li><span>${equipe(t)}</span><b>${eur(m)}</b></li>`).join('')}</ol></details>`:o.length?`<small class="h-seul">${T`Aucune autre équipe n’a misé.`}</small>`:'');
 }
+const attribution=l=>coureur(l.r,equipe(l.t,l.tn),T`Contrat jusqu’en ${fin(l.s)}`+' · '+T`${eur(l.e||0)} de salaire en plus`)+`<strong>${eur(l.p-(l.e||0))}<small>${T`attribué par un admin`}</small></strong>`;
+const sorteDe=l=>l.k==='enchere'||l.k==='attribution'?'encheres':'transferts';
 function draw(){
  if(!ouvert||!E||!H)return;
  const tout=visibles(H,X,base.horloge()),encheres=tout.some(l=>l.k==='enchere');$('h-sortes').hidden=!encheres;if(!encheres)sorte='tous';
  for(const b of $('h-sortes').children)b.setAttribute('aria-pressed',b.dataset.v===sorte);
- const w=$('who').value,q=plain($('h-q').value).split(/\s+/).filter(Boolean),L=tout.filter(l=>(sorte==='tous'||(l.k==='enchere')===(sorte==='encheres'))&&(!w||l.f===w||l.t===w)&&(!q.length||[l.r,l.r2].some(i=>i&&q.every(m=>(cles.get(i)||'').includes(m)))));
+ const w=$('who').value,q=plain($('h-q').value).split(/\s+/).filter(Boolean),L=tout.filter(l=>(sorte==='tous'||sorteDe(l)===sorte)&&(!w||l.f===w||l.t===w)&&(!q.length||[l.r,l.r2].some(i=>i&&q.every(m=>(cles.get(i)||'').includes(m)))));
  let jour='',h='';
  for(const l of L.slice(0,max)){
   const j=new Date(l.at).toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   if(j!==jour){h+=`${jour?'</ul>':''}<h3>${j}</h3><ul>`;jour=j}
-  h+=`<li>${l.k==='enchere'?enchere(l):transfert(l)}</li>`;
+  h+=`<li>${l.k==='enchere'?enchere(l):l.k==='attribution'?attribution(l):transfert(l)}</li>`;
  }
  if(jour)h+='</ul>';
  // Rien n'est réécrit si rien n'a changé : le détail d'une enchère reste ouvert.

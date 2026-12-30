@@ -7,8 +7,10 @@ import {boutonFiche} from './fiche-coureur.js';
 import {lots} from './lots.js';
 import {epingle,comparateur} from './epingles.js';
 import {suivis,marque,majMarque,auChangement} from './suivis.js';
-import {Refus,EFFECTIF_MAX,S_MAX,depuisPublic,decouper,equipe,fin} from './regles.js';
+import {Refus,libelle,EFFECTIF_MAX,S_MAX,depuisPublic,decouper,equipe,fin} from './regles.js';
 import {PAS,SAISON,finMax,salaire,phase,finEnchere,finChoix,total,miseMin,miseMax,situation,disponible,verifierMise,verifierDuree} from './regles-encheres.js';
+import {manquants,prixAttribution} from './regles-complements.js';
+import {terminees} from './regles-historique.js';
 import * as base from './base.js';
 const IDS=[...cles.keys()],KEY='encheres-v1';
 let recues=false,direct=false,choisie=false,E=null,X=null,moi=null,admin=null,vue='cours',sorts={},r0=null,sure=false,lignes=new Map,ordre='',tete='',avant=null;
@@ -116,9 +118,10 @@ const saisie=()=>+montant($('f-m').value);
 function panneau(){
  const i=r0,x=X?.l[i],ph=x?phase(x,now()):'',k=t(),lance=X&&(X.on||x);
  const pris=E.r[i],g=ph&&ph!=='cours';
+ const attr=attribution(i);
  const mien=x?.t===k&&!!k,peut=k&&lance&&!pris&&!g&&!mien;
  $('f-form').hidden=!peut;
- $('f-info').textContent=pris?T`Ce coureur est déjà sous contrat.`:g?T`Enchère terminée.`:mien?T`Tu es en tête. Si personne ne surenchérit, il est à toi.`:!lance&&X?.ouv?T`Les enchères ouvrent le ${quand(X.ouv)}.`:!lance?T`Les enchères ne sont pas ouvertes : tu pourras miser dès qu’un admin les aura lancées.`:!base.pret||!moi?T`Connecte-toi pour miser.`:!k?T`Un admin doit d’abord te nommer manager titulaire.`:'';
+ $('f-info').textContent=attr?'':pris?T`Ce coureur est déjà sous contrat.`:g?T`Enchère terminée.`:mien?T`Tu es en tête. Si personne ne surenchérit, il est à toi.`:!lance&&X?.ouv?T`Les enchères ouvrent le ${quand(X.ouv)}.`:!lance?T`Les enchères ne sont pas ouvertes : tu pourras miser dès qu’un admin les aura lancées.`:!base.pret||!moi?T`Connecte-toi pour miser.`:!k?T`Un admin doit d’abord te nommer manager titulaire.`:'';
  if(peut){
   const min=miseMin(X,i);if(D.dataset.neuf){$('f-m').value=f0(min);D.dataset.neuf=''}
   const m=saisie();let err='';try{verifierMise(E,X,k,i,m,now())}catch(z){err=z.message}
@@ -134,6 +137,20 @@ function panneau(){
  $('c-s').innerHTML=(ph==='choix'?`<option value="0">${T`Au choix du manager`}</option>`:'')+[[SAISON,T`1 saison`],[S_MAX,T`2 saisons`]].filter(([s])=>s<=finMax(i)).map(([s,n])=>`<option value="${s}">${n+T`, fin ${fin(s)}`}</option>`).join('');$('c-s').value=a.s||(ph==='choix'?0:SAISON);
 
 }
+// Enchères terminées : un admin peut donner un coureur libre à une équipe sous le minimum. L'équipe choisie reste proposée pour le coureur suivant.
+let cible='';
+function attribution(i){
+ const L=admin&&E&&terminees(X,now())&&disponible(E,X,i)?manquants(E,X):[];$('f-attr').hidden=!L.length;if(!L.length)return false;
+ const s=$('f-at'),h=L.map(x=>`<option value="${esc(x.t)}">${esc(libelle(E,x.t))} · ${x.c} / ${E.g.min}</option>`).join('');if(s.dataset.h!==h)s.innerHTML=s.dataset.h=h;
+ const x=L.find(x=>x.t===cible)||L[0],b=x.b-prixAttribution(i);s.value=cible=x.t;
+ $('f-at-ok').textContent=T`Attribuer pour ${eur(prixAttribution(i))}`;
+ $('f-at-non').textContent=b<0?T`Budget dépassé : ${eur(b)}. Cette dette sera doublée à la fin, soit ${eur(2*b)}.`:'';return true;
+}
+$('f-at').addEventListener('change',()=>{cible=$('f-at').value;panneau()});
+// Équipe et coureur choisis, avec le budget qui resterait.
+export const donner=()=>({t:cible,i:r0,b:manquants(E,X).find(x=>x.t===cible)?.b-prixAttribution(r0)});
+// Depuis le panneau admin : coureurs disponibles, du moins cher au plus cher.
+export function completer(t){cible=t;vue='libres';choisie=true;r0=null;$('e-q').value='';sorts.libres=[['prix',1],['AVG',-1]];refaire();$('e-g').scrollIntoView()}
 // Ce que l'admin a saisi, et l'enchère qu'il avait sous les yeux.
 let corr='',vu=null;
 export const correction=()=>({i:r0,m:+montant($('c-m').value),s:$('c-sl').hidden?0:+$('c-s').value,vu});
