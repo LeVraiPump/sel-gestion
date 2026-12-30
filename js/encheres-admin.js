@@ -3,16 +3,17 @@ import {$,eur,nom} from './commun.js';
 import {T,LOC,pl} from './langue.js';
 import {equipe} from './regles.js';
 import {faire} from './actions.js';
-import {ouvrir,nouvelleSerie,supprimer,retirerMise,phase} from './regles-encheres.js';
+import {ouvrir,finir,nouvelleSerie,supprimer,retirerMise,phase} from './regles-encheres.js';
 import {terminees} from './regles-historique.js';
 import * as base from './base.js';
 import {actuel,droits,fermer,quand} from './encheres.js';
 let E=null,X=null;
 export function activer(ok){$('e-admin').hidden=!ok;droits(ok);if(ok)draw()}
 export function etat(e,x){E=e;X=x;if(!$('e-admin').hidden)draw()}
+const enCours=()=>Object.values(X?.l||{}).filter(l=>phase(l,base.horloge())==='cours').length;
 function draw(){
  const n=Object.keys(X?.l||{}).length,on=!!X?.on,lance=on||!!X?.at;
- $('g-lancer').hidden=on||n>0;$('g-clore').hidden=!on;$('g-rouvrir').hidden=on||!lance;$('g-zero').hidden=!lance;
+ $('g-lancer').hidden=on||n>0;$('g-clore').hidden=!on;$('g-rouvrir').hidden=on||!lance;$('g-zero').hidden=!lance;$('g-stop').hidden=!on&&!enCours();
  $('g-lancer').textContent=lance?T`Lancer de nouvelles enchères`:T`Lancer les enchères`;
  $('g-info').textContent=lance?T`Lancées le ${new Date(X.at).toLocaleString(LOC,{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}.`+(terminees(X,base.horloge())&&!X.ouv?' '+T`Tout est terminé : cet onglet n’est plus visible que des admins, et le détail des enchères est dans Effectifs > Historique.`:''):'';
  // Une saisie en cours n'est effacée que si le programme enregistré a changé.
@@ -34,6 +35,10 @@ export function demander(titre,texte,oui){$('o-titre').textContent=titre;$('o-te
 A.addEventListener('close',()=>{repondre?.(A.returnValue==='oui');A.returnValue=''});
 $('g-lancer').addEventListener('click',async()=>{if(await demander(T`Lancer les enchères ?`,T`Les managers titulaires pourront miser tout de suite.`,T`Lancer`))faire(()=>base.lancerEncheres())});
 $('g-clore').addEventListener('click',async()=>{if(await demander(T`Clôturer les enchères ?`,T`Plus aucun coureur ne pourra être mis aux enchères. Celles déjà ouvertes continuent, surenchères comprises, jusqu’à 24 heures sans nouvelle mise. Une fois la dernière terminée et les contrats choisis, cet onglet disparaît pour les joueurs, et le détail passe dans Effectifs > Historique. Tu pourras rouvrir.`,T`Clôturer`))faire(()=>base.agir((e,_,l,x)=>ouvrir(e,x,false)))});
+$('g-finir').addEventListener('click',async()=>{
+ const n=enCours();
+ if(await demander(T`Tout arrêter maintenant ?`,T`${n} enchère${pl(n)} en cours : chaque coureur est gagné tout de suite par l’équipe en tête, à sa mise actuelle. Plus aucune mise ne passe. Les gagnants ont ensuite 24 heures pour choisir la durée du contrat. Rouvrir les enchères ne relancera pas celles-ci.`,T`Oui, tout arrêter`))faire(()=>base.agir((e,_,l,x)=>finir(e,x,base.horloge())));
+});
 $('g-rouvrir').addEventListener('click',()=>faire(()=>base.agir((e,_,l,x)=>ouvrir(e,x,true))));
 $('g-zero').addEventListener('click',async()=>{
  const n=Object.values(X.l).filter(l=>phase(l,base.horloge())==='cours').length,g=Object.keys(X.l).length-n+Object.keys(X.g).length;

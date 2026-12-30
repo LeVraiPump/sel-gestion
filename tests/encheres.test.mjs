@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {aHeure,programmer,finMax,total,JOUR,SAISON,salaire,phase,situation,miseMax,verifierMise,verifierDuree,avecGagnes,engages,echeance,aSolder,solder,sansEncheres,lancer,ouvrir,supprimer,retirerMise} from '../js/regles-encheres.js';
+import {finir,aHeure,programmer,finMax,total,JOUR,SAISON,salaire,phase,situation,miseMax,verifierMise,verifierDuree,avecGagnes,engages,echeance,aSolder,solder,sansEncheres,lancer,ouvrir,supprimer,retirerMise} from '../js/regles-encheres.js';
 import {transferer,annuler,bilan,recit,Refus} from '../js/regles.js';import {COUREURS} from '../js/donnees.js';
 const ids=COUREURS.map(r=>String(r[0])),H=JOUR/24,T=1e12,pasCher=ids.filter(i=>salaire(i)===4000),L=pasCher[0],M=pasCher[1];
 const autres=ids.filter(i=>salaire(i)!==4000);
@@ -57,3 +57,12 @@ test('programme : dates refusées, et décisions à la main',()=>{
  // Closes avec une enchère en cours : l'ouverture rouvre la même série. Une fois tout fini, elle en commence une nouvelle.
  const Z=ouvrir(E,mettre(E,X,'a',L,4000,T),false).X,r=aHeure(programmer(E,Z,T+H,0,T).X,T+H);assert.equal(r.at,X.at);assert.ok(r.l[L]);
  const g={...X,on:false,g:{[M]:{t:'a',m:1,s:2,p:1,at:T}}},p=programmer(E,g,T+H,0,T).X;assert.ok(p.g[M]);assert.deepEqual(aHeure(p,T+H).g,{});assert.equal(aHeure(p,T+H).at,T+H)});
+test('tout arrêter : les enchères en cours sont gagnées tout de suite',()=>{
+ const E=etat(20,20,1e5,1e5);refuse(()=>finir(E,null,T),/en cours/);refuse(()=>finir(E,{...X0(E),on:false},T),/en cours/);
+ let X=programmer(E,X0(E),0,T+9*H,T).X;X=mettre(E,X,'a',L,4000,T);X=mettre(E,X,'b',L,4500,T+H);X=mettre(E,X,'a',M,4000,T+2*H);
+ const n=T+3*H,F=finir(E,X,n).X;assert.equal(F.on,false);assert.ok(!('ferm'in F));for(const i of[L,M])assert.equal(phase(F.l[i],n),'choix');
+ refuse(()=>mettre(E,F,'a',L,5000,n),/terminée/);refuse(()=>mettre(E,F,'a',pasCher[2],4000,n),/closes/);
+ const V=avecGagnes(E,F,n);assert.equal(V.t.b.b,1e5-4500-4000);assert.equal(V.t.a.b,1e5-8000);verifierDuree(E,F,'b',L,3,n+23*H);
+ const S=solder(E,F,n+25*H,id);assert.deepEqual([S.E.r[L],S.E.r[M]],[['b',2],['a',2]]);
+ // Un coureur déjà gagné, dont le contrat reste à choisir, garde son délai.
+ const Y=finir(E,mettre(E,X,'b',pasCher[2],4000,T+20*H),T+26*H+1).X;assert.equal(Y.l[L].at,X.l[L].at)});
