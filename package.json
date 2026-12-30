@@ -8,6 +8,7 @@
     "test:parcours": "firebase emulators:exec --project demo-sel --only firestore,auth \"node tests/parcours.mjs\"",
     "test:encheres": "firebase emulators:exec --project demo-sel --only firestore,auth \"node tests/encheres.mjs\"",
     "test:historique": "firebase emulators:exec --project demo-sel --only firestore,auth \"node tests/historique.mjs\"",
+    "test:complements": "firebase emulators:exec --project demo-sel --only firestore,auth \"node tests/complements.mjs\"",
     "test:resultats": "firebase emulators:exec --project demo-sel --only firestore,auth \"node tests/resultats.mjs\"",
     "test:calendrier": "firebase emulators:exec --project demo-sel --only firestore,auth \"node tests/calendrier.mjs\"",
     "test:fatigue": "firebase emulators:exec --project demo-sel --only firestore,auth \"node tests/fatigue.mjs\"",

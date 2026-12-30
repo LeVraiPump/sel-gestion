@@ -25,8 +25,8 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Pluriel : `pl(n)`. Montants : `eur`, `nombre`, et `montant` pour lire une saisie. Les abréviations des notes ont leur version anglaise, dictée par le propriétaire (PLA = FLA, BAR = FS…) : les afficher avec `T(abréviation)`.
 
 ## Tests
-- `npm test` (règles de la ligue), `npm run test:securite`, `npm run test:encheres`, `npm run test:historique`, `npm run test:resultats`, `npm run test:calendrier` et `npm run test:fatigue` (navigateur, ligue inventée), puis `DEPART=… npm run test:parcours` (navigateur, avec Playwright).
-- Ne pas lancer `test:securite`, `test:encheres`, `test:historique`, `test:resultats`, `test:calendrier`, `test:fatigue` et `test:parcours` en même temps : chacun vide la base de l'émulateur.
+- `npm test` (règles de la ligue), `npm run test:securite`, `npm run test:encheres`, `npm run test:historique`, `npm run test:complements`, `npm run test:resultats`, `npm run test:calendrier` et `npm run test:fatigue` (navigateur, ligue inventée), puis `DEPART=… npm run test:parcours` (navigateur, avec Playwright).
+- Ne pas lancer `test:securite`, `test:encheres`, `test:historique`, `test:complements`, `test:resultats`, `test:calendrier`, `test:fatigue` et `test:parcours` en même temps : chacun vide la base de l'émulateur.
 - `tests/contraste.mjs` : les tests dans un navigateur mesurent le contraste de chaque texte, au repos et au survol, en clair et en sombre, à chaque capture d'écran. Un `button:hover` général change le fond : donner aussi un fond au survol à tout bouton dont le texte a une couleur fixe.
 - `firebase-tools` 16 exige Java 25. Avec un Java plus ancien, la version 13.35.1 convient.
 - Version d'essai pour le propriétaire : `node demo/construire.mjs <effectifs.json> <sortie.html>` met tout le site dans un fichier, avec une fausse base. Si `js/base.js` utilise une nouvelle fonction Firebase, l'ajouter à `demo/firebase.js`.
@@ -35,7 +35,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Cycle de 3 saisons : S15, S16, S17 (la dernière). Contrat `2` = fin en S16, `3` = fin en S17.
 - 20 coureurs minimum, 30 maximum : un transfert qui dépasse 30 est refusé.
 - 8 000 € minimum par coureur. Budget transferts max = budget total − places vides × 8 000 €.
-- Budget négatif impossible, sauf quand une annulation oblige le vendeur à rendre l'argent.
+- Budget négatif impossible, sauf dans deux cas : une annulation oblige le vendeur à rendre l'argent, ou un admin attribue un coureur après les enchères (voir Enchères).
 - Le salaire est payé d'avance, il est compris dans l'indemnité de transfert.
 - Prolongation : seulement pour un coureur reçu dans un transfert, de S16 à S17. L'équipe qui le reçoit paie un salaire annuel, qui disparaît (il ne va pas au vendeur). Dans un échange, chacun paie pour le coureur qu'il reçoit.
 - Un manager ne prolonge pas ses propres coureurs : ils repartent aux enchères.
@@ -54,6 +54,8 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Ouverture et fermeture programmées (demande du propriétaire, 30 décembre 2026), facultatives : `ouv` et `ferm` dans `public/encheres`. L'heure seule suffit, sans admin connecté : `aHeure` (site) et `ouvertes` (`firestore.rules`) font le même calcul, et le premier admin connecté l'enregistre. Tout le code reçoit le résultat d'`aHeure`, jamais le document brut. La fermeture vaut une clôture à la main. Une décision à la main l'emporte sur le programme.
 - « Tout arrêter maintenant » (demande du propriétaire, 30 décembre 2026, `finir`) : plus aucune mise, et chaque enchère en cours est gagnée tout de suite par l'équipe en tête, en datant sa dernière mise de 24 h plus tôt, avec un contrat de 1 saison d'office (aussi pour les contrats qui restaient à choisir).
 - Un admin peut corriger chaque enchère (mise, durée du contrat) ou l'annuler, en cours comme remportée, en touchant le coureur (`corriger`, `retirer`). Une fois versée : l'ancien mouvement est annulé et un nouveau le remplace à la même date, donc effectif, budget et historique public suivent. Refusé si le coureur a bougé depuis.
+- Compléter les effectifs (demande du propriétaire, 30 décembre 2026, `js/regles-complements.js`) : une fois les enchères terminées (`terminees`), un admin attribue un coureur libre à une équipe sous 20, au prix normal (mise minimum + salaire, contrat S16), même si son budget devient négatif. Mouvement `k` = `attribution`.
+- Dette doublée (même demande) : quand tous les effectifs ont 20 coureurs, un admin double chaque budget négatif (− 500 € devient − 1 000 €), une seule fois par série d'enchères (`dettes` dans `public/encheres`). C'est un mouvement `budget` avec `dette`, annulable. Il s'annule avant les attributions de l'équipe. La remise à zéro annule attributions et dettes doublées.
 - L'argent est déduit dès la fin de l'enchère. Le coureur n'entre dans l'effectif qu'une fois la durée de son contrat fixée (choix du manager, ou 24 h sans réponse).
 - Pas de serveur (offre Spark) : une enchère est gagnée par la seule heure de sa dernière mise. Les écrans la comptent aussitôt, et le premier admin connecté l'enregistre dans l'effectif.
 - « Manager titulaire » est un statut du compte (`comptes/{adresse}`), donné par un admin dans l'onglet Suivi. Il est indépendant des enchères, qui ne font que l'utiliser.

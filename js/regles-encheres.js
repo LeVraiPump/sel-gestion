@@ -3,6 +3,7 @@
 //  l {coureur: {t équipe en tête, m mise, at heure de la mise, p {équipe: sa dernière mise}, s contrat choisi après la victoire}},
 //  e {équipe: {n, s}} = coureurs et argent engagés, mise et salaire compris (enchères en tête, puis gagnées tant qu'elles ne sont pas versées dans l'effectif),
 //  g {coureur: {t, m, s, p, at}} = enchères gagnées et versées, pour l'affichage.
+//  dettes {équipe: true} = dettes déjà doublées après ces enchères (js/regles-complements.js).
 //  ouv, ferm = ouverture et fermeture programmées (facultatives), neuf = l'ouverture commence une nouvelle série au lieu de rouvrir la précédente.
 // Rien ne tourne sur un serveur : une enchère est gagnée dès que l'heure est passée, même si personne n'a le site ouvert.
 // Les écrans la comptent aussitôt (avecGagnes), et le premier admin connecté l'enregistre dans l'effectif (solder).
@@ -13,7 +14,7 @@ import {no,EFFECTIF_MAX,S_MAX,fin,equipe,annuler,annulable} from './regles.js';
 // Tout le code reçoit ce résultat. Le premier admin connecté l'enregistre. Renvoie X lui-même si rien n'a changé.
 export function aHeure(X,now){
  const o=X?.ouv&&now>=X.ouv,f=X?.ferm&&now>=X.ferm;if(!o&&!f)return X;
- const {ouv,ferm,neuf,...N}=X;if(o){N.on=true;if(neuf){N.at=ouv;N.g={}}}
+ const {ouv,ferm,neuf,...N}=X;if(o){N.on=true;if(neuf){N.at=ouv;N.g={};delete N.dettes}}
  if(f)N.on=false;else if(ferm)N.ferm=ferm;return N;
 }
 export const JOUR=864e5,PAS=500,SAISON=2;
@@ -166,14 +167,16 @@ export function retirerMise(E,X,i,now){
  }
  return{E,X:N,texte:T`Mise de ${de} retirée : ${nom(i)} est de nouveau disponible.`};
 }
-// Remise à zéro : annule les enchères remportées, et rien d'autre. Un transfert reste en place, sauf s'il porte sur un coureur
+// Remise à zéro : annule les enchères remportées, avec les coureurs attribués et les dettes doublées ensuite, et rien d'autre. Un transfert reste en place, sauf s'il porte sur un coureur
 // gagné aux enchères (ou sur un coureur échangé contre lui, puis rebougé) : il n'a plus d'objet et s'annule avec l'enchère.
 // L = mouvements non annulés depuis le lancement. Renvoie l'état et les identifiants des mouvements annulés.
 export function sansEncheres(E,X,L){
- const M=new Map(L.map(l=>[l.id,l])),S=new Set(L.filter(l=>l.k==='enchere').map(l=>l.id)),recommencer=()=>no(T`Un autre admin vient d’enregistrer un mouvement. Recommence.`);
+ const M=new Map(L.map(l=>[l.id,l])),S=new Set(L.filter(l=>l.k==='enchere'||l.k==='attribution').map(l=>l.id)),D=L.filter(l=>l.dette),recommencer=()=>no(T`Un autre admin vient d’enregistrer un mouvement. Recommence.`);
  for(const i of Object.keys(X?.g||{}))if(!L.some(l=>l.k==='enchere'&&l.r===i))recommencer();
  for(const id of S){const l=M.get(id);for(const i of[l.r,l.r2])if(i)for(let k=E.m[i];k!==id;){const x=M.get(k);if(!x)recommencer();S.add(k);k=x.r===i?x.a:x.a2}}
- const ids=[...S];
+ for(const t of Object.keys(X?.dettes||{}))if(!D.some(l=>l.t===t))recommencer();
+ const ids=[...S,...D.map(l=>l.id)];
+ if(D.length){E=structuredClone(E);for(const l of D)if(E.t[l.t])E.t[l.t].b-=l.p}
  while(S.size){const l=[...S].map(k=>M.get(k)).find(l=>annulable(E,l));if(!l)recommencer();E=annuler(E,l).E;S.delete(l.id)}
  return{E,ids};
 }

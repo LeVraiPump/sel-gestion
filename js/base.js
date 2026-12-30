@@ -4,6 +4,7 @@ import {config,emulateurs} from './config.js';
 import {T,anglais} from './langue.js';
 import {Refus,S_MAX,vuePublique,effectifsParEquipe} from './regles.js';
 import {aHeure,solder,aSolder,lancer,programmer,corriger,retirer,sansEncheres,verifierMise,verifierDuree,salaire} from './regles-encheres.js';
+import {attribuer,doubler} from './regles-complements.js';
 import {poser,oter,remplacer,resumer,SAISON_UCI} from './regles-uci.js';
 import {VIDE} from './regles-calendrier.js';
 import {publier} from './regles-historique.js';
@@ -59,7 +60,7 @@ const ecrireE=(tx,E)=>{tx.set(ETAT,{...E,c:effectifsParEquipe(E)});tx.set(PUBLIC
 
 // Chaque écriture relit l'état dans une transaction : deux achats simultanés ne peuvent pas dépasser un budget.
 // Les enchères terminées sont d'abord versées dans les effectifs. mvt = id du mouvement à relire, pour une annulation.
-// mvt peut être une fonction de l'état. fn(état, id, mouvement, enchères) renvoie {E, X?, l?, x?, c?, texte}. c = {adresse: champs du compte}, null efface un champ.
+// mvt peut être une fonction de l'état. fn(état, id, mouvement, enchères) renvoie {E, X?, l?, ls?, x?, c?, texte}. ls = plusieurs mouvements [{id, l}]. c = {adresse: champs du compte}, null efface un champ.
 export function agir(fn,cible){
  const neuf=fb.doc(MVT);
  return fb.runTransaction(db,async tx=>{
@@ -74,6 +75,7 @@ export function agir(fn,cible){
   for(const g of v.ls){tx.set(fb.doc(MVT,g.id),{...g.l,mail:q.mail,u:'fin de l’enchère'});H[g.id]=publier(g.l)}
   // Une enchère corrigée garde sa date.
   if(o.l){const c={...o.l,...q,at:o.l.at||q.at};tx.set(neuf,c);const p=publier(c);if(p)H[neuf.id]=p}
+  for(const g of o.ls||[]){const c={...g.l,...q},p=publier(c);tx.set(fb.doc(MVT,g.id),c);if(p)H[g.id]=p}
   if(o.x){tx.update(ref,{x:q});if(publier(l))H[ref.id]=null}
   ecrireH(tx,H);
   for(const [m,x] of Object.entries(o.c||{}))tx.set(fb.doc(db,'comptes',m),Object.fromEntries(Object.entries(x).map(([k,v])=>[k,v??fb.deleteField()])),{merge:true});
@@ -84,6 +86,8 @@ export function agir(fn,cible){
 const surEnchere=async(i,fn)=>{if(aSolder(lireX((await fb.getDoc(ENCH)).data()??null),horloge()))await agir(E=>({E}));return agir(fn,E=>E.m[i])};
 export const corrigerEnchere=(i,m,s,vu)=>surEnchere(i,(E,id,l,X)=>corriger(E,X,i,m,s,vu,horloge(),id,l));
 export const annulerEnchere=i=>surEnchere(i,(E,_,l,X)=>retirer(E,X,i,l));
+export const attribuerCoureur=(t,i)=>agir((E,id,_,X)=>attribuer(E,X,t,i,horloge(),id));
+export const doublerDettes=()=>agir((E,_,l,X)=>doubler(E,X,horloge(),()=>fb.doc(MVT).id));
 export const charger=E=>fb.runTransaction(db,async tx=>{if((await tx.get(ETAT)).exists())throw new Refus(T`Les effectifs sont déjà chargés.`);ecrireE(tx,E);return T`Effectifs de départ chargés. Le site est en service.`});
 
 // Lancement, tout de suite ou programmé : dépose aussi les salaires, que les règles de sécurité lisent pour contrôler chaque mise.

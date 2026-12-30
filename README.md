@@ -19,6 +19,7 @@ Le site est hébergé par GitHub Pages, sans étape de construction. Les donnée
 | --- | --- |
 | `js/regles.js` | Règles de la ligue : budgets, échanges, prolongations, annulation |
 | `js/regles-encheres.js` | Règles des enchères : mises, délais, contrats, remise à zéro |
+| `js/regles-complements.js` | Après les enchères : coureurs attribués par les admins, dettes doublées |
 | `js/regles-equipes.js` | Nombre d'équipes et budgets changés à la main : contrôles, historique, annulation |
 | `js/regles-managers.js` | Managers titulaires : pseudos, nom d'une équipe à plusieurs managers |
 | `js/commun.js` | Ce que plusieurs onglets partagent : notes, montants, recherche, filtres par note, titres de colonnes, boutons à deux états |
@@ -73,4 +74,4 @@ Les textes sont écrits en français dans `index.html` et dans le code, avec ``T
 
 ## Tests
 
-`npm test` vérifie les règles de la ligue. `npm run test:securite` vérifie `firestore.rules` avec l'émulateur Firebase (après `npm install`, avec Java). `npm run test:encheres` déroule des enchères complètes dans un navigateur. `npm run test:historique` vérifie l'historique public et la fin des enchères. `npm run test:resultats` ajoute, corrige et retire des résultats. `npm run test:calendrier` prépare une saison, à la souris et au doigt. `npm run test:fatigue` ouvre, remplit et exporte un fichier fatigue. `npm run test:fraicheur` vérifie qu'un simple rechargement montre la dernière version.
+`npm test` vérifie les règles de la ligue. `npm run test:securite` vérifie `firestore.rules` avec l'émulateur Firebase (après `npm install`, avec Java). `npm run test:encheres` déroule des enchères complètes dans un navigateur. `npm run test:historique` vérifie l'historique public et la fin des enchères. `npm run test:complements` complète des effectifs après les enchères et double une dette. `npm run test:resultats` ajoute, corrige et retire des résultats. `npm run test:calendrier` prépare une saison, à la souris et au doigt. `npm run test:fatigue` ouvre, remplit et exporte un fichier fatigue. `npm run test:fraicheur` vérifie qu'un simple rechargement montre la dernière version.
