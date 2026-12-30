@@ -107,6 +107,14 @@ export function ouvrir(E,X,on){
  const {ouv,ferm,neuf,...N}=X;
  return{E,X:{...N,on,...(on&&ferm?{ferm}:{})},texte:on?T`Les enchères sont rouvertes.`:T`Enchères clôturées : plus aucun coureur ne peut être mis aux enchères. Celles déjà ouvertes vont jusqu’au bout de leurs 24 heures.`};
 }
+// Fin immédiate : chaque enchère en cours est gagnée par l'équipe en tête, à sa mise actuelle. Sa dernière mise est datée de 24 heures plus tôt :
+// les écrans et firestore.rules la voient finie, sans rien d'autre à changer. 5 secondes de marge, car l'horloge de l'admin n'est pas exacte.
+// Le gagnant garde ensuite ses 24 heures pour choisir la durée du contrat.
+export function finir(E,X,now){
+ const L=Object.entries(X?.l||{}).filter(([,l])=>phase(l,now)==='cours');if(!X?.on&&!L.length)no(T`Aucune enchère n’est en cours.`);
+ const {ouv,ferm,neuf,...N}=X,at=Math.max(now-5000,X.at)-JOUR;
+ return{E,X:{...N,on:false,l:{...X.l,...Object.fromEntries(L.map(([i,l])=>[i,{...l,at:Math.min(l.at,at)}]))}},texte:T`Enchères terminées. Coureurs attribués à l’équipe en tête : ${L.length}.`};
+}
 // Une nouvelle série commence si la précédente est finie, ou s'il n'y en a jamais eu. Sinon, l'ouverture programmée rouvre celle qui est close.
 export const nouvelleSerie=(X,now)=>!X?.at||Object.values(X.l).every(l=>phase(l,now)==='fini');
 // ouv et ferm : heures en millisecondes, 0 pour aucune. Remplace le programme précédent.

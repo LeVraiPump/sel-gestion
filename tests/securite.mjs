@@ -60,6 +60,7 @@ await cas('mise du rival effacée',deB,0,()=>mise('a','4',4500,{up:{t:'b',s:8000
 await cas('surenchère après clôture',{...deB,on:false},1,()=>mise('a','4',4500,{up:{t:'b',s:8000},p:{b:4000}}));
 const gagne=(h,o={})=>({l:{4:{t:'a',m:4000,at:il(h),p:{a:4000},...o}},e:{a:{n:1,s:8000},b:{n:0,s:0},c:{n:0,s:0}}}),deux=(k,s,plus={},d=k)=>updateDoc(doc(D[k],'public/encheres'),{d:{r:'4',t:d,h:Date.now()},'l.4.s':s,...plus});
 await cas('surenchère après 24 h',gagne(24.01),0,()=>mise('b','4',4500,{up:{t:'a',s:8000},p:{a:4000}}));
+await cas('surenchère après « Tout arrêter »',{...gagne(24+5/3600),on:false},0,()=>mise('b','4',4500,{up:{t:'a',s:8000},p:{a:4000}}));
 await cas('surenchère à 23 h 59',gagne(23.98),1,()=>mise('b','4',4500,{up:{t:'a',s:8000},p:{a:4000}}));
 await cas('1 saison',gagne(25),1,()=>deux('a',2));await cas('2 saisons payées',gagne(25),1,()=>deux('a',3,{'e.a.s':increment(4000)}));
 await cas('2 saisons non payées',gagne(25),0,()=>deux('a',3));await cas('3 saisons',gagne(25),0,()=>deux('a',4,{'e.a.s':increment(4000)}));

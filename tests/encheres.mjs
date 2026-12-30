@@ -143,6 +143,11 @@ await liste(max,'cours');await ouvre(max,C);await max.click('#f-min').catch(()=>
 await chef2.goto(U+'#encheres');await attend('fermeture enregistrée',async()=>{const x=await doc('public/encheres');return x.on+' '+('ferm'in x)},/^false false$/);
 // Tout est fini : l'onglet se cache, puis revient quand de nouvelles enchères sont programmées
 await vieillir(id(C),49);await attend('onglet caché',()=>v.isVisible('#n3').then(String),/false/);await chef2.click('#e-admin>summary');await prog(local(1),'');await attend('nouvelle série à confirmer',()=>txt(chef2,'#o-titre'),/nouvelles enchères/);await accord(chef2);await attend('onglet de retour, avec la date',()=>v.isVisible('#n3').then(String),/true/);
-await chef2.click('#g-lancer');await accord(chef2);await toast(chef2,'lancement à la main avant l’heure',/sont lancées/);ok('programme oublié',!('ouv'in await doc('public/encheres')))}
+await chef2.click('#g-lancer');await accord(chef2);await toast(chef2,'lancement à la main avant l’heure',/sont lancées/);ok('programme oublié',!('ouv'in await doc('public/encheres')))
+// Tout arrêter : l'enchère en cours est gagnée au clic, même si un manager a la mise ouverte devant lui
+await pump.fill('#e-q','');await liste(pump,'libres');await ouvre(pump,B);await pump.click('#f-ok');await toast(pump,'dernière mise',/en tête/);await liste(max,'cours');await ouvre(max,B);await chef2.locator('#e-admin').screenshot({path:SORTIE+'/stop.png'});
+await chef2.click('#g-finir');await attend('avertissement',()=>txt(chef2,'#o-texte'),/^1 enchère en cours : .*équipe en tête/);await chef2.screenshot({path:SORTIE+'/stop-accord.png'});await chef2.click('#accord button[value=non]');await chef2.waitForTimeout(300);ok('annuler ne change rien',(await doc('public/encheres')).on===true);
+await chef2.click('#g-finir');await accord(chef2);await toast(chef2,'tout arrêté',/terminées.*équipe en tête : 1/);await attend('gagné tout de suite',()=>txt(pump,'#e-choix'),/est à toi !/);await attend('plus de surenchère',()=>max.isVisible('#f-form').then(String),/false/);ok('bouton caché ensuite',!await chef2.isVisible('#g-finir'));
+await pump.click('#e-choix [data-s="2"]');await toast(pump,'contrat choisi après l’arrêt',/signe jusqu’en S16/);await attend('versé dans l’effectif',async()=>JSON.stringify((await doc('prive/etat')).r[id(B)]),/\["j1",2\]/)}
 }catch(e){console.log('ARRÊT',e.stack.slice(0,900));bad++}
 console.log(bad?bad+' problème(s)':'TOUT PASSE');await b.close();process.exit(bad?1:0);
