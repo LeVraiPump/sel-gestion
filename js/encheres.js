@@ -1,7 +1,7 @@
 // Onglet Enchères : listes, mises et choix du contrat. Tout le monde peut regarder, un manager titulaire peut miser.
 import {COUREURS} from './donnees.js';
 import {$,NOTES,PROFILS,MINIMUMS as MINS,champsMinimums,titreTri,esc,plain,eur,nombre as f0,montant,nom,parId,cles,teinte,pastille,grille,say,cache} from './commun.js';
-import {T,pl} from './langue.js';
+import {T,LOC,pl} from './langue.js';
 import {maillot,avecMaillot} from './maillots.js';
 import {boutonFiche} from './fiche-coureur.js';
 import {lots} from './lots.js';
@@ -76,10 +76,12 @@ function draw(){
  for(const b of $('e-vues').children){const v=b.dataset.v,n=VUES[v].ids().filter(passe).length;b.hidden=v==='miennes'&&!t();b.setAttribute('aria-pressed',v===vue);const s=`${VUES[v].n} <b>${n}</b>`;if(b.innerHTML!==s)b.innerHTML=s}
  comparaison.dessiner();entete();aChoisir();chronos();
 }
+// Date complète, à l'heure de l'appareil : « mercredi 30 décembre à 20:35 ».
+export const quand=a=>new Date(a).toLocaleString(LOC,{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
 let acces='';
 function entete(){
  const lance=X&&(X.on||X.at),k=t(),S=k&&lance?situation(E,X,k):null;
- $('e-etat').textContent=!lance?T`Les enchères ne sont pas encore lancées.`:X.on?T`Enchères ouvertes`:T`Enchères clôturées : celles déjà ouvertes vont jusqu’au bout de leurs 24 heures.`;$('e-etat').className=X?.on?'on':'';
+ $('e-etat').textContent=X?.ouv?X.ferm?T`Ouverture des enchères le ${quand(X.ouv)}, fermeture le ${quand(X.ferm)}.`:T`Ouverture des enchères le ${quand(X.ouv)}.`:!lance?T`Les enchères ne sont pas encore lancées.`:X.on?X.ferm?T`Enchères ouvertes jusqu’au ${quand(X.ferm)}`:T`Enchères ouvertes`:T`Enchères clôturées : celles déjà ouvertes vont jusqu’au bout de leurs 24 heures.`;$('e-etat').className=X?.on?'on':'';
  $('e-moi').hidden=!S;if(S){const m=S.places<1?0:Math.max(0,Math.floor((S.max)/PAS)*PAS);$('e-max').textContent=eur(m);$('e-eng').textContent=eur(S.s);$('e-pl').textContent=`${S.c+S.n} / ${EFFECTIF_MAX}`}
  const co=$('e-co');co.classList.toggle('ok',!!k);
  $('e-cot').textContent=!moi?T`Se connecter`:k?equipe(E,k):admin?T`Mon compte`:T`Compte en attente`;
@@ -116,7 +118,7 @@ function panneau(){
  const pris=E.r[i],g=ph&&ph!=='cours';
  const mien=x?.t===k&&!!k,peut=k&&lance&&!pris&&!g&&!mien;
  $('f-form').hidden=!peut;
- $('f-info').textContent=pris?T`Ce coureur est déjà sous contrat.`:g?T`Enchère terminée.`:mien?T`Tu es en tête. Si personne ne surenchérit, il est à toi.`:!lance?T`Les enchères ne sont pas ouvertes : tu pourras miser dès qu’un admin les aura lancées.`:!base.pret||!moi?T`Connecte-toi pour miser.`:!k?T`Un admin doit d’abord te nommer manager titulaire.`:'';
+ $('f-info').textContent=pris?T`Ce coureur est déjà sous contrat.`:g?T`Enchère terminée.`:mien?T`Tu es en tête. Si personne ne surenchérit, il est à toi.`:!lance&&X?.ouv?T`Les enchères ouvrent le ${quand(X.ouv)}.`:!lance?T`Les enchères ne sont pas ouvertes : tu pourras miser dès qu’un admin les aura lancées.`:!base.pret||!moi?T`Connecte-toi pour miser.`:!k?T`Un admin doit d’abord te nommer manager titulaire.`:'';
  if(peut){
   const min=miseMin(X,i);if(D.dataset.neuf){$('f-m').value=f0(min);D.dataset.neuf=''}
   const m=saisie();let err='';try{verifierMise(E,X,k,i,m,now())}catch(z){err=z.message}

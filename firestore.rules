@@ -88,8 +88,13 @@ service cloud.firestore {
       return l.keys().hasOnly(['t', 'm', 'at', 'p']) && l.t == t && l.m is int && l.m % 500 == 0
         && l.at == request.time && l.p[t] == l.m;
     }
+    // Ouvertes à la main, ou par l'heure programmée (ouv, ferm, en millisecondes) : aHeure dans js/regles-encheres.js.
+    function ouvertes(a) {
+      return (a.on == true || ('ouv' in a && request.time.toMillis() >= a.ouv))
+        && !('ferm' in a && request.time.toMillis() >= a.ferm);
+    }
     function ouverture(a, n, r, t) {
-      return a.on == true && !(r in etat().r)
+      return ouvertes(a) && !(r in etat().r)
         && mise(n.l[r], r, t) && n.l[r].m >= salaire(r) && n.l[r].p.keys().hasOnly([t])
         && n.e.diff(a.e).affectedKeys().hasOnly([t])
         && assume(a, n, t, 1, n.l[r].m + salaire(r));

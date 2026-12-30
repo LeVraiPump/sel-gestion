@@ -3,11 +3,19 @@
 //  l {coureur: {t équipe en tête, m mise, at heure de la mise, p {équipe: sa dernière mise}, s contrat choisi après la victoire}},
 //  e {équipe: {n, s}} = coureurs et argent engagés, mise et salaire compris (enchères en tête, puis gagnées tant qu'elles ne sont pas versées dans l'effectif),
 //  g {coureur: {t, m, s, p, at}} = enchères gagnées et versées, pour l'affichage.
+//  ouv, ferm = ouverture et fermeture programmées (facultatives), neuf = l'ouverture commence une nouvelle série au lieu de rouvrir la précédente.
 // Rien ne tourne sur un serveur : une enchère est gagnée dès que l'heure est passée, même si personne n'a le site ouvert.
 // Les écrans la comptent aussitôt (avecGagnes), et le premier admin connecté l'enregistre dans l'effectif (solder).
 import {parId,nom,eur} from './commun.js';
 import {T} from './langue.js';
 import {no,EFFECTIF_MAX,S_MAX,fin,equipe,annuler,annulable} from './regles.js';
+// Enchères telles qu'elles sont à cette heure : ouvertes ou closes toutes seules si l'heure programmée est passée. firestore.rules fait le même calcul.
+// Tout le code reçoit ce résultat. Le premier admin connecté l'enregistre. Renvoie X lui-même si rien n'a changé.
+export function aHeure(X,now){
+ const o=X?.ouv&&now>=X.ouv,f=X?.ferm&&now>=X.ferm;if(!o&&!f)return X;
+ const {ouv,ferm,neuf,...N}=X;if(o){N.on=true;if(neuf){N.at=ouv;N.g={}}}
+ if(f)N.on=false;else if(ferm)N.ferm=ferm;return N;
+}
 export const JOUR=864e5,PAS=500,SAISON=2;
 export const salaire=i=>parId.get(String(i))[3];
 // Fin de contrat la plus lointaine pour un coureur remporté aux enchères : la fin du cycle, et 2 saisons au plus à partir de 79 de moyenne.
@@ -68,7 +76,7 @@ export function engages(X,now){
 }
 export const gagneNonVerse=(X,t,now)=>Object.entries(X?.l||{}).reduce((a,[i,l])=>l.t===t&&phase(l,now)!=='cours'?a+total(i,l):a,0);
 // Prochaine heure où quelque chose change tout seul.
-export const echeance=(X,now)=>Math.min(Infinity,...Object.values(X?.l||{}).flatMap(l=>[finEnchere(l),l.s?0:finChoix(l)]).filter(a=>a>now));
+export const echeance=(X,now)=>Math.min(Infinity,...[X?.ouv,X?.ferm].filter(a=>a>now),...Object.values(X?.l||{}).flatMap(l=>[finEnchere(l),l.s?0:finChoix(l)]).filter(a=>a>now));
 // Marge avant de verser sans réponse : l'horloge de l'admin n'est exacte qu'à une seconde près.
 const mure=(l,now)=>phase(l,now-(l.s?0:5000))==='fini';
 export const aSolder=(X,now)=>Object.values(X?.l||{}).some(l=>mure(l,now));
@@ -86,14 +94,31 @@ const engager=(X,t,n,s)=>{const x=X.e[t]??={n:0,s:0};x.n+=n;x.s+=s};
 function liberer(X,i){const l=X.l[i];engager(X,l.t,-1,-total(i,l));delete X.l[i]}
 
 // Commandes des admins. Chacune renvoie {E, X, texte}.
+const budgets=E=>{const sans=Object.values(E.t).find(t=>typeof t.b!=='number');if(sans)no(T`Renseigne d’abord le budget de ${sans.n} dans l’onglet Suivi.`)};
+const vierges=E=>Object.fromEntries(Object.keys(E.t).map(t=>[t,{n:0,s:0}]));
 export function lancer(E,X,now){
  if(X?.on||Object.keys(X?.l||{}).length)no(T`Des enchères sont déjà en cours.`);
- const sans=Object.values(E.t).find(t=>typeof t.b!=='number');if(sans)no(T`Renseigne d’abord le budget de ${sans.n} dans l’onglet Suivi.`);
- return{E,X:{on:true,at:now,l:{},e:Object.fromEntries(Object.keys(E.t).map(t=>[t,{n:0,s:0}])),g:{},d:X?.d??null},texte:T`Les enchères sont lancées.`};
+ budgets(E);
+ return{E,X:{on:true,at:now,l:{},e:vierges(E),g:{},d:X?.d??null,...(X?.ferm?{ferm:X.ferm}:{})},texte:T`Les enchères sont lancées.`};
 }
 export function ouvrir(E,X,on){
  if(!X)no(T`Aucune enchère n’a été lancée.`);
- return{E,X:{...X,on},texte:on?T`Les enchères sont rouvertes.`:T`Enchères clôturées : plus aucun coureur ne peut être mis aux enchères. Celles déjà ouvertes vont jusqu’au bout de leurs 24 heures.`};
+ // Une décision à la main l'emporte sur le programme. Rouvrir garde la fermeture prévue.
+ const {ouv,ferm,neuf,...N}=X;
+ return{E,X:{...N,on,...(on&&ferm?{ferm}:{})},texte:on?T`Les enchères sont rouvertes.`:T`Enchères clôturées : plus aucun coureur ne peut être mis aux enchères. Celles déjà ouvertes vont jusqu’au bout de leurs 24 heures.`};
+}
+// Une nouvelle série commence si la précédente est finie, ou s'il n'y en a jamais eu. Sinon, l'ouverture programmée rouvre celle qui est close.
+export const nouvelleSerie=(X,now)=>!X?.at||Object.values(X.l).every(l=>phase(l,now)==='fini');
+// ouv et ferm : heures en millisecondes, 0 pour aucune. Remplace le programme précédent.
+export function programmer(E,X,ouv,ferm,now){
+ if(X?.on&&ouv)no(T`Les enchères sont déjà ouvertes.`);
+ if(ouv&&ouv<=now)no(T`La date d’ouverture est déjà passée.`);
+ if(ferm&&ferm<=now)no(T`La date de fermeture est déjà passée.`);
+ if(ferm&&ouv&&ferm<=ouv)no(T`La fermeture doit venir après l’ouverture.`);
+ if(ferm&&!ouv&&!X?.on)no(T`Choisis aussi une date d’ouverture.`);
+ if(ouv)budgets(E);
+ const {ouv:_,ferm:__,neuf,...N}=X||{on:false,at:0,l:{},g:{},d:null};
+ return{E,X:{...N,e:{...vierges(E),...N.e},...(ouv?{ouv,...(nouvelleSerie(X,now)?{neuf:true}:{})}:{}),...(ferm?{ferm}:{})},texte:ouv||ferm?T`Programme enregistré.`:T`Plus rien n’est programmé.`};
 }
 export function supprimer(E,X,i){
  if(!X?.l[i])no(T`Cette enchère n’existe plus.`);const N=structuredClone(X);liberer(N,i);

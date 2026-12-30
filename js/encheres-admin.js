@@ -3,10 +3,10 @@ import {$,eur,nom} from './commun.js';
 import {T,LOC,pl} from './langue.js';
 import {equipe} from './regles.js';
 import {faire} from './actions.js';
-import {ouvrir,supprimer,retirerMise,phase} from './regles-encheres.js';
+import {ouvrir,nouvelleSerie,supprimer,retirerMise,phase} from './regles-encheres.js';
 import {terminees} from './regles-historique.js';
 import * as base from './base.js';
-import {actuel,droits,fermer} from './encheres.js';
+import {actuel,droits,fermer,quand} from './encheres.js';
 let E=null,X=null;
 export function activer(ok){$('e-admin').hidden=!ok;droits(ok);if(ok)draw()}
 export function etat(e,x){E=e;X=x;if(!$('e-admin').hidden)draw()}
@@ -14,8 +14,21 @@ function draw(){
  const n=Object.keys(X?.l||{}).length,on=!!X?.on,lance=on||!!X?.at;
  $('g-lancer').hidden=on||n>0;$('g-clore').hidden=!on;$('g-rouvrir').hidden=on||!lance;$('g-zero').hidden=!lance;
  $('g-lancer').textContent=lance?T`Lancer de nouvelles enchères`:T`Lancer les enchères`;
- $('g-info').textContent=lance?T`Lancées le ${new Date(X.at).toLocaleString(LOC,{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}.`+(terminees(X,base.horloge())?' '+T`Tout est terminé : cet onglet n’est plus visible que des admins, et le détail des enchères est dans Effectifs > Historique.`:''):'';
+ $('g-info').textContent=lance?T`Lancées le ${new Date(X.at).toLocaleString(LOC,{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}.`+(terminees(X,base.horloge())&&!X.ouv?' '+T`Tout est terminé : cet onglet n’est plus visible que des admins, et le détail des enchères est dans Effectifs > Historique.`:''):'';
+ // Une saisie en cours n'est effacée que si le programme enregistré a changé.
+ $('g-ouvl').hidden=on;const p=[on,X?.ouv,X?.ferm].join();if(p!==prevu){prevu=p;$('g-ouv').value=champ(X?.ouv);$('g-ferm').value=champ(X?.ferm)}
+ $('g-deplan').hidden=!X?.ouv&&!X?.ferm;
+ $('g-prevu').textContent=[X?.ouv&&T`Ouverture prévue le ${quand(X.ouv)}.`,X?.ferm&&T`Fermeture prévue le ${quand(X.ferm)}.`].filter(Boolean).join(' ');
 }
+// Les champs de date sont à l'heure de l'appareil.
+let prevu='';
+const champ=a=>a?new Date(a-new Date(a).getTimezoneOffset()*6e4).toISOString().slice(0,16):'',heure=id=>$(id).value?new Date($(id).value).getTime():0;
+$('g-plan').addEventListener('submit',async e=>{
+ e.preventDefault();const ouv=X?.on?0:heure('g-ouv'),ferm=heure('g-ferm');
+ if(ouv&&X?.at&&nouvelleSerie(X,base.horloge())&&!await demander(T`Programmer de nouvelles enchères ?`,T`Les précédentes sont terminées. À l’ouverture, la liste « Remportées » repart de zéro. Les coureurs déjà remportés restent dans leur équipe.`,T`Programmer`))return;
+ faire(()=>base.programmerEncheres(ouv,ferm));
+});
+$('g-deplan').addEventListener('click',()=>faire(()=>base.programmerEncheres(0,0)));
 const A=$('accord');let repondre=null;
 export function demander(titre,texte,oui){$('o-titre').textContent=titre;$('o-texte').textContent=texte;$('o-oui').textContent=oui;A.showModal();return new Promise(r=>{repondre=r})}
 A.addEventListener('close',()=>{repondre?.(A.returnValue==='oui');A.returnValue=''});

@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {finMax,total,JOUR,SAISON,salaire,phase,situation,miseMax,verifierMise,verifierDuree,avecGagnes,engages,echeance,aSolder,solder,sansEncheres,lancer,ouvrir,supprimer,retirerMise} from '../js/regles-encheres.js';
+import {aHeure,programmer,finMax,total,JOUR,SAISON,salaire,phase,situation,miseMax,verifierMise,verifierDuree,avecGagnes,engages,echeance,aSolder,solder,sansEncheres,lancer,ouvrir,supprimer,retirerMise} from '../js/regles-encheres.js';
 import {transferer,annuler,bilan,recit,Refus} from '../js/regles.js';import {COUREURS} from '../js/donnees.js';
 const ids=COUREURS.map(r=>String(r[0])),H=JOUR/24,T=1e12,pasCher=ids.filter(i=>salaire(i)===4000),L=pasCher[0],M=pasCher[1];
 const autres=ids.filter(i=>salaire(i)!==4000);
@@ -39,3 +39,21 @@ test('remise à zéro : les enchères s’annulent, les transferts restent',()=>
  N=faire(N,transferer(N,'t2',{r:L,t:'b',montant:1000,r2:rb},S.X),'t2');N=faire(N,transferer(N,'t3',{r:rb,t:'b',montant:500},S.X),'t3');N=faire(N,transferer(N,'t4',{r:r2,t:'b',montant:2000},S.X),'t4');
  const o=sansEncheres(N,S.X,J);let V=transferer(E,'t1',{r:r1,t:'b',montant:3000}).E;V=transferer(V,'t4',{r:r2,t:'b',montant:2000}).E;assert.deepEqual(o.E,V);assert.equal(o.ids.length,4);assert.ok(!o.ids.includes('t1')&&!o.ids.includes('t4'));
  refuse(()=>sansEncheres(N,S.X,J.slice(0,-1).filter(l=>l.id!=='t3')),/Recommence/);refuse(()=>sansEncheres(N,S.X,[]),/Recommence/)});
+test('ouverture et fermeture programmées',()=>{
+ const E=etat(20,20,1e5,1e5),P=programmer(E,null,T+H,T+5*H,T).X;
+ assert.equal(aHeure(P,T),P);assert.equal(echeance(P,T),T+H);refuse(()=>mettre(E,P,'a',L,4000,T),/closes/);
+ const O=aHeure(P,T+H);assert.deepEqual([O.on,O.at,O.ouv,O.neuf,O.ferm],[true,T+H,undefined,undefined,T+5*H]);assert.equal(echeance(O,T+H),T+5*H);
+ // Une mise arrive avant qu'un admin n'ait enregistré l'ouverture : elle est dans le document brut, qui reste programmé.
+ const brut={...P,...(({l,e})=>({l,e}))(mettre(E,O,'a',L,4000,T+2*H))},F=aHeure(brut,T+5*H);
+ assert.equal(F.on,false);assert.equal(F.ferm,undefined);refuse(()=>mettre(E,F,'b',M,4000,T+5*H),/closes/);mettre(E,F,'b',L,4500,T+5*H);
+ assert.equal(aHeure(null,T),null);assert.equal(aHeure(undefined,T),undefined)});
+test('programme : dates refusées, et décisions à la main',()=>{
+ const E=etat(20,20,1e5,1e5),X=X0(E);
+ refuse(()=>programmer(E,null,T,0,T),/ouverture est déjà passée/);refuse(()=>programmer(E,X,0,T,T),/fermeture est déjà passée/);refuse(()=>programmer(E,null,T+H,T+H,T),/après l’ouverture/);refuse(()=>programmer(E,null,0,T+H,T),/date d’ouverture/);refuse(()=>programmer(E,X,T+H,0,T),/déjà ouvertes/);
+ refuse(()=>programmer({...E,t:{...E.t,c:{n:'C'}}},null,T+H,0,T),/budget de C/);
+ const Y=programmer(E,X,0,T+H,T).X;assert.equal(Y.on,true);assert.equal(Y.at,X.at);assert.equal(programmer(E,Y,0,0,T).X.ferm,undefined);
+ const c=ouvrir(E,Y,false).X;assert.equal(c.on,false);assert.ok(!('ferm'in c));
+ const P=programmer(E,null,T+H,T+5*H,T).X,l=lancer(E,P,T+1).X;assert.deepEqual([l.on,l.at,l.ouv,l.neuf,l.ferm],[true,T+1,undefined,undefined,T+5*H]);
+ // Closes avec une enchère en cours : l'ouverture rouvre la même série. Une fois tout fini, elle en commence une nouvelle.
+ const Z=ouvrir(E,mettre(E,X,'a',L,4000,T),false).X,r=aHeure(programmer(E,Z,T+H,0,T).X,T+H);assert.equal(r.at,X.at);assert.ok(r.l[L]);
+ const g={...X,on:false,g:{[M]:{t:'a',m:1,s:2,p:1,at:T}}},p=programmer(E,g,T+H,0,T).X;assert.ok(p.g[M]);assert.deepEqual(aHeure(p,T+H).g,{});assert.equal(aHeure(p,T+H).at,T+H)});
