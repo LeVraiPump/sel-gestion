@@ -7,6 +7,7 @@ import {aHeure,solder,aSolder,lancer,programmer,corriger,retirer,sansEncheres,ve
 import {attribuer,doubler} from './regles-complements.js';
 import {poser,oter,remplacer,resumer,SAISON_UCI} from './regles-uci.js';
 import {VIDE} from './regles-calendrier.js';
+import * as liaisons from './regles-liaisons.js';
 import {publier} from './regles-historique.js';
 import {COUREURS} from './donnees.js';
 export const pret=!!config;
@@ -138,22 +139,22 @@ export const corrigerResultat=(id,etape,q,avant,apres)=>changerCourses([{id,f:C=
 export const retirerResultat=(id,etape)=>changerCourses([{id,f:C=>etape?oter(C,etape):null}]);
 
 // Calendrier : un seul document. fn(calendrier) → calendrier, rejouée sur la dernière version enregistrée. Renvoie {avant, apres}.
-export const suivreCalendrier=(ok,ko)=>lire(CAL,ok,ko);
-export const changerCalendrier=fn=>fb.runTransaction(db,async tx=>{const avant=(await tx.get(CAL)).data()??VIDE,apres={...fn(avant),v:avant.v+1};tx.set(CAL,apres);return{avant,apres}});
+export const suivreCalendrier=(ok,ko)=>lire(CAL,c=>ok(liaisons.calendrier(c)),ko);
+export const changerCalendrier=fn=>fb.runTransaction(db,async tx=>{const avant=liaisons.calendrier((await tx.get(CAL)).data()??VIDE),apres={...fn(avant),v:avant.v+1};tx.set(CAL,apres);return{avant,apres}});
 // Captures des étapes : une image par document, lue seulement quand on l'ouvre. Une image ne change jamais : une nouvelle capture a un nouvel identifiant,
 // et l'ancienne reste dans la base pour que son retrait puisse être annulé.
 export const lireProfil=async i=>(await fb.getDoc(fb.doc(db,'profils',i))).data()?.u||'';
 export const deposerProfil=(i,u)=>fb.setDoc(fb.doc(db,'profils',i),{u});
 
 // Fichier fatigue : public/fatigue garde les réglages et l'ouverture, inscriptions/{équipe} les courses de chaque coureur : {coureur: [courses]}.
-export const suivreFatigue=(ok,ko)=>lire(fb.doc(db,'public/fatigue'),ok,ko);
-export const changerFatigue=fn=>fb.runTransaction(db,async tx=>{const r=fb.doc(db,'public/fatigue');tx.set(r,fn((await tx.get(r)).data()??{on:false}))});
-export const suivreInscriptions=(t,ok,ko)=>lire(fb.doc(db,'inscriptions',t),ok,ko);
-export const suivreToutesInscriptions=(ok,ko)=>fb.onSnapshot(fb.collection(db,'inscriptions'),s=>ok(Object.fromEntries(s.docs.map(d=>[d.id,d.data()]))),ko);
+export const suivreFatigue=(ok,ko)=>lire(fb.doc(db,'public/fatigue'),f=>ok(liaisons.fatigue(f)),ko);
+export const changerFatigue=fn=>fb.runTransaction(db,async tx=>{const r=fb.doc(db,'public/fatigue');tx.set(r,fn(liaisons.fatigue((await tx.get(r)).data()??{on:false})))});
+export const suivreInscriptions=(t,ok,ko)=>lire(fb.doc(db,'inscriptions',t),x=>ok(liaisons.inscriptions(x)),ko);
+export const suivreToutesInscriptions=(ok,ko)=>fb.onSnapshot(fb.collection(db,'inscriptions'),s=>ok(Object.fromEntries(s.docs.map(d=>[d.id,liaisons.inscriptions(d.data())]))),ko);
 // Start lists montrées aux joueurs : copie des inscriptions {course: {équipe: [coureurs]}}, à part pour n'être lue qu'à l'ouverture d'une course.
 // Rangée avec les captures : la règle de profils/ convient (lecture publique, écriture par les admins). d = null : ne plus les montrer.
 const DEPARTS=()=>fb.doc(db,'profils/departs');
-export const lireDeparts=async()=>(await fb.getDoc(DEPARTS())).data()?.d;
+export const lireDeparts=async()=>liaisons.departs((await fb.getDoc(DEPARTS())).data()?.d);
 export const montrerDeparts=d=>fb.runTransaction(db,async tx=>{const r=fb.doc(db,'public/fatigue'),{dep,...f}=(await tx.get(r)).data()??{on:false};tx.set(r,d?{...f,dep:horloge()}:f);tx.set(DEPARTS(),{d:d||{}})});
 // Efface les inscriptions de ces équipes et referme le fichier, comme s'il n'avait jamais été ouvert. Les réglages des courses restent.
 export const viderFatigue=T=>fb.runTransaction(db,async tx=>{const r=fb.doc(db,'public/fatigue'),{at,dep,...f}=(await tx.get(r)).data()??{};tx.set(r,{...f,on:false});tx.set(DEPARTS(),{d:{}});for(const t of T)tx.set(fb.doc(db,'inscriptions',t),{})});
