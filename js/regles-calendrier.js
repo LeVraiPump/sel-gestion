@@ -18,16 +18,16 @@ export const ETAPES_MAX=30;
 // Points récupérés après le mois, puis : IDrace (0 si la course n'est pas dans la base du jeu), nom, catégorie, étapes, version du parcours, page du parcours sur pcmmod.com.
 // Le Tour de France, le Giro et la Vuelta ont été ajoutés à sa demande.
 const S16=[
- [2,[0,'Vuelta al Táchira','TB',10,'2026','race.php?id_race_year=3572'],[0,'Saudi en Ligne by LeChien','CA',1,'','stage.php?id=7785'],[0,'Bahrein Sprint Challenge','CB',1,'','stage.php?id=7789'],[404,'Worlds ITT','MAJ',1,'Port of Spain','stage.php?id=5624'],[403,'Worlds','MAJ',1,'à voter']],
+ [2,[585,'Vuelta al Táchira','TB',10,'2026','race.php?id_race_year=3572'],[576,'Saudi en Ligne by LeChien','CA',1,'','stage.php?id=7785'],[305,'Bahrein Sprint Challenge','CB',1,'','stage.php?id=7789'],[404,'Worlds ITT','MAJ',1,'Port of Spain','stage.php?id=5624'],[403,'Worlds','MAJ',1,'à voter']],
  [2,[133,'Paris-Nice','TA',8,'Alexandre27','race.php?id_race_year=3972'],[139,'Tirreno-Adriatico','TA',7,'2020'],[43,'Strade Bianche','CA',1,'2026'],[163,'Milano-Torino','CA',1,'Alexandre27','stage.php?id=7620'],[77,'Milano-Sanremo','MAJ',1,'2026']],
  [2,[39,'E3 Saxo Classic','CA',1,'2026'],[13,'In Flanders Fields','CA',1,'2026'],[11,'Ronde van Vlaanderen','MAJ',1,'2026'],[4,'Paris-Roubaix','MAJ',1,'2026']],
- [2,[0,'Trophée d’Abidjan','CA',1,'','stage.php?id=7787'],[173,'Amstel Gold Race','CA',1,'2026'],[15,'Flèche Wallonne','CA',1,'2026'],[87,'Liège-Bastogne-Liège','MAJ',1,'Alexandre27','stage.php?id=7392']],
+ [2,[320,'Trophée d’Abidjan','CA',1,'','stage.php?id=7787'],[173,'Amstel Gold Race','CA',1,'2026'],[15,'Flèche Wallonne','CA',1,'2026'],[87,'Liège-Bastogne-Liège','MAJ',1,'Alexandre27','stage.php?id=7392']],
  [4,[44,'Eschborn-Frankfurt','CA',1,'2026'],[135,"Giro d'Italia",'GT',21],[32,'Tro Bro Leon','CB',1,'comme en S15'],[72,'Grand Prix de Denain','CB',1,'comme en S15']],
- [2,[0,'Tour de Yorkshire','CB',1,'','stage.php?id=7494'],[599,'Mercan’Tour Classic','CB',1,'comme en S15'],[552,'Andorra MoraBanc Clàssica','CB',1,'comme en S15'],[74,'Tour Auvergne Rhône-Alpes','TA',8,'Alexandre27','race.php?id_race_year=3971'],[5,'Tour de Suisse','TA',5,'2026']],
- [4,[25,'Tour de France','TDF',21],[0,'Vuelta BANTRA','TB',3,'2026, étapes 1, 3 et 5','race.php?id=337&year=2026'],[186,'Tour of Magnificent Qinghai','TB',4,'2023'],[0,'Tour of Guyana','CB',1,'','stage.php?id=7781']],
+ [2,[165,'Tour de Yorkshire','CB',1,'','stage.php?id=7494'],[599,'Mercan’Tour Classic','CB',1,'comme en S15'],[552,'Andorra MoraBanc Clàssica','CB',1,'comme en S15'],[74,'Tour Auvergne Rhône-Alpes','TA',8,'Alexandre27','race.php?id_race_year=3971'],[5,'Tour de Suisse','TA',5,'2026']],
+ [4,[25,'Tour de France','TDF',21],[58,'Vuelta BANTRA','TB',3,'2026, étapes 1, 3 et 5','race.php?id=337&year=2026'],[186,'Tour of Magnificent Qinghai','TB',4,'2023'],[261,'Tour of Guyana','CB',1,'','stage.php?id=7781']],
  [4,[388,'Clasica Jaen','CB',1,'comme en S15'],[301,'Trophée par Équipes','TB',3,'comme en S15, temps pris sur le 4e coureur'],[18,'La Vuelta','GT',21]],
- [2,[0,'Renewi Tour','TA',5,'2026'],[28,'Bretagne Classic','CA',1,'Alexandre27','stage.php?id=7495'],[0,'Memorial Ercole Baldini','CB',1,'','stage.php?id=7678']],
- [0,[0,'Tour du Lac Poyang','TA',5,'2023','race.php?id_race_year=1393'],[191,'Chrono des Nations','CA',1,'2022','stage.php?id=458'],[172,'Il Lombardia','MAJ',1,'2025','stage.php?id=7525']]];
+ [2,[334,'Renewi Tour','TA',5,'2026'],[28,'Bretagne Classic','CA',1,'Alexandre27','stage.php?id=7495'],[6,'Memorial Ercole Baldini','CB',1,'','stage.php?id=7678']],
+ [0,[588,'Tour du Lac Poyang','TA',5,'2023','race.php?id_race_year=1393'],[191,'Chrono des Nations','CA',1,'2022','stage.php?id=458'],[172,'Il Lombardia','MAJ',1,'2025','stage.php?id=7525']]];
 export const mois=L=>L.map(([r,...l])=>({r,l:l.map(([i,n,k,nb,w,u])=>({id:i?String(i):idAutre(n),n,k,nb,...(w?{w}:{}),...(u?{u:'https://pcmmod.com/race/'+u}:{})}))}));
 const MODELE=mois(S16);
 

@@ -3,6 +3,8 @@
 import {parId,plain,nom as nomCoureur} from './commun.js';
 import {T,pl} from './langue.js';
 import {no,reglage} from './regles.js';
+import {COURSES} from './courses.js';
+import {RELIEES} from './regles-liaisons.js';
 import {phase} from './regles-encheres.js';
 const IMPOSSIBLE=T`Export impossible.`;
 // Équipe « - » de la base du jeu, où sont rangés les coureurs sans équipe.
@@ -70,9 +72,12 @@ export function supprimer(cdb,d,X){
 export const LISTES='STA_roster_listraces';
 // Une course ajoutée à la main (« x-… ») est cherchée par son nom dans la base. Si deux courses portent ce nom, elle compte comme absente.
 const simple=s=>plain(s).replace(/[^a-z0-9]+/g,' ').trim();
+// Dans une base d'avant la saison 16, l'ID d'une course reliée désigne une autre course : elle ne compte que si son nom est le bon.
+const AJOUTEES=new Map(COURSES.filter(c=>Object.values(RELIEES).includes(String(c[0]))).map(c=>[c[0],simple(c[1])]));
 // Renvoie la fonction qui donne l'IDrace d'une course du site dans la base d, ou 0.
 function numeros(cdb,d,courses,noms){
- const R=cdb.lire(d,'STA_race','IDrace'),connues=new Set(R),aNommer=[...new Set(courses)].filter(c=>!/^\d+$/.test(c)&&noms[c]),N=aNommer.length?cdb.lire(d,'STA_race','gene_sz_race_name').map(simple):[];
+ const R=cdb.lire(d,'STA_race','IDrace'),N=cdb.lire(d,'STA_race','gene_sz_race_name').map(simple),aNommer=[...new Set(courses)].filter(c=>!/^\d+$/.test(c)&&noms[c]);
+ const connues=new Set(R.filter((i,k)=>!AJOUTEES.has(i)||N[k]===AJOUTEES.get(i)||noms[i]&&N[k]===simple(noms[i])));
  const parNom=new Map(aNommer.map(c=>[c,R.filter((_,k)=>N[k]===simple(noms[c]))]).filter(x=>x[1].length===1).map(([c,l])=>[c,l[0]]));
  return c=>parNom.get(c)??(connues.has(+c)?+c:0);
 }
