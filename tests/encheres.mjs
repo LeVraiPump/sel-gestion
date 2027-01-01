@@ -74,6 +74,11 @@ await liste(pump,'miennes');await ouvre(pump,A);ok('pas de surenchère sur soi',
 await ouvre(max,A);await max.keyboard.press('Enter');await toast(max,'surenchère au clavier',/en tête sur .* 4 500/);await toast(pump,'prévenu',/Max passe devant toi/);await attend('pastille',()=>txt(pump,'#n3 i'),/1/);
 await attend('dépassé : toujours suivi',()=>txt(pump2,'#e-tb'),/4 500 .* Max/);await pump2.screenshot({path:SORTIE+'/suivis-depasse.png'});
 await attend('argent libéré',()=>txt(pump,'#e-moi'),/0 €.*19 \/ 30/);await pump.screenshot({path:SORTIE+'/miennes.png'});
+// Mes enchères : perdues à part, masquées en un clic, de retour si on mise encore puis perd
+{const g=p=>p.evaluate(()=>[...document.querySelectorAll('#e-tn tr')].map(r=>r.dataset.g?r.textContent:'-').join()),n3=()=>pump.isVisible('#n3 i');
+await pump.fill('#e-q','');ok('perdue : sous son titre',await g(pump)==='Tu n’es plus en tête (1),-',await g(pump));await pump.click('.cacher');ok('masquée en un clic',await g(pump)==='Tu n’es plus en tête (0)'&&!await pump.isVisible('#mise'),await g(pump));ok('plus de pastille',!await n3());await pump.screenshot({path:SORTIE+'/masquee.png'});
+await pump.reload();await pump.waitForSelector('#e-moi:visible');await liste(pump,'miennes');ok('masquée après rechargement',await g(pump)==='Tu n’es plus en tête (0)');await pump.click('.montrer');ok('réaffichée en un clic',await g(pump)==='Tu n’es plus en tête (1),-'&&await n3());
+await attend('budget : maximum, total et réserve',()=>txt(pump,'#e-moi'),/maximum pour un coureur, salaire compris.*budget total restant/i);ok('pas de débordement (mes enchères)',await pump.evaluate(()=>document.documentElement.scrollWidth)<=390)}
 // 30 coureurs : Max en a 29 + 1 enchère
 await liste(max,'libres');await ouvre(max,B);await attend('effectif complet',()=>txt(max,'#f-non'),/Effectif complet : 29/);
 // Enchère qui bouge pendant qu'on regarde
@@ -86,6 +91,7 @@ await liste(chef,'cours');await ouvre(chef,A);await chef.click('#f-retirer');awa
 // Fin du délai : B gagné par Pump, 1 saison par défaut ; A gagné par Max, 2 saisons
 await chef.close();await vieillir(id(B),25);await vieillir(id(A),25);
 await attend('choix du contrat affiché',()=>txt(pump,'#e-choix'),/est à toi !.*(22 h 59|23 h 00).*1 saison.*2 saisons/);await pump.screenshot({path:SORTIE+'/choix.png'});
+await liste(pump,'miennes');await attend('gagnée : liste « Remportés »',()=>pump.locator('#e-tn').textContent(),/Remportés \(1\)/);await attend('… contrat en attente',()=>rangee(pump,B),/en attente Toi/);await liste(pump,'finies');ok('remportées : payé, mise, salaire',await pump.evaluate(()=>[...document.querySelectorAll('#e-hd button')].slice(0,3).map(b=>b.dataset.c).join())==='paye,mg,prix');await pump.screenshot({path:SORTIE+'/finies.png'});
 await attend('duo : le choix du contrat aussi',()=>txt(duo,'#e-choix'),/est à toi !/);await duo.context().close();
 await v.goto(U+'#effectifs');await attend('déduit sans admin connecté',()=>txt(v,'#rb'),/Budget total 92 000 € · 19 coureurs/);
 await max.click('#e-choix [data-s="3"]');await attend('2 saisons à confirmer',()=>txt(max,'#e-choix'),/Confirmer : payer 4 000/);await max.click('#e-choix [data-s="3"]');await toast(max,'2 saisons',/signe jusqu’en S17/);
