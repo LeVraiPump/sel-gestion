@@ -24,7 +24,6 @@ const etatDe=l=>{const p=phase(l,now());return p==='cours'?l.t===t()?'tete':t()&
 const ENCOURS=[NOM,['mise',T`Mise`,i=>X.l[i].m,i=>`<td class="mise">${f0(X.l[i].m)}</td>`,72,T`Mise la plus haute`,-1],['temps',T`Temps`,i=>X.l[i].at,i=>`<td><time data-f="${finEnchere(X.l[i])}"></time></td>`,68,T`Temps restant`,1],['tete',T`En tête`,i=>equipe(E,X.l[i].t),i=>`<td class="qui ${etatDe(X.l[i])}">${l(X.l[i])}</td>`,158,T`Manager en tête`,1],...NOTE,PRIX];
 // « Mes enchères » : en tête (0), dépassé par un autre (1), remporté (2).
 const MIENNES=[NOM,['mise',T`Mise`,i=>mienne(i).m,i=>`<td class="mise">${f0(mienne(i).m)}</td>`,72,T`Mise la plus haute, ou mise gagnante`,-1],['temps',T`Temps`,i=>mienne(i).at,i=>groupe(i)<2?`<td><time data-f="${finEnchere(X.l[i])}"></time></td>`:`<td>${gagne(i).s?`<span class="end s${gagne(i).s}">${fin(gagne(i).s)}</span>`:T`en attente`}</td>`,76,T`Temps restant, ou fin de contrat`,1],['tete',T`En tête`,i=>equipe(E,mienne(i).t),i=>`<td class="qui ${groupe(i)<2?etatDe(X.l[i]):''}">${l(mienne(i))}</td>`,158,T`Manager en tête`,1],...NOTE,PRIX];
-const CACHER=['cacher','',()=>0,i=>`<td>${groupe(i)===1?`<button class="cacher" data-i="${i}" aria-label="${T`Masquer ${esc(nom(i))}`}">${T`Masquer`}</button>`:''}</td>`,92];
 const groupe=i=>{const x=X.l[i];return!x||phase(x,now())!=='cours'?2:x.t===t()?0:1},mienne=i=>groupe(i)<2?X.l[i]:gagne(i);
 const perdues=()=>t()?Object.keys(X?.l||{}).filter(i=>etatDe(X.l[i])==='passe'):[];
 // Enchères perdues que la personne ne veut plus voir, gardées dans le navigateur : {coureur: sa dernière mise, et la série d'enchères}.
@@ -38,7 +37,7 @@ const ouEnEst=i=>{const x=X?.l?.[i];if(x&&phase(x,now())==='cours')return{x,t:x.
 const VUES={
  cours:{n:T`En cours`,C:ENCOURS,tri:[['temps',1]],ids:()=>Object.keys(X?.l||{}).filter(i=>phase(X.l[i],now())==='cours'),vide:T`Aucune enchère en cours. Ouvre « Disponibles » pour en lancer une.`},
  libres:{n:T`Disponibles`,C:[NOM,['prix',T`Prix`,salaire,i=>`<td class="mise">${f0(salaire(i))}</td>`,74,T`Mise minimum : le salaire annuel`,1],...NOTE,['s2',T`Salaire 2 saisons`,i=>2*salaire(i),i=>`<td>${f0(2*salaire(i))}</td>`,84],['vq',T`Vainqueur enchère`,i=>parId.get(i)[20]||'',i=>`<td>${esc(parId.get(i)[20]||'–')}</td>`,140,T`Dernière enchère connue sur PCM Multi`,1],['ve',T`Enchère`,i=>parId.get(i)[21]||0,i=>`<td>${parId.get(i)[21]?f0(parId.get(i)[21]):'–'}</td>`,72,T`Montant de cette enchère`]],tri:[['AVG',-1],['nom',1]],ids:()=>E?IDS.filter(i=>disponible(E,X,i)):[],vide:T`Aucun coureur disponible.`},
- miennes:{n:T`Mes enchères`,get C(){return perdues().some(i=>!masquee(i))?[NOM,CACHER,...MIENNES.slice(1)]:MIENNES},tri:[['temps',1]],ids:()=>t()?[...Object.keys(X?.l||{}).filter(i=>{const e=etatDe(X.l[i]);return e==='tete'||e==='passe'&&!masquee(i)||e==='gagne'&&X.l[i].t===t()}),...Object.keys(X?.g||{}).filter(i=>!X.l[i]&&X.g[i].t===t())]:[],vide:T`Tu n’as misé sur aucune enchère en cours.`},
+ miennes:{n:T`Mes enchères`,C:MIENNES,tri:[['temps',1]],ids:()=>t()?[...Object.keys(X?.l||{}).filter(i=>{const e=etatDe(X.l[i]);return e==='tete'||e==='passe'&&!masquee(i)||e==='gagne'&&X.l[i].t===t()}),...Object.keys(X?.g||{}).filter(i=>!X.l[i]&&X.g[i].t===t())]:[],vide:T`Tu n’as misé sur aucune enchère en cours.`},
  finies:{n:T`Remportées`,C:[NOM,['paye',T`Payé`,i=>gagne(i).p,i=>`<td class="mise">${f0(gagne(i).p)}</td>`,74,T`Coût total : mise + un salaire par saison`,-1],['mg',T`Mise`,i=>gagne(i).m,i=>`<td>${f0(gagne(i).m)}</td>`,72,T`Mise gagnante, sans le salaire`,-1],PRIX,['a',T`Équipe`,i=>equipe(E,gagne(i).t),i=>`<td class="qui">${l(gagne(i))}</td>`,158,'',1],['fin',T`Contrat`,i=>gagne(i).s||SAISON,i=>`<td>${gagne(i).s?`<span class="end s${gagne(i).s}">${fin(gagne(i).s)}</span>`:T`en attente`}</td>`,76,T`Fin de contrat`,1],...NOTE],tri:[['quand',-1]],ids:()=>[...Object.keys(X?.l||{}).filter(i=>phase(X.l[i],now())!=='cours'),...Object.keys(X?.g||{}).filter(i=>!X.l[i])],vide:T`Aucune enchère remportée pour l’instant.`},
  suivis:{n:T`Suivis`,C:[NOM,['mise',T`Mise`,i=>ouEnEst(i).m,i=>{const s=ouEnEst(i);return`<td class="${s.x?'mise':''}">${s.m?f0(s.m):'–'}</td>`},72,T`Mise la plus haute, mise minimum ou prix payé`,-1],['temps',T`Temps`,i=>ouEnEst(i).o,i=>{const s=ouEnEst(i);return`<td>${s.x?`<time data-f="${finEnchere(s.x)}"></time>`:s.t?T`terminé`:'–'}</td>`},68,T`Temps restant`,1],['tete',T`Situation`,i=>{const s=ouEnEst(i);return s.t?equipe(E,s.t):''},i=>{const s=ouEnEst(i);return`<td class="qui ${s.x?etatDe(s.x):''}">${s.t?l(s):T`Disponible`}</td>`},158,T`Manager en tête, ou équipe du coureur`,1],...NOTE,PRIX],tri:[['temps',1]],ids:()=>E?suivis():[],vide:T`Tu ne suis aucun coureur. Touche le marque-page à côté d’un nom pour le retrouver ici.`}
 };
@@ -56,7 +55,7 @@ const tri=()=>sorts[vue]??=VUES[vue].tri;
 const COLN=lots($('e-tn'),44),COLB=lots($('e-tb'),44),ranger=L=>{COLN.poser(L.map(x=>x.a));COLB.poser(L.map(x=>x.b))};
 const rang=i=>i===r0?[lignes.get(i),LM]:[lignes.get(i)];
 // « Mes enchères » : chaque groupe a sa ligne de titre, de la même hauteur qu'un coureur. Celle des enchères perdues reste tant qu'il y en a de masquées.
-const TITRES=[[T`Tu es en tête`,T`Si personne ne surenchérit, ils sont à toi.`],[T`Tu n’es plus en tête`,T`Un autre manager a misé plus que toi.`],[T`Remportés`,T`Ils sont définitivement à toi.`]].map(([n,aide],g)=>{const a=document.createElement('tr'),b=document.createElement('tr');a.className=b.className='groupe g'+g;a.dataset.g=b.dataset.g='g'+g;a.innerHTML='<td></td>';b.innerHTML='<td colspan="30"></td>';return{a,b,n,aide}});
+const TITRES=[[T`Tu es en tête`,T`Si personne ne surenchérit, ils sont à toi.`],[T`Tu n’es plus en tête`,T`Un autre manager a misé plus que toi.`],[T`Remportés`,T`Ils sont définitivement à toi.`]].map(([n,aide],g)=>{const a=document.createElement('tr'),b=document.createElement('tr');a.className=b.className='groupe g'+g;a.dataset.g=b.dataset.g='g'+g;a.innerHTML='<td></td>';b.innerHTML='<td></td>';return{a,b,n,aide}});
 function parGroupe(ids,caches){
  return TITRES.flatMap((L,g)=>{
   const l=ids.filter(i=>groupe(i)===g),c=g===1?caches:0;if(!l.length&&!c)return[];
@@ -78,12 +77,16 @@ function draw(){
  const val=(i,k)=>k==='quand'?gagne(i).at:C.find(c=>c[0]===k)[2](i);
  const passe=i=>parId.has(i)&&q.every(w=>cles.get(i).includes(w))&&(!mg||managerDe(i)===mg||decouper(mg).includes(managerDe(i)))&&(px===''||salaire(i)<=+px)&&mins.every(([k,v])=>parId.get(i)[k]>=v),filtre=nf||q.length,ids=V.ids().filter(passe)
   .sort((a,b)=>{if(vue==='miennes'){const g=groupe(a)-groupe(b);if(g)return g}for(const[k,d]of S){const x=val(a,k),y=val(b,k),z=typeof x==='string'?x.localeCompare(y,'fr'):x-y;if(z)return z*d}return parId.get(b)[2]-parId.get(a)[2]||nom(a).localeCompare(nom(b),'fr')});
- const h=C.map(([k,n,,,,l])=>k==='cacher'?'<th></th>':titreTri(k,n,l,S[0][0]===k?S[0][1]:0)),H=vue+h.join('');
- if(tete!==H){tete=H;$('e-hn').innerHTML=h[0];$('e-hd').innerHTML=h.slice(1).join('');const w=C.slice(1).reduce((a,c)=>a+c[4],0),cols=C.slice(1).map(c=>`<col style="width:${c[4]}px">`).join('');$('e-ht').querySelector('colgroup').innerHTML=cols;$('e-ht').style.minWidth=w+'px';COLB.colonnes(cols,w)}
+ const h=C.map(([k,n,,,,l])=>titreTri(k,n,l,S[0][0]===k?S[0][1]:0)),H=vue+h.join('');
+ if(tete!==H){tete=H;$('e-hn').innerHTML=h[0];$('e-hd').innerHTML=h.slice(1).join('');const w=C.slice(1).reduce((a,c)=>a+c[4],0),cols=C.slice(1).map(c=>`<col style="width:${c[4]}px">`).join('');$('e-ht').querySelector('colgroup').innerHTML=cols;$('e-ht').style.minWidth=w+'px';COLB.colonnes(cols,w);
+  // Une ligne sur toute la largeur compte exactement les colonnes de la liste : une de trop prendrait de la place, et décalerait les titres.
+  for(const L of[LM,...TITRES])L.b.firstChild.colSpan=C.length-1}
  for(const i of ids){
   const html=C.slice(1).map(c=>c[3](i)).join('');let L=lignes.get(i);
   if(!L){const a=document.createElement('tr'),b=document.createElement('tr'),n=esc(nom(i));a.dataset.r=b.dataset.r=i;a.innerHTML=`<td>${epingle(i)}${marque(i)}<button title="${n}">${n}</button>${boutonFiche(i)}</td>`;b.setAttribute('aria-label',nom(i));lignes.set(i,L={a,b,h:''})}
   if(L.h!==html){L.b.innerHTML=html;L.h=html}
+  // Enchère perdue : une croix prend la place de l'épingle. Elle est rangée à la fin, pour que le nom reste le premier bouton de la ligne.
+  const p=vue==='miennes'&&groupe(i)===1;if(!!L.p!==p){L.p=p;const d=L.a.firstChild;d.querySelector('.ep').style.display=p?'none':'';if(p)d.insertAdjacentHTML('beforeend',`<i class="croix"><button class="cacher" data-i="${i}" title="${T`Masquer`}" aria-label="${T`Masquer ${esc(nom(i))}`}">×</button></i>`);else d.querySelector('.croix').remove()}
   majMarque(L.a,i);const x=X?.l[i],c=x&&vue!=='finies'&&phase(x,now())==='cours'?etatDe(x):'';if(L.c!==c){L.a.className=L.c=c}
  }
  // Le coureur ouvert a quitté la liste (enchère ouverte par un autre, par exemple) : sa ligne de mise se ferme.
@@ -129,7 +132,7 @@ $('e-choix').addEventListener('click',async e=>{
 const erreur=e=>e instanceof Refus?e.message:e?.code==='permission-denied'?T`Refusé par le serveur : la situation vient de changer. Vérifie la mise et réessaie.`:T`Envoi impossible pour le moment. Vérifie ta connexion, puis réessaie.`;
 
 // Ligne de mise, ouverte sous le coureur touché : une ligne vide de même hauteur dans chaque tableau, et le panneau posé par-dessus.
-const D=$('mise'),LM=(()=>{const a=document.createElement('tr'),b=document.createElement('tr');a.className=b.className='sous';a.innerHTML='<td></td>';b.innerHTML='<td colspan="30"></td>';return{a,b}})(),GARAGE=D.parentNode;D.hidden=true;
+const D=$('mise'),LM=(()=>{const a=document.createElement('tr'),b=document.createElement('tr');a.className=b.className='sous';a.innerHTML='<td></td>';b.innerHTML='<td></td>';return{a,b}})(),GARAGE=D.parentNode;D.hidden=true;
 new ResizeObserver(()=>$('e-g').style.setProperty('--hm',D.offsetHeight+'px')).observe(D);
 new ResizeObserver(()=>$('e-g').style.setProperty('--lg',$('e-g').clientWidth+'px')).observe($('e-g'));
 function basculer(i){if(r0===i)return fermer();r0=i;corr='';sure=false;$('f-err').textContent='';$('f-m').value='';D.dataset.neuf='1';D.setAttribute('aria-label',T`Miser sur ${nom(i)}`);draw();if(matchMedia('(pointer:fine)').matches&&!$('f-form').hidden)$('f-m').select();D.scrollIntoView({block:'nearest'})}
