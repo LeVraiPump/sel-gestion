@@ -30,7 +30,7 @@ const primeG=(P,r)=>r<3?P.g[r]:r<5?P.g[3]:r<10?P.g[4]:0,primeA=(P,r)=>r<1?P.a[0]
 
 // Primes d'une course terminée : [{t équipe, i coureur, q classement, r rang, n étapes gagnées, b bonus compris, m montant}]. Rien n'est dû avant le classement final.
 // Classique : chaque coureur classé rapporte sa prime. Course à étapes : une équipe ne touche qu'une prime, la plus grosse entre le général,
-// les points, la montagne et les étapes (celles de tous ses coureurs, 3 au plus). Le bonus par étape gagnée, 3 au plus, s'ajoute si ce n'est pas la prime des étapes.
+// les points, la montagne et les étapes (celles de tous ses coureurs). S'y ajoute un bonus par étape gagnée, 3 au plus. Si c'est la prime des étapes, elle paie déjà les 3 premières : le bonus ne compte que les suivantes.
 export function primes(c){
  const P=BAREME[c.k].P,t=c.t||{};
  if(classique(c.k))return(c.e?.[1]?.i||[]).flatMap((i,r)=>P[r]&&t[i]?[{t:t[i],i,q:'e',r,n:0,b:0,m:P[r]}]:[]);
@@ -38,7 +38,7 @@ export function primes(c){
  const w={},M={},voir=(e,x)=>{if(e&&x.m>(M[e]?.m||0))M[e]={t:e,n:0,b:0,...x}};
  for(const q of['g','p','m'])(c.f[q]||[]).forEach((i,r)=>voir(t[i],{i,q,r,m:q==='g'?primeG(P,r):primeA(P,r)}));
  for(const e of Object.values(c.e)){const g=e.x?e.y?.[0]:t[e.i[0]];if(g)w[g]=(w[g]||0)+1}
- for(const [e,x] of Object.entries(w)){const n=Math.min(3,x);voir(e,{i:'',q:'e',r:0,n,m:P.e[n-1]});if(M[e].q!=='e'){M[e].n=n;M[e].b=n*P.b;M[e].m+=M[e].b}}
+ for(const [e,x] of Object.entries(w)){voir(e,{i:'',q:'e',r:0,m:P.e[Math.min(3,x)-1]});M[e].n=x;M[e].b=Math.min(3,M[e].q==='e'?Math.max(0,x-3):x)*P.b;M[e].m+=M[e].b}
  return Object.values(M).sort((a,b)=>b.m-a.m);
 }
 export const terminee=c=>classique(c.k)?!!c.e?.[1]:!!c.f?.g;

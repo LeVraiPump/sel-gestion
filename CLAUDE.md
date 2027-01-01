@@ -74,7 +74,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Chrono par équipes : chaque équipe a le temps de son premier coureur dans le classement individuel. Points de l'étape, victoire et prime vont à l'équipe, rien aux coureurs.
 - Un admin peut retirer ou déplacer un coureur dans un classement enregistré. L'original est gardé dans `o` et peut être remis.
 - Victoires d'un coureur : étapes, classiques et classements généraux. Jamais les classements annexes ni les chronos par équipes. « Victoires hors classements généraux » désigne le champion de chaque pays et le champion d'Europe (premier Européen). À égalité : points UCI.
-- Primes d'une course à étapes : une seule par équipe, la plus grosse. Bonus par étape gagnée (3 au plus), sauf si la prime gardée est celle des étapes. Primes d'une classique : une par coureur classé.
+- Primes d'une course à étapes : une seule par équipe, la plus grosse. Bonus par étape gagnée, 3 au plus. Si la prime gardée est celle des étapes, elle paie les 3 premières victoires et le bonus compte à partir de la 4e : 5 étapes = prime « 3 ou plus » + 2 bonus (propriétaire, 2 janvier 2027). Primes d'une classique : une par coureur classé.
 - Primes notées, jamais versées toutes seules : elles vont aux budgets en fin de saison, multipliées par 1 + 0,1 × (rang UCI − 1).
 - Points, victoires et primes ne sont jamais enregistrés : tout est recalculé depuis les résultats, donc corriger ou retirer une course suffit.
 - Captures d'écran : lues dans le navigateur (Tesseract, dans `vendor/ocr`, chargé à la première capture). Toujours vérifiées par l'admin avant l'enregistrement.

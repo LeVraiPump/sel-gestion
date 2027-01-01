@@ -18,11 +18,14 @@ test('victoires : ni les annexes, ni le chrono par équipes',()=>{
  const {C}=calc(course('TA',3,[[1,{e:l(A1,A2)}],[2,{e:l(A1,A2)},1],[3,{e:l(B1),g:l(A1),p:l(C1),m:l(C1)}]]),course('CB',1,[[1,{e:l(A1)}]]));
  assert.deepEqual([C[A1].v,C[A1].vh],[3,2]);assert.equal(C[C1].v,0);assert.equal(C[A1].pts,20+100+36);assert.equal(C[A2].pts,10);
 });
-test('primes d’un Tour : une seule par équipe, bonus sauf si c’est celle des étapes',()=>{
+test('primes d’un Tour : une seule par équipe, bonus à partir de la 4e victoire si c’est celle des étapes',()=>{
  // A : 1er du général et des points, 1 étape. B : 1 étape seulement.
  assert.deepEqual(prime(course('TDF',2,[[1,{e:l(A1)}],[2,{e:l(B1),g:l(A1,C1,A2),p:l(A1)}]])),{a:125000,b:25000,c:95000});
- // Deux coureurs de A gagnent 4 étapes : 3 comptées.
- assert.deepEqual(prime(course('GT',4,[[1,{e:l(A1)}],[2,{e:l(A2)}],[3,{e:l(A1)}],[4,{e:l(A1),g:l(B1,C1,C2,B2,A3)}]])),{a:63000,b:100000,c:80000});
+ // Étapes seules : 1 à 3 sans bonus, puis un bonus par victoire, 3 au plus.
+ const seules=x=>{const c=u.primes(course('TDF',x+1,[...Array.from({length:x},(_,k)=>[k+1,{e:l(k%2?A1:A2)}]),[x+1,{e:l(B1),g:l(B1)}]])).find(p=>p.t==='a');return[c.m,c.b,c.n]};
+ assert.deepEqual([1,2,3,4,5,6,8].map(seules),[[25000,0,1],[50000,0,2],[75000,0,3],[80000,5000,4],[85000,10000,5],[90000,15000,6],[90000,15000,8]]);
+ // Deux coureurs de A gagnent 4 étapes.
+ assert.deepEqual(prime(course('GT',4,[[1,{e:l(A1)}],[2,{e:l(A2)}],[3,{e:l(A1)}],[4,{e:l(A1),g:l(B1,C1,C2,B2,A3)}]])),{a:66000,b:100000,c:80000});
  assert.deepEqual(prime(course('GT',4,[[1,{e:l(A1)}],[2,{e:l(A2)}],[3,{e:l(A1)}],[4,{e:l(A1),g:l(A1)}]])),{a:109000});
 });
 test('primes d’une classique : chaque coureur classé compte',()=>assert.equal(calc(course('MAJ',1,[[1,{e:l(A1,A2,B1)}]])).Q.a.prime,135000));
