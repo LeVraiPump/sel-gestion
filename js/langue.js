@@ -3,8 +3,8 @@
 // Un texte absent de js/en.js s'affiche en français ; tests/langue.test.mjs le signale.
 const page=globalThis.document;
 export const anglais=page?.documentElement.lang==='en';
-// Les traductions ne sont téléchargées que par ceux qui lisent en anglais.
-const EN=anglais?(await import('./en.js')).EN:{};
+// Les traductions ne sont téléchargées que par ceux qui lisent en anglais, par index.html, avant le reste du site.
+const EN=anglais&&globalThis.TEXTES_EN||{};
 export const LOC=anglais?'en-GB':'fr-FR';
 export const cle=s=>(typeof s==='string'?s:s.reduce((a,x,i)=>`${a}{${i-1}}${x}`)).replace(/\s+/g,' ').trim();
 // Les espaces autour du texte sont gardés, sauf si la traduction s'en passe (« , fin S16 »).

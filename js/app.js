@@ -45,7 +45,8 @@ else{
  base.suivrePublic((p,d)=>{if(d)clearTimeout(lent);direct[0]=d;P=p;montrer();completer();if(!p)$('v2msg').textContent=$('e-etat').textContent=T`Les effectifs seront bientôt en ligne.`},()=>{clearTimeout(lent);$('v2msg').textContent=T`Les effectifs ne sont pas accessibles pour le moment. Recharge la page.`});
  // Refusé tant que les nouvelles règles ne sont pas publiées dans Firebase : le site marche alors comme avant les enchères.
  base.suivreEncheres((x,d)=>{brut=x;recues=true;direct[1]=d;montrer()},()=>{brut=null;recues=true;direct[1]=true;montrer()});
- const [{afficherAcces},suivi,ench,panneau,managers,resultats,uci,calendrier,fatigue]=await accueil;
+ // Pas d'await en dehors d'une fonction, ici ni dans aucun fichier de js/ : Safari bloque alors le chargement (tests/chargement.test.mjs).
+ accueil.then(([{afficherAcces},suivi,ench,panneau,managers,resultats,uci,calendrier,fatigue])=>{
  fatigue.demarrer();
  // Illisibles tant que les nouvelles règles ne sont pas publiées dans Firebase : le reste du site continue.
  if(!resultatsOuverts)uci.donnees({c:{}});
@@ -60,4 +61,5 @@ else{
   const m=ok||s.etat==='refuse'?s.mail:'';if(m!==mail){mail=m;relier(m);compte?.();compte=null;ench.compte(m?{}:null);fatigue.compte(m?{}:null);if(m)compte=base.suivreCompte(m,c=>{ench.compte(c||{});fatigue.compte(c||{})})}
   auClic(ok?r=>{location.hash='suivi';vue();suivi.viser(r)}:null);
  },()=>say(T`La connexion aux données partagées est coupée. Recharge la page.`,1));
+ }).catch(e=>{console.error(e);clearTimeout(lent);$('a-attente').textContent=$('e-etat').textContent=T`Le site ne s’est pas chargé en entier. Recharge la page.`});
 }
