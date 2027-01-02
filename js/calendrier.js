@@ -1,4 +1,5 @@
 // Onglet Calendrier : courses par soirée ou par catégorie, et la fiche d'une course avec ses étapes. Lecture publique ; les admins modifient dans calendrier-admin.js.
+import {fichier} from './parcours.js';
 import {$,esc,nombre} from './commun.js';
 import {T,DP,LOC} from './langue.js';
 import {classique} from './regles-uci.js';
@@ -68,6 +69,7 @@ function montrerImages(){
  for(const x of $('k-detail').querySelectorAll('[data-capture]')){const u=IMAGES.get(x.dataset.capture);if(u===undefined||x.firstElementChild)continue;if(!u){x.textContent=T`Cette image n’a pas pu être chargée.`;continue}const b=document.createElement('button'),g=new Image;b.dataset.grand='';g.alt=x.dataset.alt;g.src=u;b.append(g,T`Agrandir`);x.replaceChildren(b)}
 }
 async function charger(i){
+ const f=fichier(i);if(f){IMAGES.set(i,f);return montrerImages()}
  if(!IMAGES.has(i)){let u='';try{u=await base.lireProfil(i)}catch(e){console.error(e)}IMAGES.set(i,/^data:image\/(webp|jpeg|png);base64,/.test(u)?u:'');montrerImages();if(!IMAGES.get(i))IMAGES.delete(i)}
 }
 // parcours = montrer d'abord les étapes, même si la start list est en ligne.

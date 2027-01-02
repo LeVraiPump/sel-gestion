@@ -8,6 +8,7 @@ import {attribuer,doubler} from './regles-complements.js';
 import {poser,oter,remplacer,resumer,SAISON_UCI} from './regles-uci.js';
 import {VIDE} from './regles-calendrier.js';
 import * as liaisons from './regles-liaisons.js';
+import {completer} from './parcours.js';
 import {publier} from './regles-historique.js';
 import {COUREURS} from './donnees.js';
 export const pret=!!config;
@@ -139,8 +140,9 @@ export const corrigerResultat=(id,etape,q,avant,apres)=>changerCourses([{id,f:C=
 export const retirerResultat=(id,etape)=>changerCourses([{id,f:C=>etape?oter(C,etape):null}]);
 
 // Calendrier : un seul document. fn(calendrier) → calendrier, rejouée sur la dernière version enregistrée. Renvoie {avant, apres}.
-export const suivreCalendrier=(ok,ko)=>lire(CAL,c=>ok(liaisons.calendrier(c)),ko);
-export const changerCalendrier=fn=>fb.runTransaction(db,async tx=>{const avant=liaisons.calendrier((await tx.get(CAL)).data()??VIDE),apres={...fn(avant),v:avant.v+1};tx.set(CAL,apres);return{avant,apres}});
+const calendrier=c=>completer(liaisons.calendrier(c));
+export const suivreCalendrier=(ok,ko)=>lire(CAL,c=>ok(calendrier(c)),ko);
+export const changerCalendrier=fn=>fb.runTransaction(db,async tx=>{const avant=calendrier((await tx.get(CAL)).data()??VIDE),apres={...fn(avant),v:avant.v+1};tx.set(CAL,apres);return{avant,apres}});
 // Captures des étapes : une image par document, lue seulement quand on l'ouvre. Une image ne change jamais : une nouvelle capture a un nouvel identifiant,
 // et l'ancienne reste dans la base pour que son retrait puisse être annulé.
 export const lireProfil=async i=>(await fb.getDoc(fb.doc(db,'profils',i))).data()?.u||'';
