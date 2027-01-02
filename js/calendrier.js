@@ -72,8 +72,8 @@ async function charger(i){
  const f=fichier(i);if(f){IMAGES.set(i,f);return montrerImages()}
  if(!IMAGES.has(i)){let u='';try{u=await base.lireProfil(i)}catch(e){console.error(e)}IMAGES.set(i,/^data:image\/(webp|jpeg|png);base64,/.test(u)?u:'');montrerImages();if(!IMAGES.get(i))IMAGES.delete(i)}
 }
-// parcours = montrer d'abord les étapes, même si la start list est en ligne.
-export const voir=(id,parcours)=>{departs.relancer();ouverte=id;volet=parcours?'parcours':'';ouvertes.clear();fiche();$('k-fiche').scrollTop=0};
+// parcours = montrer d'abord les étapes, même si la start list est en ligne. Une course d'un jour s'ouvre avec son profil déplié.
+export const voir=(id,parcours)=>{departs.relancer();ouverte=id;volet=parcours?'parcours':'';ouvertes.clear();const c=C.c[id],L=c&&classique(c.k)?captures(c):[];L.forEach(i=>ouvertes.add(i));fiche();L.forEach(charger);$('k-fiche').scrollTop=0};
 $('k-corps').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)voir(b.dataset.c)});
 $('k-vues').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){vue=v;dessiner()}});
 $('k-fiche').addEventListener('click',e=>{
