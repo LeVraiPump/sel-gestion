@@ -124,6 +124,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Épingles : la même liste « Comparer les coureurs » au-dessus des trois tableaux de coureurs, gardée dans le navigateur. Un coureur épinglé reste aussi dans la grande liste.
 - Marque-page : seulement dans l'onglet Enchères, à droite de l'épingle. La liste « Suivis » est gardée dans le navigateur, et dans `suivis/{adresse}` pour une personne connectée. Personne d'autre ne peut la lire, pas même un admin. Un coureur y reste jusqu'à ce qu'on enlève le marque-page.
 - La connexion ne doit jamais attendre Google (`Fenetre`, dans `js/base.js`) : sur téléphone et dans Safari, `getAuth` de Firebase bloque tout le site tant que apis.google.com ne répond pas. Ne pas y revenir.
+- Safari (2 janvier 2027) : jamais d'`await` en dehors d'une fonction dans `js/` (une partie du site ne démarre pas, contrôlé par `npm test`), et Firestore en requêtes simples (`SAFARI`, dans `js/base.js`). Chromium ne montre aucun de ces deux défauts : vérifier un changement du chargement avec WebKitGTK (paquet Ubuntu `webkit2gtk-driver`).
 - Connexion admin par Google ou par e-mail et mot de passe. Le propriétaire gère la liste depuis l'onglet Suivi.
 
 ## Style « Le vestiaire » (choisi par le propriétaire)

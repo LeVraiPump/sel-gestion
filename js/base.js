@@ -16,8 +16,10 @@ let db,auth,fenetre,ETAT,PUBLIC,MVT,ENCH,SAL,UCI,CAL;
 // Sur téléphone et dans Safari, Firebase prépare la fenêtre de connexion Google avant tout le reste. Si Google ne répond pas (bloqueur, réseau),
 // il fait alors attendre une minute ou plus la connexion et toutes les données. Ici, cette fenêtre se prépare à côté, sans rien bloquer.
 class Fenetre extends(fb.browserPopupRedirectResolver){get _shouldInitProactively(){return false}get tot(){return super._shouldInitProactively}}
+// Safari, et tous les navigateurs d'un iPhone : après un rechargement, Firestore n'y reçoit souvent plus rien par son canal habituel. Il passe donc par des requêtes simples.
+const SAFARI=/AppleWebKit/.test(navigator.userAgent)&&!/Chrom(e|ium)\/|Android/.test(navigator.userAgent);
 if(pret){
- const app=fb.initializeApp(config);db=fb.getFirestore(app);auth=fb.initializeAuth(app,{popupRedirectResolver:Fenetre,persistence:[fb.indexedDBLocalPersistence,fb.browserLocalPersistence,fb.browserSessionPersistence]});auth.languageCode=anglais?'en':'fr';
+ const app=fb.initializeApp(config);db=fb.initializeFirestore(app,SAFARI?{experimentalForceLongPolling:true}:{});auth=fb.initializeAuth(app,{popupRedirectResolver:Fenetre,persistence:[fb.indexedDBLocalPersistence,fb.browserLocalPersistence,fb.browserSessionPersistence]});auth.languageCode=anglais?'en':'fr';
  if(emulateurs){fb.connectFirestoreEmulator(db,'127.0.0.1',emulateurs.firestore);fb.connectAuthEmulator(auth,'http://127.0.0.1:'+emulateurs.auth,{disableWarnings:true})}
  // Safari n'ouvre la fenêtre que si elle est prête avant le clic.
  fenetre=auth._popupRedirectResolver;if(fenetre.tot)fenetre._initialize(auth).catch(()=>{});
