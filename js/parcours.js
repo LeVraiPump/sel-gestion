@@ -39,12 +39,17 @@ const PARCOURS={
  588:[['Sanqing','Sanqing',113.3,'vallon'],['Fuliang','Fuliang',110.7,'vallon'],['Yingtan','Yingtan',150.4,'plat'],['Zixi','Zixi',106.9,'vallon'],['Wanli','Wanli',104.9,'vallon']],
  599:[['Valberg','Valberg',200.4,'montagne']],
 };
-// Étapes changées par le propriétaire après coup : {ancienne capture: étape}. Sans effet dès que la capture a été changée sur le site.
-const REMPLACEES={'25-4-my6awc6h':{a:'Saint-Quentin',b:'Roubaix',km:149.7,p:'paves',i:'f-25-4'}};
+// Étapes des grands tours changées par le propriétaire après coup : [IDrace, étape, ce qu'il y avait avant, ce qui change]. Sans effet si l'étape a été modifiée sur le site depuis.
+const CORRECTIONS=[
+ [25,4,e=>e.i==='25-4-my6awc6h',{a:'Saint-Quentin',b:'Roubaix',km:149.7,p:'paves',i:'f-25-4'}],
+ [135,6,e=>!e.i&&e.b==='Bardonecchia',{b:'Bardonecchia (Jafferau)',km:174,i:'f-135-6'}],
+ [18,20,e=>!e.a&&!e.b&&e.km===215,{a:'Alberto',b:'Alberto'}],
+];
 // Remplit, à la lecture du calendrier, les étapes encore vides. Une étape déjà saisie sur le site l'emporte toujours.
 // Le premier admin qui modifie le calendrier enregistre ces étapes : garder leurs images, même si une ligne disparaît d'ici.
 export function completer(C,P=PARCOURS){
- if(!C)return C;const c=Object.fromEntries(Object.entries(C.c).map(([id,x])=>[id,Object.values(x.e).some(e=>REMPLACEES[e.i])?{...x,e:Object.fromEntries(Object.entries(x.e).map(([j,e])=>[j,REMPLACEES[e.i]||e]))}:x]));
+ if(!C)return C;const c={...C.c};
+ for(const [id,j,avant,z] of CORRECTIONS){const e=c[id]?.e[j];if(e&&avant(e))c[id]={...c[id],e:{...c[id].e,[j]:{...e,...z}}}}
  for(const [id,L] of Object.entries(P))if(c[id]){const e={...c[id].e};L.slice(0,c[id].nb).forEach(([a,b,km,p],q)=>{const j=q+1;if(!Object.keys(e[j]||{}).length)e[j]={a,b,km,p,i:`f-${id}-${j}`}});c[id]={...c[id],e}}
  return{...C,c};
 }
