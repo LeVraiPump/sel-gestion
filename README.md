@@ -35,6 +35,7 @@ Le site est hébergé par GitHub Pages, sans étape de construction. Les donnée
 | `js/regles-uci.js` | Résultats : barème, points, victoires, primes, champions, lecture d'un export |
 | `js/resultats.js`, `js/saisie.js`, `js/uci.js` | Onglets Résultats et Classement UCI, ajout d'un résultat |
 | `js/regles-calendrier.js` | Calendrier : courses, étapes, mois de compétition, soirées et dates |
+| `js/parcours.js`, `parcours/` | Étapes et profils envoyés par le propriétaire, ajoutés au calendrier à la lecture (`outils/captures-parcours.py`) |
 | `js/regles-liaisons.js` | IDrace des courses entrées à la main avant d'être dans la base du jeu |
 | `js/calendrier.js`, `js/calendrier-admin.js` | Onglet Calendrier, et sa modification par les admins |
 | `js/regles-fatigue.js`, `js/fatigue.js` | Fichier fatigue : règles, onglet des managers et panneau admin |
