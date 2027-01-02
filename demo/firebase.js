@@ -23,7 +23,7 @@ const simple=x=>x&&Object.getPrototypeOf(x)===Object.prototype,fondre=(a,d)=>Obj
 const mettre=(p,d,o)=>{const a=B.docs[p];B.docs[p]=o?.merge?fondre(a,d):entrer(d)};
 const changer=(p,d)=>{if(!B.docs[p])throw Error('absent');for(const [c,v] of Object.entries(d)){const L=c.split('.'),f=L.pop();let o=B.docs[p];for(const k of L)o=o[k]??={};const n=entrer(v,o[f]);if(n===undefined)delete o[f];else o[f]=n}};
 const photo=p=>({id:p.split('/').pop(),ref:{p},exists:()=>!!B.docs[p],data:()=>sortir(B.docs[p]),metadata:{fromCache:false}});
-export const initializeApp=()=>({}),getFirestore=()=>({}),connectFirestoreEmulator=()=>{},connectAuthEmulator=()=>{};
+export const initializeApp=()=>({}),initializeFirestore=()=>({}),connectFirestoreEmulator=()=>{},connectAuthEmulator=()=>{};
 export const doc=(a,...s)=>{const p=[...(a.c?[a.c]:[]),...(s.length?s:[Math.random().toString(36).slice(2,12)])].join('/');return{p,id:p.split('/').pop()}};
 export const collection=(d,c)=>({c,q:[]});
 export const query=(r,...q)=>({c:r.c,q:[...r.q,...q]}),orderBy=(k,s)=>({o:k,s}),limit=n=>({n}),where=(k,o,v)=>({k,op:o,v});
