@@ -12,10 +12,15 @@ import {completer} from './parcours.js';
 import {publier} from './regles-historique.js';
 import {COUREURS} from './donnees.js';
 export const pret=!!config;
-let db,auth,ETAT,PUBLIC,MVT,ENCH,SAL,UCI,CAL;
+let db,auth,fenetre,ETAT,PUBLIC,MVT,ENCH,SAL,UCI,CAL;
+// Sur téléphone et dans Safari, Firebase prépare la fenêtre de connexion Google avant tout le reste. Si Google ne répond pas (bloqueur, réseau),
+// il fait alors attendre une minute ou plus la connexion et toutes les données. Ici, cette fenêtre se prépare à côté, sans rien bloquer.
+class Fenetre extends(fb.browserPopupRedirectResolver){get _shouldInitProactively(){return false}get tot(){return super._shouldInitProactively}}
 if(pret){
- const app=fb.initializeApp(config);db=fb.getFirestore(app);auth=fb.getAuth(app);auth.languageCode=anglais?'en':'fr';
+ const app=fb.initializeApp(config);db=fb.getFirestore(app);auth=fb.initializeAuth(app,{popupRedirectResolver:Fenetre,persistence:[fb.indexedDBLocalPersistence,fb.browserLocalPersistence,fb.browserSessionPersistence]});auth.languageCode=anglais?'en':'fr';
  if(emulateurs){fb.connectFirestoreEmulator(db,'127.0.0.1',emulateurs.firestore);fb.connectAuthEmulator(auth,'http://127.0.0.1:'+emulateurs.auth,{disableWarnings:true})}
+ // Safari n'ouvre la fenêtre que si elle est prête avant le clic.
+ fenetre=auth._popupRedirectResolver;if(fenetre.tot)fenetre._initialize(auth).catch(()=>{});
  ETAT=fb.doc(db,'prive/etat');PUBLIC=fb.doc(db,'public/effectifs');MVT=fb.collection(db,'mouvements');
  ENCH=fb.doc(db,'public/encheres');SAL=fb.doc(db,'prive/salaires');UCI=fb.doc(db,'public/uci');CAL=fb.doc(db,'public/calendrier');
 }
@@ -191,7 +196,12 @@ export function session(cb,ko){
   if(n===tour)stop=lire(fb.doc(db,'admins',mail),d=>cb({etat:d?'admin':'refuse',mail,chef:d?.role==='owner'}),ko);
  });
 }
-export const google=()=>{const p=new fb.GoogleAuthProvider;p.setCustomParameters({prompt:'select_account'});return fb.signInWithPopup(auth,p)};
+// Google injoignable : le dire au bout de 8 secondes, au lieu d'une minute sans réponse. Une fois la fenêtre prête, plus de limite de temps.
+export const google=()=>{
+ const p=new fb.GoogleAuthProvider;p.setCustomParameters({prompt:'select_account'});let prete=false;fenetre._initialize(auth).then(()=>{prete=true},()=>{});
+ const bloque=()=>Object.assign(Error('Google'),{code:'sel/google-bloque'});
+ return Promise.race([fb.signInWithPopup(auth,p).catch(e=>{throw prete||!navigator.onLine?e:bloque()}),new Promise((_,non)=>setTimeout(()=>{if(!prete)non(bloque())},8000))]);
+};
 export const entrer=(m,p)=>fb.signInWithEmailAndPassword(auth,m,p);
 export const creer=async(m,p)=>{const c=await fb.createUserWithEmailAndPassword(auth,m,p);await fb.sendEmailVerification(c.user)};
 export const renvoyer=()=>fb.sendEmailVerification(auth.currentUser);
