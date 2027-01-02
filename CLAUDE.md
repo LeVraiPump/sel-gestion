@@ -25,8 +25,8 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Pluriel : `pl(n)`. Montants : `eur`, `nombre`, et `montant` pour lire une saisie. Les abréviations des notes ont leur version anglaise, dictée par le propriétaire (PLA = FLA, BAR = FS…) : les afficher avec `T(abréviation)`.
 
 ## Tests
-- `npm test` (règles de la ligue), `npm run test:securite`, `npm run test:encheres`, `npm run test:historique`, `npm run test:complements`, `npm run test:resultats`, `npm run test:calendrier` et `npm run test:fatigue` (navigateur, ligue inventée), puis `DEPART=… npm run test:parcours` (navigateur, avec Playwright).
-- Ne pas lancer `test:securite`, `test:encheres`, `test:historique`, `test:complements`, `test:resultats`, `test:calendrier`, `test:fatigue` et `test:parcours` en même temps : chacun vide la base de l'émulateur.
+- `npm test` (règles de la ligue), `npm run test:securite`, `npm run test:encheres`, `npm run test:historique`, `npm run test:complements`, `npm run test:resultats`, `npm run test:calendrier`, `npm run test:fatigue` et `npm run test:connexion` (navigateur, ligue inventée), puis `DEPART=… npm run test:parcours` (navigateur, avec Playwright).
+- Ne pas lancer `test:securite`, `test:encheres`, `test:historique`, `test:complements`, `test:resultats`, `test:calendrier`, `test:fatigue`, `test:connexion` et `test:parcours` en même temps : chacun vide la base de l'émulateur.
 - `tests/contraste.mjs` : les tests dans un navigateur mesurent le contraste de chaque texte, au repos et au survol, en clair et en sombre, à chaque capture d'écran. Un `button:hover` général change le fond : donner aussi un fond au survol à tout bouton dont le texte a une couleur fixe.
 - `firebase-tools` 16 exige Java 25. Avec un Java plus ancien, la version 13.35.1 convient.
 - Version d'essai pour le propriétaire : `node demo/construire.mjs <effectifs.json> <sortie.html>` met tout le site dans un fichier, avec une fausse base. Si `js/base.js` utilise une nouvelle fonction Firebase, l'ajouter à `demo/firebase.js`.
@@ -123,6 +123,7 @@ Site de la ligue SEL (PCM Multi). Structure, données et commandes : voir @READM
 - Fin des enchères (`terminees`) : une fois closes, les 24 h passées et tous les contrats fixés, l'onglet Enchères se cache aux joueurs, la page d'accueil devient Effectifs, et le détail (dernière mise de chaque équipe) apparaît dans l'historique public. Les admins gardent l'onglet. Rouvrir ou relancer les enchères le fait revenir.
 - Épingles : la même liste « Comparer les coureurs » au-dessus des trois tableaux de coureurs, gardée dans le navigateur. Un coureur épinglé reste aussi dans la grande liste.
 - Marque-page : seulement dans l'onglet Enchères, à droite de l'épingle. La liste « Suivis » est gardée dans le navigateur, et dans `suivis/{adresse}` pour une personne connectée. Personne d'autre ne peut la lire, pas même un admin. Un coureur y reste jusqu'à ce qu'on enlève le marque-page.
+- La connexion ne doit jamais attendre Google (`Fenetre`, dans `js/base.js`) : sur téléphone et dans Safari, `getAuth` de Firebase bloque tout le site tant que apis.google.com ne répond pas. Ne pas y revenir.
 - Connexion admin par Google ou par e-mail et mot de passe. Le propriétaire gère la liste depuis l'onglet Suivi.
 
 ## Style « Le vestiaire » (choisi par le propriétaire)
